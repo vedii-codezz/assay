@@ -1,0 +1,252 @@
+# Data model (planned)
+
+Nothing here exists yet. The landing page uses `src/sampleData.ts`.
+
+## Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Money | Stored in whole currency units (`numeric`), shown in millions. The sample data is already in millions. |
+| Shares | Stored as a count, in `unit = 'shares'`. |
+| Currency | ISO 4217 code on every money value. MVP is `USD` only; mixed currencies give NA. |
+| Fiscal period | `period_type` (`FY`, `YTD`, `LTM`, `instant`), `fiscal_year`, `fiscal_period` (`FY`, `Q1`-`Q4`), `period_start`, `period_end`. |
+| Missing values | `value` is null and `na_reason` says why. Never zero, never guessed. |
+| Calculated values | Not stored. Computed from raw values on request. |
+| Citations | Every raw value has a `citation_id`. |
+
+## Relationships
+
+```
+companies 1─* filings 1─* citations
+companies 1─* financial_facts *─1 citations
+companies 1─* prices *─1 citations
+deals 1─* deal_metrics *─1 citations
+screens 1─* subject_inputs *─1 citations
+screens 1─* selected_peers *─1 companies
+screens 1─* selected_deals *─1 deals
+```
+
+## Entities
+
+| Table | Holds |
+| --- | --- |
+| `companies` | US public companies and their 10-K business description |
+| `filings` | 10-K, 10-Q, 8-K, DEFM14A and S-4 filings |
+| `citations` | Where a value came from: filing, price provider or user input |
+| `financial_facts` | Raw company figures |
+| `prices` | Closing share prices |
+| `deals` | Precedent M&A deals |
+| `deal_metrics` | Raw figures for a deal |
+| `screens` | One valuation job: subject, filters, settings |
+| `subject_inputs` | Figures the user enters for the company being valued |
+| `selected_peers` | Peers chosen for a screen, with "why this peer" |
+| `selected_deals` | Deals chosen for a screen |
+
+## Schema
+
+```sql
+CREATE TABLE companies (
+  id                    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  cik                   text NOT NULL UNIQUE,
+  ticker                text,
+  name                  text NOT NULL,
+  country               char(2) NOT NULL DEFAULT 'US',
+  state                 text,
+  sic_code              text,
+  description_text      text,
+  description_filing_id bigint
+);
+
+CREATE TABLE filings (
+  id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  company_id       bigint NOT NULL REFERENCES companies,
+  accession_number text NOT NULL,
+  form             text NOT NULL,
+  filed_date       date NOT NULL,
+  period_end       date,
+  document_url     text NOT NULL,
+  UNIQUE (company_id, accession_number)
+);
+
+ALTER TABLE companies
+  ADD FOREIGN KEY (description_filing_id) REFERENCES filings;
+
+CREATE TABLE citations (
+  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  source_type  text NOT NULL CHECK (source_type IN ('filing','price_provider','user_input')),
+  filing_id    bigint REFERENCES filings,
+  passage      text,
+  locator      text,           -- section heading, table id or character offsets
+  page         integer,        -- often unknown: EDGAR HTML has no fixed pages
+  xbrl_tag     text,
+  provider     text,
+  note         text,           -- where a user-entered figure came from
+  retrieved_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (source_type <> 'filing' OR filing_id IS NOT NULL)
+);
+
+CREATE TABLE financial_facts (
+  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  company_id    bigint NOT NULL REFERENCES companies,
+  metric        text NOT NULL CHECK (metric IN ('revenue','operating_income',
+                  'depreciation_amortization','adjusted_ebitda','net_income',
+                  'total_debt','cash','diluted_shares')),
+  value         numeric,
+  unit          text NOT NULL CHECK (unit IN ('currency','shares')),
+  currency      char(3),
+  period_type   text NOT NULL CHECK (period_type IN ('FY','YTD','LTM','instant')),
+  fiscal_year   integer NOT NULL,
+  fiscal_period text NOT NULL,
+  period_start  date,
+  period_end    date NOT NULL,
+  citation_id   bigint REFERENCES citations,
+  na_reason     text,
+  CHECK ((value IS NULL) = (na_reason IS NOT NULL)),
+  CHECK (value IS NULL OR citation_id IS NOT NULL),
+  UNIQUE (company_id, metric, period_type, period_end, citation_id)
+);
+
+CREATE TABLE prices (
+  id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  company_id  bigint NOT NULL REFERENCES companies,
+  price_date  date NOT NULL,
+  close       numeric NOT NULL,
+  currency    char(3) NOT NULL,
+  citation_id bigint NOT NULL REFERENCES citations,
+  UNIQUE (company_id, price_date)
+);
+
+CREATE TABLE deals (
+  id                  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  target_company_id   bigint REFERENCES companies,
+  acquirer_company_id bigint REFERENCES companies,
+  target_name         text NOT NULL,
+  acquirer_name       text NOT NULL,
+  announced_date      date NOT NULL,
+  deal_type           text,     -- TODO: fix the list after the proxy sample
+  target_sic_code     text,
+  currency            char(3) NOT NULL,
+  filing_id           bigint NOT NULL REFERENCES filings
+);
+
+CREATE TABLE deal_metrics (
+  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  deal_id       bigint NOT NULL REFERENCES deals,
+  metric        text NOT NULL CHECK (metric IN ('equity_value','net_debt','total_debt','cash',
+                  'revenue','operating_income','depreciation_amortization',
+                  'adjusted_ebitda','net_income')),
+  value         numeric,
+  unit          text NOT NULL DEFAULT 'currency',
+  currency      char(3),
+  period_type   text,
+  fiscal_year   integer,
+  fiscal_period text,
+  period_start  date,
+  period_end    date,
+  citation_id   bigint REFERENCES citations,
+  na_reason     text,
+  review_status text NOT NULL DEFAULT 'unreviewed'
+                  CHECK (review_status IN ('unreviewed','confirmed','rejected')),
+  CHECK ((value IS NULL) = (na_reason IS NOT NULL)),
+  CHECK (value IS NULL OR citation_id IS NOT NULL)
+);
+
+CREATE TABLE screens (
+  id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name             text NOT NULL,
+  subject_name     text NOT NULL,
+  subject_company_id bigint REFERENCES companies,
+  business_description text NOT NULL,
+  currency         char(3) NOT NULL DEFAULT 'USD',
+  sic_codes        text[],
+  states           text[],     -- geography filter; MVP is US only
+  revenue_min      numeric,
+  revenue_max      numeric,
+  deal_date_from   date,
+  deal_date_to     date,
+  deal_type        text,
+  deal_size_min    numeric,
+  deal_size_max    numeric,
+  as_of_date       date NOT NULL,
+  average_method   text NOT NULL DEFAULT 'harmonic'
+                     CHECK (average_method IN ('harmonic','median','mean')),
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE subject_inputs (
+  id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  screen_id   bigint NOT NULL REFERENCES screens ON DELETE CASCADE,
+  metric      text NOT NULL CHECK (metric IN ('revenue','ebitda','net_income',
+                'total_debt','cash','diluted_shares')),
+  value       numeric,
+  unit        text NOT NULL CHECK (unit IN ('currency','shares')),
+  currency    char(3),
+  period_end  date,
+  citation_id bigint REFERENCES citations,
+  na_reason   text,
+  CHECK ((value IS NULL) = (na_reason IS NOT NULL)),
+  CHECK (value IS NULL OR citation_id IS NOT NULL),
+  UNIQUE (screen_id, metric)
+);
+
+CREATE TABLE selected_peers (
+  screen_id       bigint NOT NULL REFERENCES screens ON DELETE CASCADE,
+  company_id      bigint NOT NULL REFERENCES companies,
+  why_note        text NOT NULL,
+  why_citation_id bigint NOT NULL REFERENCES citations,
+  match_score     numeric,
+  included        boolean NOT NULL DEFAULT true,
+  PRIMARY KEY (screen_id, company_id)
+);
+
+CREATE TABLE selected_deals (
+  screen_id bigint NOT NULL REFERENCES screens ON DELETE CASCADE,
+  deal_id   bigint NOT NULL REFERENCES deals,
+  included  boolean NOT NULL DEFAULT true,
+  PRIMARY KEY (screen_id, deal_id)
+);
+```
+
+## Calculated values
+
+Computed in Python at full precision, rounded only for display.
+
+| Field | Formula |
+| --- | --- |
+| `market_cap` | `close × diluted_shares` |
+| `ebitda` | `operating_income + depreciation_amortization`; else `adjusted_ebitda` |
+| `ebitda_basis` | `calculated` or `company_adjusted`, matching the line above |
+| `net_debt` | `total_debt − cash` (deals: the disclosed value if present) |
+| `enterprise_value` | company: `market_cap + net_debt`; deal: `equity_value + net_debt` |
+| `ev_ebitda`, `ev_revenue` | `enterprise_value ÷ ebitda` or `revenue` |
+| `pe` | company: `market_cap ÷ net_income`; deal: `equity_value ÷ net_income` |
+| `harmonic_mean`, `median`, `mean` | over the usable multiples only |
+| `q1`, `q3` | inclusive quartiles (Excel `QUARTILE.INC`, pandas default) |
+| `n_used`, `n_total` | usable multiples out of included rows |
+| `implied_enterprise_value` | EV multiples: `multiple × subject driver`; P/E: `implied_equity_value + net_debt` |
+| `implied_equity_value` | EV multiples: `implied_enterprise_value − net_debt`; P/E: `multiple × net_income` |
+| `implied_value_per_share` | `implied_equity_value ÷ diluted_shares` |
+| `range_low`, `range_high` | min and max per-share value, leaving out one peer or deal at a time |
+
+## NA reasons
+
+| `na_reason` | When |
+| --- | --- |
+| `missing_input` | A required value is not in the source |
+| `not_extracted` | Text exists but no value could be extracted and cited |
+| `negative_denominator` | Denominator below zero |
+| `near_zero_denominator` | Denominator near zero (threshold: TODO) |
+| `currency_mismatch` | Inputs are in different currencies |
+| `no_price` | No licensed price for the date |
+| `too_few_values` | Not enough usable multiples for an average or range |
+
+- NA and negative multiples are left out of averages, and `n_used` shows it.
+
+## Assumptions
+
+- Financials use the last twelve months (LTM), built from 10-K and 10-Q filings.
+- Share count is weighted diluted shares.
+- Enterprise value ignores preferred stock, minority interests and leases, as the landing page does.
+
+See open questions in [SPEC.md](SPEC.md#open-questions).

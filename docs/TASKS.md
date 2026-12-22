@@ -1,0 +1,70 @@
+# Tasks
+
+One sitting each. Ticked only where code or checks prove it.
+
+## 1. Landing page
+
+- [x] Page sections built. *Done when:* every section renders from `src/App.tsx` and `src/Demo.tsx`.
+- [x] Sample data in one file. *Done when:* figures come from `src/sampleData.ts`.
+- [x] Demo maths tested. *Done when:* `npm test` passes.
+- [x] 3D scenes with still fallbacks. *Done when:* reduced-motion and no-WebGL checks pass.
+- [x] Browser checks. *Done when:* `node scripts/check.mjs` passes (desktop Chrome, emulated sizes).
+- [ ] Test on real phones. *Done when:* one iOS and one Android device are checked.
+- [ ] Test Safari and Firefox. *Done when:* the page works in both.
+- [ ] Screen reader pass. *Done when:* menu, demo and dialogs are usable.
+- [ ] Deploy. *Done when:* a public URL serves the build.
+
+## 2. Data ingestion
+
+- [ ] Sample 100 merger proxies. *Done when:* a table records how many give usable EV/Revenue, EV/EBITDA and P/E, and why others fail.
+- [ ] Choose a price provider. *Done when:* commercial display terms are confirmed in writing.
+- [ ] Project skeleton for `api/` and `db/schema.sql`. *Done when:* the schema loads into an empty PostgreSQL.
+- [ ] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
+- [ ] Load companies and filings. *Done when:* a chosen set of CIKs is in `companies` and `filings`.
+- [ ] Load XBRL facts. *Done when:* `financial_facts` rows have period, unit, currency and citation or `na_reason`.
+- [ ] Build LTM values. *Done when:* tests cover FY plus current YTD minus prior YTD.
+- [ ] Find source passages. *Done when:* each loaded fact's citation has a passage containing the value, or is flagged.
+- [ ] Load prices. *Done when:* `prices` rows have a `price_provider` citation.
+- [ ] Schedule the jobs. *Done when:* they run unattended and failures are visible.
+
+## 3. Peer Finder
+
+- [ ] Extract 10-K business descriptions. *Done when:* `companies.description_text` is filled with its filing.
+- [ ] Rank by description. *Done when:* a hand-labelled test set is scored.
+- [ ] Filters for industry, geography and size. *Done when:* tests cover each.
+- [ ] "why this peer" note. *Done when:* every note cites a passage.
+- [ ] Company search and screen endpoints. *Done when:* they match [API.md](API.md).
+- [ ] Peer candidate and selection endpoints. *Done when:* they match API.md.
+- [ ] Setup and Peer Finder screens. *Done when:* a selection survives reload.
+
+## 4. Valuation with Source Trail
+
+- [ ] `calc.py` multiples. *Done when:* tests cover missing, negative and near-zero denominators.
+- [ ] Averages, quartiles and leave-one-out range. *Done when:* tests match hand-worked values.
+- [ ] Valuation endpoint. *Done when:* it matches API.md, including `n_used`.
+- [ ] Citation endpoint. *Done when:* all three source types return correctly.
+- [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly.
+- [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula.
+
+## 5. Precedent Deals
+
+- [ ] Ingest DEFM14A, S-4 and 8-K deal filings. *Done when:* `deals` rows link to filings.
+- [ ] Extract deal terms. *Done when:* each value in `deal_metrics` has a verified passage.
+- [ ] Review step. *Done when:* a person can confirm or reject a value.
+- [ ] Deal endpoints with filters. *Done when:* they match API.md.
+- [ ] Precedent Deals screen. *Done when:* date, size and type filters work.
+
+## 6. Excel Export
+
+- [ ] Workbook writer. *Done when:* Summary, Peers, Deals and Sources sheets are produced.
+- [ ] Live formulas. *Done when:* recalculated results match the API at displayed precision.
+- [ ] Source beside each figure. *Done when:* no raw figure lacks one.
+- [ ] Export endpoint and button. *Done when:* a file downloads from the Valuation screen.
+
+## 7. Launch
+
+- [ ] Decide on login. *Done when:* the choice is recorded and built if needed.
+- [ ] Hosting and backups. *Done when:* a restore has been tried.
+- [ ] Legal review of data terms and disclaimers. *Done when:* a qualified person signs off.
+- [ ] Test the price assumption. *Done when:* target users have responded to the price.
+- [ ] Replace sample claims on the landing page. *Done when:* copy matches what the product does.
