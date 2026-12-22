@@ -55,5 +55,6 @@ Backend setup: TODO.
 ## Assumptions
 
 - A price under about $1,500 per seat per year works. This is **untested**.
-- Market price provider: TODO; it needs a commercial display licence.
+- Market price provider: TODO; it needs a commercial display licence. Until then the user enters prices.
+- The MVP is single-user with no login.
 - License for this repository: TODO.

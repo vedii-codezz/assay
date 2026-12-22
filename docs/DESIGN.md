@@ -62,7 +62,8 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - 13px tables, 32px rows, full width, 16px gutters. Source figures keep a 44px touch target on touch devices.
 - Left nav: Setup, Peer Finder, Precedent Deals, Valuation.
 - Source Trail is a right side panel, so the table stays visible.
-- Every NA shows its reason on focus and hover.
+- Every NA shows its reason on focus and hover. Flags show the same way, in amber.
+- Price cells are editable and require a source note.
 - Desktop first; tables scroll sideways on small screens.
 
 ### New screen setup
@@ -79,7 +80,9 @@ No new colors are proposed. Errors and warnings use amber plus words.
 │   EBITDA                 [_______]    [__________________]     │
 │   Net income             [_______]    [__________________]     │
 │   Total debt / Cash      [___]/[___]  [__________________]     │
-│   Diluted shares         [_______]    [__________________]     │
+│   Shares / Dilutive      [___]/[___]  [__________________]     │
+│   Preferred / Minority   [___]/[___]  [__________________]     │
+│   Finance leases         [_______]    [__________________]     │
 │                                              [ find peers ]    │
 └────────────────────────────────────────────────────────────────┘
 ```
@@ -90,10 +93,10 @@ No new colors are proposed. Errors and warnings use amber plus words.
 ┌ Setup │ PEER FINDER │ Precedent Deals │ Valuation ─────────────┐
 │ Filters: [SIC ▾] [State ▾] [Revenue ▾]           8 selected    │
 ├───┬──────────────┬───────┬─────────┬───────────────────────────┤
-│ ✓ │ Company      │ Match │ EV $m   │ why this peer             │
+│ ✓ │ Company      │ Price  │ EV $m  │ why this peer             │
 ├───┼──────────────┼───────┼─────────┼───────────────────────────┤
-│ ☑ │ Orrery Dyn.  │ 0.82  │ 1,400 ↗ │ Same instruments, same… ↗ │
-│ ☐ │ …            │       │         │                           │
+│ ☑ │ Orrery Dyn.  │ [42.00]│ 1,400 ↗│ Same instruments, same… ↗ │
+│ ☐ │ …            │ [add]  │   NA   │                           │
 └───┴──────────────┴───────┴─────────┴───────────────────────────┘
 ```
 
@@ -117,7 +120,8 @@ No new colors are proposed. Errors and warnings use amber plus words.
 │ Average  [harmonic][median][mean]                              │
 │                                                                │
 │ Implied value per share     $40.05 ↗                           │
-│ Range (leave one out)       $34.63 ─────●──── $42.76           │
+│ Range (Q1 to Q3)            $32.62 ────────── $39.40  ● above  │
+│ Sensitivity (leave one out) $34.63 to $42.76                   │
 │ harmonic 13.67x · median 12.54x · mean 18.37x                  │
 │ Q1 11.29x · Q3 13.46x · 6 of 6 used                            │
 ├──────────────────────┬──────────┬──────────────────────────────┤

@@ -47,15 +47,35 @@ export function implied(multiple: number, m: Metric, s: Subject) {
   return { ev, equity, perShare: equity / s.shares }
 }
 
-// the multiple is rounded as displayed, so a reader can redo the sums from the page
-const shown = (n: number) => Math.round(n * 100) / 100
+/** Inclusive quantile, as Excel QUARTILE.INC and pandas' default. */
+export function quantile(values: number[], p: number) {
+  const s = [...values].sort((a, b) => a - b)
+  const at = (s.length - 1) * p
+  const lo = Math.floor(at)
+  return s[lo] + (s[Math.ceil(at)] - s[lo]) * (at - lo)
+}
 
-/** Range: recompute the average with each peer left out in turn. */
+/**
+ * Full precision throughout; round only for display.
+ * Range: value at the Q1 and Q3 peer multiples. Sensitivity: leave each peer out in turn.
+ */
 export function valuation(peers: Company[], s: Subject, m: Metric, kind: Average) {
   const values = peers.map((p) => companyMultiple(p, m))
-  const multiple = shown(average(values, kind))
-  const loo = values.map((_, i) => implied(shown(average(values.filter((_, j) => j !== i), kind)), m, s).perShare)
-  return { multiple, ...implied(multiple, m, s), low: Math.min(...loo), high: Math.max(...loo) }
+  const multiple = average(values, kind)
+  const perShare = (mult: number) => implied(mult, m, s).perShare
+  const q1 = quantile(values, 0.25)
+  const q3 = quantile(values, 0.75)
+  const loo = values.map((_, i) => perShare(average(values.filter((_, j) => j !== i), kind)))
+  return {
+    multiple,
+    ...implied(multiple, m, s),
+    q1,
+    q3,
+    low: perShare(q1),
+    high: perShare(q3),
+    sensitivityLow: Math.min(...loo),
+    sensitivityHigh: Math.max(...loo),
+  }
 }
 
 export const x = (n: number, dp = 1) => `${n.toFixed(dp)}x`

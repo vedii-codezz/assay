@@ -21,15 +21,11 @@ A static, single-page landing site. No backend, database or network calls for da
 
 ### Frontend choice
 
-The brief proposes Next.js; the repo is a Vite single-page app.
+**Decided: Vite + React, with a FastAPI backend.**
 
-**Recommendation: stay on Vite + React.**
-
-- FastAPI is already the server, so Next.js server features would duplicate it.
-- The app sits behind a screen setup and does not need server rendering.
-- Theme tokens and components carry over with no migration.
-
-Next.js would be the better choice if public, search-indexed company pages become part of the product. **Needs your decision.**
+- FastAPI is the only server.
+- Theme tokens and components carry over from the landing page.
+- No login in the MVP: single user, run locally. Add login before anyone else gets access.
 
 ### Overview
 
@@ -41,7 +37,7 @@ FastAPI ── pandas (calculations) ── openpyxl (workbook)
     │
     ▼
 PostgreSQL ◄── scheduled ingestion jobs ◄── SEC EDGAR
-                                        ◄── price provider (TODO)
+                                        ◄── user-entered prices (provider: TODO)
                       extraction (AI: text and citations only)
 ```
 
@@ -51,7 +47,8 @@ PostgreSQL ◄── scheduled ingestion jobs ◄── SEC EDGAR
 | pandas | Multiples, averages, quartiles |
 | PostgreSQL | Relational data with citations |
 | pgvector (proposed) | Stores description embeddings for Peer Finder |
-| Scheduled jobs (cron to start) | Pull filings and prices |
+| Scheduled jobs (cron to start) | Pull filings |
+| AI provider | TODO, after the merger proxy sample |
 | openpyxl | Writes formulas and source columns |
 | httpx (proposed) | EDGAR requests with rate limiting |
 | pytest (proposed) | Tests for calculations and parsers |
@@ -104,7 +101,7 @@ api/
   main.py        FastAPI routes
   calc.py        all calculations
   export.py      Excel Export
-  ingest/        EDGAR and price jobs, extraction
+  ingest/        EDGAR jobs, extraction
   tests/
 db/schema.sql    from DATA_MODEL.md
 ```

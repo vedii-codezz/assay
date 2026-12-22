@@ -266,9 +266,9 @@ function Excel() {
   const rows = [
     ['EBITDA', usdm(subject.ebitda), 'Sample management accounts, page 3'],
     ['EV / EBITDA, harmonic mean', x(v.multiple, 2), `10-K filings of ${peers.length} sample peers`],
-    ['Enterprise value', usdm(v.ev, 2), '= B2 × B3'],
+    ['Enterprise value', usdm(v.ev, 1), '= B2 × B3'],
     ['Net debt', usdm(netDebt), 'Sample balance sheet, page 5'],
-    ['Equity value', usdm(v.equity, 2), '= B4 − B5'],
+    ['Equity value', usdm(v.equity, 1), '= B4 − B5'],
     ['Diluted shares', `${subject.shares}m`, 'Sample cap table, page 1'],
     ['Implied value per share', usd(v.perShare), '= B6 ÷ B7'],
   ]
@@ -309,7 +309,7 @@ const FAQ = [
   ['Is ASSAY ready to use?', 'Not yet. This page is a demo that runs on sample data. Nothing you select is sent anywhere.'],
   ['Are these real companies?', 'No. Every company, deal and filing on this page is fictional.'],
   ['Why is the harmonic mean the default?', 'A single very high multiple pulls it less than it pulls the mean. The median and the mean are one click away, so you can see the difference.'],
-  ['How is the range worked out?', 'Each peer is left out in turn and the value is recalculated. The range runs from the lowest result to the highest.'],
+  ['How is the range worked out?', 'It applies the first and third quartile peer multiples, the middle half of the peers, so changing the average does not move it. Sensitivity is shown separately: each peer is left out in turn.'],
   ['Which filings will it cover?', 'The plan is US companies and SEC filings first, then India.'],
 ]
 
@@ -318,7 +318,7 @@ function Closing() {
     <>
       <section id="export" className="px-4 py-36 text-center">
         <h2 className="mx-auto max-w-[10em] text-[clamp(2.6rem,5.5vw,5rem)]">take it to excel. sources included.</h2>
-        <p className="lede mb-14">A preview of the export. Each figure keeps its source.</p>
+        <p className="lede mb-14">A preview of the export. Each figure keeps its source. Shown rounded, calculated at full precision.</p>
         <Excel />
       </section>
       <section id="faq" className="mx-auto max-w-2xl px-5 py-24">

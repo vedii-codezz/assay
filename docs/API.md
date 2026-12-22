@@ -2,7 +2,7 @@
 
 No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are defined in [DATA_MODEL.md](DATA_MODEL.md).
 
-- Authentication: TODO (not an MVP feature yet).
+- Authentication: none in the MVP (single user, bind to localhost). Add it before anyone else gets access.
 - Money is in whole currency units.
 - `calc` marks a calculated field.
 
@@ -16,6 +16,7 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 | Peer Finder | PATCH | `/screens/{screen_id}` |
 | Peer Finder | GET | `/screens/{screen_id}/peer-candidates` |
 | Peer Finder | PUT | `/screens/{screen_id}/peers` |
+| Peer Finder | POST | `/companies/{company_id}/prices` |
 | Precedent Deals | GET | `/screens/{screen_id}/deal-candidates` |
 | Precedent Deals | PUT | `/screens/{screen_id}/deals` |
 | Precedent Deals | PATCH | `/deal-metrics/{deal_metric_id}` |
@@ -29,7 +30,7 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 
 ```json
 {
-  "value": 12.2, "status": "ok", "na_reason": null, "citation_ids": [101, 102],
+  "value": 12.2, "status": "ok", "na_reason": null, "citation_ids": [101, 102], "flags": [],
   "formula": "enterprise_value ÷ ebitda",
   "inputs": [
     { "name": "enterprise_value", "value": 1400000000, "unit": "currency", "citation_id": null },
@@ -38,9 +39,10 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 }
 ```
 
+- `flags` lists warnings (see [DATA_MODEL.md](DATA_MODEL.md#flags)); it may be empty.
 - `status` is `ok` or `NA`. `citation_ids` lists the citations of all raw inputs, including indirect ones.
 - `formula` and `inputs` are null and empty for a raw value. An input with `citation_id: null` is itself calculated.
-- Examples below leave out `formula` and `inputs`, and shorten `citation_ids`, to save space. Real responses always include them in full.
+- Examples below leave out `formula`, `inputs` and empty `flags`, and shorten `citation_ids`, to save space. Real responses always include them in full.
 
 **Error**
 
@@ -81,7 +83,7 @@ Find a public company to use as the subject.
   "revenue_max": 1000000000,
   "as_of_date": "2026-12-22",
   "subject_inputs": [
-    { "metric": "ebitda", "value": 78000000, "unit": "currency", "currency": "USD",
+    { "metric": "adjusted_ebitda", "value": 78000000, "unit": "currency", "currency": "USD",
       "period_end": "2026-09-30", "note": "Management accounts, page 3" }
   ]
 }
@@ -96,7 +98,7 @@ Find a public company to use as the subject.
 - Errors: 404.
 
 ### PATCH /screens/{screen_id}
-- Body: any field from `POST /screens`, plus `average_method`, `deal_date_from`, `deal_date_to`, `deal_type`, `deal_size_min`, `deal_size_max`.
+- Body: any field from `POST /screens`, plus `average_method`, `near_zero_threshold`, `deal_date_from`, `deal_date_to`, `deal_type`, `deal_size_min`, `deal_size_max`.
 - 200: the updated screen. Errors: 400, 404.
 
 ### GET /screens/{screen_id}/peer-candidates
@@ -124,6 +126,17 @@ Replaces the selection.
 ```
 
 - 200: the saved items. Errors: 400, 404.
+
+### POST /companies/{company_id}/prices
+Enter a share price until a provider is licensed.
+
+```json
+{ "price_date": "2026-12-22", "close": 42.0, "currency": "USD", "note": "Closing price, exchange website" }
+```
+
+- 201: the price with its `citation_id` (a `user_input` citation holding `note`).
+- A second entry for the same date replaces the first.
+- Errors: 400 (including a missing `note`), 404.
 
 ## Precedent Deals
 
@@ -175,16 +188,20 @@ Confirm or reject an extracted value.
   "mean": { "value": 18.37, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "q1": { "value": 11.29, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "q3": { "value": 13.46, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "n_used": 6, "n_total": 6,
+  "n_used": 6, "n_total": 6, "flags": [],
   "implied_enterprise_value": { "value": 1066100000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "implied_equity_value": { "value": 1001100000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "implied_value_per_share": { "value": 40.05, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "range_low": { "value": 34.63, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "range_high": { "value": 42.76, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] }
+  "range_low": { "value": 32.62, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "range_high": { "value": 39.4, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "sensitivity_low": { "value": 34.63, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "sensitivity_high": { "value": 42.76, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] }
 }
 ```
 
 - Everything from `rows[].multiple` down is `calc`. Example numbers are illustrative.
+- `range_low`/`range_high` are at Q1 and Q3; the chosen average can fall outside them.
+- The top-level `flags` holds set-wide warnings such as `mixed_ebitda_basis`.
 - `rows[].name` is `companies.name` or `deals.target_name`.
 - Errors: 400, 404, 422.
 
@@ -214,10 +231,11 @@ Confirm or reject an extracted value.
 
 | Sheet | Contents |
 | --- | --- |
-| Summary | Subject inputs, chosen multiple, implied values, range (live formulas) |
+| Summary | Subject inputs, chosen multiple, implied values, range and sensitivity (live formulas) |
 | Peers | Raw values, calculated columns as formulas, source beside each figure |
 | Deals | Same, for selected deals |
 | Sources | Citation list: form, accession number, passage, URL |
 
-- The range is written as formulas over one row per left-out peer or deal.
+- The range uses `QUARTILE.INC`. Sensitivity is written as formulas over one row per left-out peer or deal.
+- Flags are written beside the figures they apply to.
 - NA cells hold the text `NA` with the reason beside it, so Excel averages skip them.

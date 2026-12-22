@@ -161,11 +161,12 @@ for (const width of [1024, 1440, 1920]) {
     const seen = []
     for (const kind of ['harmonic mean', 'median', 'mean']) {
       await page.locator('#demo label').filter({ hasText: new RegExp(`^${kind}$`) }).click()
-      seen.push([await page.getByTestId('value').innerText(), await page.getByTestId('range').innerText()])
+      seen.push([await page.getByTestId('value').innerText(), await page.getByTestId('range').innerText(), await page.getByTestId('sensitivity').innerText()])
     }
     console.log(metric, seen.map(([v, r]) => `${v} [${r.split(',')[0]}]`).join(' | '))
     assert.equal(new Set(seen.map((s) => s[0])).size, 3)
-    assert.equal(new Set(seen.map((s) => s[1])).size, 3)
+    assert.equal(new Set(seen.map((s) => s[1])).size, 1, 'range does not depend on the average')
+    assert.equal(new Set(seen.map((s) => s[2])).size, 3)
   }
   // radios by keyboard
   await page.getByRole('radio', { name: 'harmonic mean' }).focus()

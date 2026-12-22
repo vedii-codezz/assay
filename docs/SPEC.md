@@ -27,6 +27,7 @@ Matches US public companies by the business description in their 10-K, filtered 
 - [ ] Candidates are ranked, and each shows a "why this peer" note that cites a 10-K passage.
 - [ ] Filters for industry (SIC), geography (US state) and size (revenue) narrow the list.
 - [ ] I can include or exclude any candidate, and the choice is saved.
+- [ ] I can enter a share price with a note saying where it came from.
 
 ### 2. Precedent Deals
 Deal terms extracted from DEFM14A, S-4 and 8-K filings, filtered by date, size and type.
@@ -45,7 +46,11 @@ The three multiples and an implied value range. Harmonic mean by default, with m
 
 - [ ] EV/EBITDA, EV/Revenue and P/E are available for peers and for deals.
 - [ ] Harmonic mean is selected by default; median, mean, Q1 and Q3 are shown.
-- [ ] The range comes from leaving out one peer or deal at a time, and says so.
+- [ ] The range is the implied value at the Q1 and Q3 multiples.
+- [ ] "sensitivity" is shown separately: leave out one peer or deal at a time.
+- [ ] When the chosen average falls outside Q1 to Q3, the screen says so.
+- [ ] Near-zero denominators, mixed EBITDA bases, missing dilution and unreported EV items are flagged.
+- [ ] Values are calculated at full precision and rounded only for display.
 - [ ] NA and negative multiples are excluded, and "n of m used" is shown.
 - [ ] Every number is calculated by code, never by AI.
 
@@ -82,25 +87,36 @@ A workbook with live formulas and a source beside each figure.
 - Real-time trading data
 - Scraping paid data providers
 
+## Decisions
+
+| Topic | Decision |
+| --- | --- |
+| Frontend | Vite + React, with a FastAPI backend |
+| Login | None for the MVP: single user, run locally. Add login before anyone else gets access |
+| Prices | User-entered with a source note until a provider is licensed |
+| Range | Q1 to Q3; leave-one-out shown separately as "sensitivity" |
+| Rounding | Full precision; round only for display |
+| EBITDA | Operating income + D&A; company-adjusted only as a labelled fallback; flag mixed peer sets |
+| EV | Adds preferred stock, minority interests and finance leases; no operating leases (US GAAP) |
+| Denominators | Zero or negative is NA; EBITDA or net income under 2% of revenue is flagged "near zero" (2% is provisional) |
+| Shares | Latest shares outstanding plus disclosed dilution; flag missing dilution |
+
 ## Assumptions
 
 - Price under about $1,500 per seat per year. **Untested.**
 - US filers only for the MVP; values in USD.
 - LTM figures, so 10-Q filings are ingested too.
-- Weighted diluted shares.
 - "Geography" means US state while coverage is US only.
 - The user types in the subject's figures when it is private.
+- Further calculation assumptions are in [DATA_MODEL.md](DATA_MODEL.md#assumptions).
+
+## TODO
+
+| # | Item |
+| --- | --- |
+| 1 | Market price provider with a commercial display licence |
+| 2 | AI provider for text matching and extraction: after the merger proxy sample |
 
 ## Open questions
 
-| # | Question |
-| --- | --- |
-| 1 | App frontend: stay on Vite (recommended) or move to Next.js? See [ARCHITECTURE.md](ARCHITECTURE.md#frontend-choice). |
-| 2 | Is login needed for the MVP? Saved screens imply an owner. |
-| 3 | Which market price provider, with a commercial display licence? TODO |
-| 4 | Is the range leave-one-out (as on the landing page) or Q1 to Q3? |
-| 5 | The demo rounds the averaged multiple to 2 decimals before use. The app plan keeps full precision, so results can differ by cents. Which wins? |
-| 6 | EBITDA: calculated first (assumed), or company-adjusted first? |
-| 7 | Should EV include preferred stock, minority interests and leases? |
-| 8 | How near zero is "near-zero" for a denominator? TODO |
-| 9 | Which model or provider does text matching and extraction? TODO |
+- With one large outlier, the harmonic mean can sit above Q3, outside the range (it does in the landing demo). Is that acceptable with a note?

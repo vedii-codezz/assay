@@ -30,8 +30,11 @@ export function Demo() {
 
   // one shared scale for all three averages, so the marker and band visibly move
   const all = AVERAGES.map((a) => valuation(peers, subject, metric, a.id))
-  const min = Math.min(...all.map((a) => a.low)) * 0.92
-  const max = Math.max(...all.map((a) => a.high)) * 1.05
+  const points = all.flatMap((a) => [a.low, a.high, a.sensitivityLow, a.sensitivityHigh, a.perShare])
+  const min = Math.min(...points) * 0.92
+  const max = Math.max(...points) * 1.05
+  const outside = v.perShare > v.high ? 'above' : v.perShare < v.low ? 'below' : null
+  const averageLabel = AVERAGES.find((a) => a.id === kind)!.label
   const at = (n: number) => `${((n - min) / (max - min)) * 100}%`
   const multiples = peers.map((p) => companyMultiple(p, metric))
   const top = Math.max(...multiples)
@@ -56,16 +59,26 @@ export function Demo() {
           <p className="sample mt-3">Implied value per share</p>
           <p className="mt-3 font-serif text-[clamp(4.5rem,11vw,7.5rem)] leading-none" data-testid="value">{usd(v.perShare)}</p>
           <p className="mt-4 text-sm text-soft">
-            {x(v.multiple, 2)} {label} · equity {usdm(v.equity, 2)} · enterprise value {usdm(v.ev, 2)}
+            {x(v.multiple, 2)} {label} · equity {usdm(v.equity, 1)} · enterprise value {usdm(v.ev, 1)}
           </p>
           <p className="mt-2 text-sm text-soft" data-testid="range">
-            range {usd(v.low)} to {usd(v.high)}, leaving out one peer at a time
+            range {usd(v.low)} to {usd(v.high)}, at the Q1 and Q3 multiples
           </p>
+          <p className="mt-1 text-sm text-soft" data-testid="sensitivity">
+            sensitivity {usd(v.sensitivityLow)} to {usd(v.sensitivityHigh)}, leaving out one peer at a time
+          </p>
+          {outside && (
+            <p className="mt-2 text-sm text-amber">
+              The {averageLabel} is {outside} the Q1 to Q3 range.
+            </p>
+          )}
           <div className="relative mx-auto mt-5 h-6 max-w-xl" aria-hidden="true">
             <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
             <div className="absolute top-2 h-2 bg-amber/35" style={{ left: at(v.low), width: `calc(${at(v.high)} - ${at(v.low)})` }} />
+            <div className="absolute bottom-0 h-px bg-soft" style={{ left: at(v.sensitivityLow), width: `calc(${at(v.sensitivityHigh)} - ${at(v.sensitivityLow)})` }} />
             <div className="absolute top-0 h-6 w-0.5 bg-amber" style={{ left: at(v.perShare) }} />
           </div>
+          <p className="sample mt-4">Shown rounded, calculated at full precision</p>
         </div>
 
         <ul className="border-t border-[#333] text-left">

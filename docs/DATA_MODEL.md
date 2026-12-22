@@ -13,6 +13,7 @@ Nothing here exists yet. The landing page uses `src/sampleData.ts`.
 | Missing values | `value` is null and `na_reason` says why. Never zero, never guessed. |
 | Calculated values | Not stored. Computed from raw values on request. |
 | Citations | Every raw value has a `citation_id`. |
+| Precision | Stored and calculated at full precision; rounded only for display. |
 
 ## Relationships
 
@@ -90,7 +91,9 @@ CREATE TABLE financial_facts (
   company_id    bigint NOT NULL REFERENCES companies,
   metric        text NOT NULL CHECK (metric IN ('revenue','operating_income',
                   'depreciation_amortization','adjusted_ebitda','net_income',
-                  'total_debt','cash','diluted_shares')),
+                  'total_debt','cash','preferred_equity','noncontrolling_interest',
+                  'finance_lease_liabilities','shares_outstanding','options_outstanding',
+                  'option_exercise_price','rsus_outstanding')),
   value         numeric,
   unit          text NOT NULL CHECK (unit IN ('currency','shares')),
   currency      char(3),
@@ -133,6 +136,7 @@ CREATE TABLE deal_metrics (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   deal_id       bigint NOT NULL REFERENCES deals,
   metric        text NOT NULL CHECK (metric IN ('equity_value','net_debt','total_debt','cash',
+                  'preferred_equity','noncontrolling_interest','finance_lease_liabilities',
                   'revenue','operating_income','depreciation_amortization',
                   'adjusted_ebitda','net_income')),
   value         numeric,
@@ -170,6 +174,7 @@ CREATE TABLE screens (
   as_of_date       date NOT NULL,
   average_method   text NOT NULL DEFAULT 'harmonic'
                      CHECK (average_method IN ('harmonic','median','mean')),
+  near_zero_threshold numeric NOT NULL DEFAULT 0.02,  -- provisional
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now()
 );
@@ -177,8 +182,10 @@ CREATE TABLE screens (
 CREATE TABLE subject_inputs (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   screen_id   bigint NOT NULL REFERENCES screens ON DELETE CASCADE,
-  metric      text NOT NULL CHECK (metric IN ('revenue','ebitda','net_income',
-                'total_debt','cash','diluted_shares')),
+  metric      text NOT NULL CHECK (metric IN ('revenue','operating_income','depreciation_amortization',
+                'adjusted_ebitda','net_income','total_debt','cash','preferred_equity',
+                'noncontrolling_interest','finance_lease_liabilities',
+                'shares_outstanding','dilutive_shares')),
   value       numeric,
   unit        text NOT NULL CHECK (unit IN ('currency','shares')),
   currency    char(3),
@@ -216,20 +223,25 @@ Computed in Python at full precision, rounded only for display.
 | --- | --- |
 | `ltm` | company flow metrics: latest `FY + current YTD − prior YTD`, citing all three |
 | `formula`, `inputs` | how a calculated figure was built (API response only) |
-| `market_cap` | `close × diluted_shares` |
+| `dilutive_shares` | companies: `rsus_outstanding` + options by the treasury stock method at the price used; subject: entered |
+| `share_count` | `shares_outstanding + dilutive_shares` |
+| `market_cap` | `close × share_count` |
 | `ebitda` | `operating_income + depreciation_amortization`; else `adjusted_ebitda` |
 | `ebitda_basis` | `calculated` or `company_adjusted`, matching the line above |
 | `net_debt` | `total_debt − cash` (deals: the disclosed value if present) |
-| `enterprise_value` | company: `market_cap + net_debt`; deal: `equity_value + net_debt` |
+| `ev_bridge` | `net_debt + preferred_equity + noncontrolling_interest + finance_lease_liabilities` |
+| `enterprise_value` | company: `market_cap + ev_bridge`; deal: `equity_value + ev_bridge` |
 | `ev_ebitda`, `ev_revenue` | `enterprise_value ÷ ebitda` or `revenue` |
 | `pe` | company: `market_cap ÷ net_income`; deal: `equity_value ÷ net_income` |
 | `harmonic_mean`, `median`, `mean` | over the usable multiples only |
 | `q1`, `q3` | inclusive quartiles (Excel `QUARTILE.INC`, pandas default) |
 | `n_used`, `n_total` | usable multiples out of included rows |
-| `implied_enterprise_value` | EV multiples: `multiple × subject driver`; P/E: `implied_equity_value + net_debt` |
-| `implied_equity_value` | EV multiples: `implied_enterprise_value − net_debt`; P/E: `multiple × net_income` |
-| `implied_value_per_share` | `implied_equity_value ÷ diluted_shares` |
-| `range_low`, `range_high` | min and max per-share value, leaving out one peer or deal at a time |
+| `implied_enterprise_value` | EV multiples: `multiple × subject driver`; P/E: `implied_equity_value + ev_bridge` |
+| `implied_equity_value` | EV multiples: `implied_enterprise_value − ev_bridge`; P/E: `multiple × net_income` |
+| `implied_value_per_share` | `implied_equity_value ÷ share_count` |
+| `range_low`, `range_high` | implied value per share at `q1` and `q3` |
+| `sensitivity_low`, `sensitivity_high` | min and max per-share value, leaving out one peer or deal at a time |
+| `flags` | warnings on a calculated figure (see below) |
 
 ## NA reasons
 
@@ -237,8 +249,8 @@ Computed in Python at full precision, rounded only for display.
 | --- | --- |
 | `missing_input` | A required value is not in the source |
 | `not_extracted` | Text exists but no value could be extracted and cited |
+| `zero_denominator` | Denominator is zero |
 | `negative_denominator` | Denominator below zero |
-| `near_zero_denominator` | Denominator near zero (threshold: TODO) |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
 | `rejected_in_review` | A reviewer rejected the extracted value |
@@ -246,11 +258,26 @@ Computed in Python at full precision, rounded only for display.
 
 - NA and negative multiples are left out of averages, and `n_used` shows it.
 
+## Flags
+
+A flagged figure still has a value and stays in averages.
+
+| `flags` value | When |
+| --- | --- |
+| `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
+| `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
+| `dilution_missing` | No option or RSU data: `share_count` is shares outstanding only |
+| `ev_item_not_reported` | Preferred stock, minority interest or finance leases not found, counted as zero |
+
 ## Assumptions
 
 - Financials use the last twelve months (LTM), built from 10-K and 10-Q filings.
-- Share count is weighted diluted shares.
+- Shares outstanding come from the latest filing's cover page or balance sheet. Weighted average diluted shares are not used for market cap.
+- Dilution: RSUs count in full; options use the treasury stock method; convertible securities are TODO.
+- Some debt tags already include finance leases; those must not be added twice.
 - `total_debt` may need several XBRL tags. Store each part as its own `total_debt` row with its citation, and sum them on request.
-- Enterprise value ignores preferred stock, minority interests and leases, as the landing page does.
+- Operating leases are left out of EV for US GAAP companies.
+- An EV item that is not reported counts as zero and is flagged.
+- The landing page's sample companies have no preferred stock, minority interests or finance leases.
 
 See open questions in [SPEC.md](SPEC.md#open-questions).
