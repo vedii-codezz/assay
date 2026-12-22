@@ -22,7 +22,7 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
 - [ ] Load companies and filings. *Done when:* a chosen set of CIKs is in `companies` and `filings`.
 - [ ] Load XBRL facts. *Done when:* `financial_facts` rows have period, unit, currency and citation or `na_reason`.
-- [ ] Build LTM values. *Done when:* tests cover FY plus current YTD minus prior YTD.
+- [ ] Calculate LTM. *Done when:* tests cover FY plus current YTD minus prior YTD, with all three cited and nothing stored.
 - [ ] Find source passages. *Done when:* each loaded fact's citation has a passage containing the value, or is flagged.
 - [ ] Load prices. *Done when:* `prices` rows have a `price_provider` citation.
 - [ ] Schedule the jobs. *Done when:* they run unattended and failures are visible.
