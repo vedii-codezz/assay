@@ -1,0 +1,66 @@
+# AGENTS.md
+
+## Project
+
+ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Only the landing page exists, on sample data.
+
+Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before starting work.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Dev server |
+| `npm run build` | Type-check and build |
+| `npm run preview -- --port 4317` | Serve the build |
+| `npm test` | Valuation maths tests |
+| `node scripts/check.mjs` | Browser checks; screenshots in `shots/` |
+| `node scripts/stills.mjs` | Recapture `public/*.jpg` after changing a scene (then rebuild) |
+| `node scripts/sheet.mjs` | Contact sheets of `shots/` |
+
+`check.mjs` and `stills.mjs` need Google Chrome installed and the preview on port 4317.
+
+## Coding conventions
+
+- TypeScript strict; function components; imports keep the `.ts`/`.tsx` extension.
+- Tailwind classes, with shared styles and tokens in `src/index.css`.
+- Sample data lives only in `src/sampleData.ts`. Companies and filings are fictional and labelled "Sample data".
+- Keep accessibility: keyboard use, visible focus, reduced motion, 44px targets.
+- Match [docs/DESIGN.md](docs/DESIGN.md): one amber accent, square corners.
+- Use the names in the docs for features, entities, fields and endpoints. Update the docs with the code.
+
+## Feature names
+
+Peer Finder · Precedent Deals · Valuation · Source Trail · Excel Export
+
+## Calculation rules
+
+- AI may extract and cite text. Ordinary code calculates every number.
+- Store raw values with their source; calculate multiples from them.
+- App calculations live in Python. `src/valuation.ts` is for the demo only.
+- Calculate at full precision; round for display.
+- Harmonic mean by default, with median, mean and quartiles alongside.
+
+## Citation rules
+
+- Every raw value has a citation: filing, price provider or user input.
+- Filing citations keep accession number and passage.
+- Accept extracted values only if the passage exists and contains the value.
+- A calculated figure lists its input citations.
+
+## Missing values
+
+- Never fill them in silently. Show "NA" and the reason.
+- Flag negative or near-zero denominators.
+- Leave NA and negative multiples out of averages and show how many were used.
+
+## Rules for AI-assisted work
+
+- Do the task asked; don't add features or dependencies without saying why.
+- Mark gaps "TODO" or list them as assumptions. Don't invent data, customers, metrics, dates or legal claims.
+- Run `npm test` and `npm run build` before calling a change done.
+- Tick a task only when code or a check proves it.
+- SEC EDGAR: at most 10 requests per second with a declared User-Agent, read from the environment.
+- Don't scrape paid data providers. Don't commit secrets or personal details.
+- Out of scope: DCF and LBO models, investment advice, real-time trading data.
