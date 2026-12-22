@@ -183,19 +183,19 @@ Confirm or reject an extracted value.
   "as_of_date": "2026-12-22", "currency": "USD",
   "rows": [{ "company_id": 12, "deal_id": null, "name": "…", "included": true, "ebitda_basis": "calculated",
              "multiple": { "value": 12.2, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] } }],
-  "harmonic_mean": { "value": 13.67, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "harmonic_mean": { "value": 12.73, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "median": { "value": 12.54, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "mean": { "value": 18.37, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "q1": { "value": 11.29, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "q3": { "value": 13.46, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "n_used": 6, "n_total": 6, "flags": [],
-  "implied_enterprise_value": { "value": 1066100000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "implied_equity_value": { "value": 1001100000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "implied_value_per_share": { "value": 40.05, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "range_low": { "value": 32.62, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "range_high": { "value": 39.4, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "sensitivity_low": { "value": 34.63, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "sensitivity_high": { "value": 42.76, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] }
+  "mean": { "value": 15.86, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "q1": { "value": 10.64, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "q3": { "value": 14.21, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "n_used": 10, "n_total": 10, "flags": [],
+  "implied_enterprise_value": { "value": 993200000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "implied_equity_value": { "value": 928200000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "implied_value_per_share": { "value": 37.13, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "range_low": { "value": 30.59, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "range_high": { "value": 41.74, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "sensitivity_low": { "value": 34.09, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "sensitivity_high": { "value": 38.83, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] }
 }
 ```
 

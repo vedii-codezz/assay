@@ -59,6 +59,14 @@ export const peers: Company[] = [
     why: 'Describes the same sensing problem in the same plants, at a smaller scale.' },
   { name: 'Pellucid Arc', price: 24, shares: 40, debt: 180, cash: 40, revenue: 310, ebitda: 22, netIncome: 6, filing: filing('10-K', 622, 58),
     why: 'Similar products, but earnings are close to zero after a plant rebuild. An outlier: check before relying on it.' },
+  { name: 'Thrennock Instruments', price: 28, shares: 26, debt: 150, cash: 60, revenue: 431, ebitda: 88, netIncome: 49, filing: filing('10-K', 704, 49),
+    why: 'Makes temperature and pressure instruments for the same process industries.' },
+  { name: 'Calverdine Controls', price: 63, shares: 18, debt: 130, cash: 40, revenue: 371, ebitda: 85, netIncome: 43, filing: filing('10-K', 731, 55),
+    why: 'Sells valve and flow controls with a comparable service and recalibration base.' },
+  { name: 'Ostrey Flowmetrics', price: 18, shares: 34, debt: 170, cash: 55, revenue: 364, ebitda: 74, netIncome: 39, filing: filing('10-K', 788, 42),
+    why: 'Flow measurement for water utilities, one of the subject company’s main markets.' },
+  { name: 'Wexcombe Sensors', price: 41, shares: 28, debt: 200, cash: 75, revenue: 374, ebitda: 86, netIncome: 46, filing: filing('10-K', 819, 46),
+    why: 'Industrial sensors with overlapping customers and similar margins.' },
 ]
 
 export const deals: Deal[] = [

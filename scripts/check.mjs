@@ -174,8 +174,8 @@ for (const width of [1024, 1440, 1920]) {
   await page.keyboard.press('ArrowRight')
   assert.equal(await page.getByRole('radio', { name: 'median' }).isChecked(), true)
   const peerCells = page.locator('#demo ul .src-btn')
-  assert.equal(await peerCells.count(), 6)
-  for (let i = 0; i < 6; i++) {
+  assert.equal(await peerCells.count(), 10)
+  for (let i = 0; i < 10; i++) {
     const shown = await peerCells.nth(i).innerText()
     await peerCells.nth(i).click()
     assert.ok((await dialog.innerText()).includes(`= ${shown}`), `peer source ${i} shows ${shown}`)

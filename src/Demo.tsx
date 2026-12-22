@@ -33,8 +33,6 @@ export function Demo() {
   const points = all.flatMap((a) => [a.low, a.high, a.sensitivityLow, a.sensitivityHigh, a.perShare])
   const min = Math.min(...points) * 0.92
   const max = Math.max(...points) * 1.05
-  const outside = v.perShare > v.high ? 'above' : v.perShare < v.low ? 'below' : null
-  const averageLabel = AVERAGES.find((a) => a.id === kind)!.label
   const at = (n: number) => `${((n - min) / (max - min)) * 100}%`
   const multiples = peers.map((p) => companyMultiple(p, metric))
   const top = Math.max(...multiples)
@@ -67,11 +65,6 @@ export function Demo() {
           <p className="mt-1 text-sm text-soft" data-testid="sensitivity">
             sensitivity {usd(v.sensitivityLow)} to {usd(v.sensitivityHigh)}, leaving out one peer at a time
           </p>
-          {outside && (
-            <p className="mt-2 text-sm text-amber">
-              The {averageLabel} is {outside} the Q1 to Q3 range.
-            </p>
-          )}
           <div className="relative mx-auto mt-5 h-6 max-w-xl" aria-hidden="true">
             <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
             <div className="absolute top-2 h-2 bg-amber/35" style={{ left: at(v.low), width: `calc(${at(v.high)} - ${at(v.low)})` }} />

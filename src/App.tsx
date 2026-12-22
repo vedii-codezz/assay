@@ -107,7 +107,7 @@ function Story() {
   )
 }
 
-const panel = 'screen flex min-w-0 flex-col border border-[#333] bg-gradient-to-b from-[#121212] to-[#060606] p-5 text-left xl:h-[31rem]'
+const panel = 'screen flex min-w-0 flex-col border border-[#333] bg-gradient-to-b from-[#121212] to-[#060606] p-5 text-left xl:h-[42rem]'
 
 function Product() {
   const ref = useRef<HTMLElement>(null)

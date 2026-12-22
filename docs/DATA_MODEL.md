@@ -279,5 +279,3 @@ A flagged figure still has a value and stays in averages.
 - Operating leases are left out of EV for US GAAP companies.
 - An EV item that is not reported counts as zero and is flagged.
 - The landing page's sample companies have no preferred stock, minority interests or finance leases.
-
-See open questions in [SPEC.md](SPEC.md#open-questions).

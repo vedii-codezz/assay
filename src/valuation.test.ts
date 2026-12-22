@@ -17,8 +17,8 @@ test('bridge through net debt', () => {
 
 test('inclusive quartiles of the sample EV/EBITDA multiples', () => {
   const v = valuation(peers, subject, 'evEbitda', 'harmonic')
-  assert.equal(v.q1.toFixed(2), '11.29')
-  assert.equal(v.q3.toFixed(2), '13.46')
+  assert.equal(v.q1.toFixed(2), '10.64')
+  assert.equal(v.q3.toFixed(2), '14.21')
   assert.equal(quantile([1, 2, 3, 4], 0.25), 1.75)
 })
 
@@ -36,4 +36,17 @@ test('nothing is rounded before the value is calculated', () => {
   const v = valuation(peers, subject, 'evEbitda', 'harmonic')
   assert.equal(v.ev, v.multiple * subject.ebitda)
   assert.notEqual(v.multiple, Number(v.multiple.toFixed(2)))
+})
+
+test('sample data: harmonic mean and median sit inside Q1 to Q3, and the outlier pulls the mean above it', () => {
+  for (const m of METRICS) {
+    for (const kind of ['harmonic', 'median'] as const) {
+      const v = valuation(peers, subject, m.id, kind)
+      assert.ok(v.q1 <= v.multiple && v.multiple <= v.q3, `${m.id} ${kind}: ${v.multiple} outside ${v.q1}-${v.q3}`)
+    }
+  }
+  for (const id of ['evEbitda', 'pe'] as const) {
+    const v = valuation(peers, subject, id, 'mean')
+    assert.ok(v.multiple > v.q3, id)
+  }
 })

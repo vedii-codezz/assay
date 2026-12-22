@@ -119,11 +119,11 @@ No new colors are proposed. Errors and warnings use amber plus words.
 │ Multiple [EV/EBITDA][EV/Revenue][P/E]   Basis [Peers][Deals]   │
 │ Average  [harmonic][median][mean]                              │
 │                                                                │
-│ Implied value per share     $40.05 ↗                           │
-│ Range (Q1 to Q3)            $32.62 ────────── $39.40  ● above  │
-│ Sensitivity (leave one out) $34.63 to $42.76                   │
-│ harmonic 13.67x · median 12.54x · mean 18.37x                  │
-│ Q1 11.29x · Q3 13.46x · 6 of 6 used                            │
+│ Implied value per share     $37.13 ↗                           │
+│ Range (Q1 to Q3)            $30.59 ─────●──── $41.74           │
+│ Sensitivity (leave one out) $34.09 to $38.83                   │
+│ harmonic 12.73x · median 12.54x · mean 15.86x                  │
+│ Q1 10.64x · Q3 14.21x · 10 of 10 used                            │
 ├──────────────────────┬──────────┬──────────────────────────────┤
 │ Company              │ Multiple │ Included                     │
 │ Orrery Dynamics      │  12.2x ↗ │ ☑                            │

@@ -116,7 +116,3 @@ A workbook with live formulas and a source beside each figure.
 | --- | --- |
 | 1 | Market price provider with a commercial display licence |
 | 2 | AI provider for text matching and extraction: after the merger proxy sample |
-
-## Open questions
-
-- With one large outlier, the harmonic mean can sit above Q3, outside the range (it does in the landing demo). Is that acceptable with a note?
