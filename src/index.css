@@ -1,0 +1,75 @@
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+@theme {
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-amber: #f0a23c;
+  --color-soft: #a6a6a6;
+  --color-line: #2a2a2a;
+  --color-panel: #0a0a0a;
+}
+
+@layer base {
+  html {
+    background: #000;
+    color: #fff;
+    color-scheme: dark;
+    overflow-x: clip;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 3px;
+  }
+  button, summary { cursor: pointer; }
+  h1, h2 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.022em;
+    line-height: 0.92;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .display { font-size: clamp(3.4rem, 11vw, 11rem); }
+  .lede { color: var(--color-soft); margin: 1.75rem auto 0; max-width: 30rem; text-align: center; line-height: 1.7; text-wrap: balance; }
+  .sample { color: #8a8a8a; font-size: 0.6875rem; letter-spacing: 0.2em; text-transform: uppercase; }
+  .box-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 3.25rem; padding: 0 1.5rem; border: 1px solid #555; font-size: 0.875rem;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .box-btn:hover { border-color: var(--color-amber); color: var(--color-amber); }
+  /* a figure that opens its source */
+  .src-btn {
+    min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.25rem;
+    text-decoration: underline; text-decoration-color: #555; text-underline-offset: 5px;
+  }
+  .src-btn:hover { color: var(--color-amber); text-decoration-color: currentColor; }
+  .sheet { width: 100%; border-collapse: collapse; font-size: 0.875rem; white-space: nowrap; }
+  .sheet th, .sheet td { border: 1px solid var(--color-line); padding: 0.4rem 0.9rem; text-align: right; }
+  .sheet th { color: #8f8f8f; font-weight: 400; }
+  .sheet tr > :first-child { text-align: left; }
+  .scroll-x { overflow-x: auto; max-width: 100%; }
+  @media (max-width: 639px) {
+    .fit { white-space: normal; font-size: 0.75rem; }
+    .fit th, .fit td { padding: 0.4rem 0.3rem; }
+  }
+
+  dialog {
+    margin: auto; padding: 0; color: #fff; background: #070707; border: 1px solid #3a3a3a;
+    width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+  }
+  dialog::backdrop { background: rgb(0 0 0 / 0.85); }
+}

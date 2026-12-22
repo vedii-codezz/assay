@@ -1,0 +1,229 @@
+// End-to-end check of the built site. Needs `npm run preview -- --port 4317`. Screenshots go to shots/.
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+
+const URL = 'http://localhost:4317/'
+mkdirSync('shots', { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=gl', '--enable-gpu'] })
+const problems = []
+
+async function open(viewport, extra = {}) {
+  const context = await browser.newContext({ viewport, ...extra })
+  const page = await context.newPage()
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
+  page.on('pageerror', (e) => problems.push(e.message))
+  const requests = []
+  page.on('request', (r) => requests.push(r.url()))
+  await page.goto(URL)
+  await page.evaluate(() => document.fonts.ready)
+  return { page, context, requests }
+}
+
+const to = async (page, selector, offset = 0) => {
+  await page.evaluate(
+    ([s, o]) => window.scrollTo({ top: document.querySelector(s).getBoundingClientRect().top + scrollY + o * innerHeight, behavior: 'instant' }),
+    [selector, offset],
+  )
+  await page.waitForTimeout(1600)
+}
+
+const SHOTS = [
+  ['1-hero', '#top', 0], ['2-story-mid', '#story', 0], ['3-product', '#product', 0], ['3b-screens', '.screens', -0.12],
+  ['4-deals', '#deals', 0], ['4b-table', '#deals .sheet', -0.3], ['5-demo', '#demo', 0], ['5b-result', '#demo ul', -0.6],
+  ['6-excel', '#export', 0], ['6b-faq', '#faq', -0.1], ['6c-final', '#faq + section', 0], ['6d-footer', 'footer', -0.6],
+]
+
+for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
+  const { page, context, requests } = await open(viewport, label === 'mobile' ? { isMobile: true, hasTouch: true } : {})
+  for (const [name, selector, offset] of SHOTS) {
+    await to(page, selector, offset)
+    await page.screenshot({ path: `shots/${label}-${name}.png` })
+  }
+  const three = requests.filter((u) => /light-|Stage-|Hero-|Deals-/.test(u))
+  if (label === 'mobile') assert.equal(three.length, 0, 'phones must not download three.js')
+  else assert.ok(three.length >= 3, 'scene chunks should load on desktop')
+  await context.close()
+}
+
+// the header action, a deal multiple and the demo result are really in view
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+  const { page, context } = await open(viewport)
+  const inside = async (locator, what) => {
+    const b = await locator.boundingBox()
+    assert.ok(b && b.x >= 0 && b.y >= 0 && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, `${what} not in view at ${viewport.width}`)
+  }
+  await inside(page.locator('header a[href="#demo"]'), 'header button')
+  await page.locator('header a[href="#demo"]').click()
+  await page.waitForTimeout(2500)
+  await inside(page.getByTestId('subject'), 'sample label')
+  await inside(page.getByTestId('value'), 'value')
+  await inside(page.getByTestId('range'), 'range')
+  await page.screenshot({ path: `shots/after-demo-${viewport.width}.png` })
+  await to(page, '#deals .sheet', -0.3)
+  for (const button of await page.locator('#deals .src-btn').all()) await inside(button, 'deal multiple')
+  await to(page, '.screen-c', -0.15)
+  await inside(page.locator('.screen-c thead th').last(), 'comps P/E column')
+  await page.screenshot({ path: `shots/comps-${viewport.width}.png` })
+  await context.close()
+}
+
+// no horizontal page scroll
+for (const width of [320, 390, 768, 1024, 1440]) {
+  const { page, context } = await open({ width, height: 800 })
+  const wide = await page.evaluate(() => {
+    const max = document.documentElement.clientWidth
+    return document.documentElement.scrollWidth - max
+  })
+  assert.ok(wide <= 0, `horizontal overflow of ${wide}px at ${width}`)
+  await context.close()
+}
+
+// headlines: two lines at most on desktop
+for (const width of [1024, 1440, 1920]) {
+  const { page, context } = await open({ width, height: 900 })
+  const tall = await page.$$eval('h1, h2', (els) =>
+    els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))]).filter(([, n]) => n > 2),
+  )
+  assert.deepEqual(tall, [], `headlines over two lines at ${width}`)
+  await context.close()
+}
+
+// interactions, desktop
+{
+  const { page, context } = await open({ width: 1440, height: 900 })
+  const dialog = page.locator('dialog[open]')
+
+  // live scene renders, then pauses off screen
+  const hero = page.locator('[data-scene="hero"]')
+  await page.locator('[data-scene="hero"][data-live="true"]').waitFor({ timeout: 20000 })
+  assert.equal(await hero.getAttribute('data-active'), 'true')
+  await to(page, '#demo')
+  assert.equal(await hero.getAttribute('data-active'), 'false', 'hero pauses off screen')
+
+  // menu by keyboard: open, escape, focus returns
+  await to(page, '#top')
+  const menu = page.getByRole('button', { name: 'Open menu' })
+  await menu.focus()
+  await page.keyboard.press('Enter')
+  await dialog.waitFor()
+  await page.screenshot({ path: 'shots/desktop-menu.png' })
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached' }).catch(() => {})
+  assert.equal(await dialog.count(), 0)
+  assert.equal(await menu.evaluate((e) => e === document.activeElement), true, 'focus returns to menu button')
+  for (const name of ['why it matters', 'the comps page', 'precedent deals', 'questions', 'try the demo']) {
+    await menu.click()
+    await dialog.getByRole('link', { name }).click()
+    assert.equal(await dialog.count(), 0, `menu closes after ${name}`)
+  }
+
+  // every "try the demo" link reaches the demo
+  const links = page.locator('a[href="#demo"]:visible')
+  const count = await links.count()
+  assert.ok(count >= 3)
+  for (let i = 0; i < count; i++) {
+    await to(page, '#top')
+    await links.nth(i).evaluate((e) => e.click())
+    await page.waitForFunction(() => Math.abs(document.querySelector('#demo').getBoundingClientRect().top - 112) < 40, null, { timeout: 8000 })
+  }
+
+  // product: every peer updates the note and the source
+  await to(page, '.screens', -0.1)
+  for (const name of ['Orrery Dynamics', 'Pellucid Arc']) {
+    await page.locator('.screen-l').getByRole('button', { name }).click()
+    await page.locator('.screen-r blockquote').filter({ hasText: name }).waitFor()
+  }
+  await page.getByRole('button', { name: 'open this source' }).click()
+  await dialog.filter({ hasText: 'Pellucid Arc' }).waitFor()
+  await dialog.getByRole('button', { name: 'close' }).click()
+
+  // every deal multiple opens a passage whose working ends in the same figure
+  const cells = page.locator('#deals .src-btn')
+  assert.equal(await cells.count(), 12)
+  for (let i = 0; i < 12; i++) {
+    const shown = await cells.nth(i).innerText()
+    await cells.nth(i).focus()
+    await page.keyboard.press('Enter')
+    await dialog.waitFor()
+    assert.ok((await dialog.innerText()).includes(`= ${shown}`), `deal source ${i} shows ${shown}`)
+    if (i === 0) await page.screenshot({ path: 'shots/desktop-source.png' })
+    await page.keyboard.press('Escape')
+    assert.equal(await cells.nth(i).evaluate((e) => e === document.activeElement), true, 'focus returns to cell')
+  }
+
+  // demo: harmonic is default; each average changes value and range
+  await to(page, '#demo')
+  assert.equal(await page.getByRole('radio', { name: 'harmonic mean' }).isChecked(), true)
+  for (const metric of ['EV / EBITDA', 'EV / Revenue', 'P / E']) {
+    await page.getByText(metric, { exact: true }).first().locator('visible=true').count()
+    await page.locator('#demo label', { hasText: metric }).click()
+    const seen = []
+    for (const kind of ['harmonic mean', 'median', 'mean']) {
+      await page.locator('#demo label').filter({ hasText: new RegExp(`^${kind}$`) }).click()
+      seen.push([await page.getByTestId('value').innerText(), await page.getByTestId('range').innerText()])
+    }
+    console.log(metric, seen.map(([v, r]) => `${v} [${r.split(',')[0]}]`).join(' | '))
+    assert.equal(new Set(seen.map((s) => s[0])).size, 3)
+    assert.equal(new Set(seen.map((s) => s[1])).size, 3)
+  }
+  // radios by keyboard
+  await page.getByRole('radio', { name: 'harmonic mean' }).focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.getByRole('radio', { name: 'median' }).isChecked(), true)
+  const peerCells = page.locator('#demo ul .src-btn')
+  assert.equal(await peerCells.count(), 6)
+  for (let i = 0; i < 6; i++) {
+    const shown = await peerCells.nth(i).innerText()
+    await peerCells.nth(i).click()
+    assert.ok((await dialog.innerText()).includes(`= ${shown}`), `peer source ${i} shows ${shown}`)
+    await dialog.getByRole('button', { name: 'close' }).click()
+  }
+
+  // FAQ by mouse and keyboard
+  const questions = page.locator('#faq summary')
+  for (let i = 0; i < (await questions.count()); i++) {
+    await questions.nth(i).click()
+    assert.equal(await page.locator('#faq details').nth(i).getAttribute('open'), '')
+    await questions.nth(i).focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.locator('#faq details').nth(i).getAttribute('open'), null)
+  }
+  await context.close()
+}
+
+// reduced motion and no WebGL: stills, no three.js, fully visible text
+for (const [label, extra, breakGl] of [['reduced', { reducedMotion: 'reduce' }, false], ['nowebgl', {}, true]]) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...extra })
+  if (breakGl) {
+    await context.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        return type.startsWith('webgl') ? null : get.call(this, type, ...rest)
+      }
+    })
+  }
+  const page = await context.newPage()
+  page.on('pageerror', (e) => problems.push(e.message))
+  const requests = []
+  page.on('request', (r) => requests.push(r.url()))
+  await page.goto(URL)
+  await to(page, '#top')
+  await page.screenshot({ path: `shots/${label}-hero.png` })
+  await to(page, '#story')
+  await page.screenshot({ path: `shots/${label}-story.png` })
+  if (label === 'reduced') {
+    const colors = await page.$$eval('.word', (els) => [...new Set(els.map((e) => getComputedStyle(e).color))])
+    assert.deepEqual(colors, ['rgb(255, 255, 255)'])
+  }
+  await to(page, '#deals')
+  await page.screenshot({ path: `shots/${label}-deals.png` })
+  assert.equal(await page.locator('canvas').count(), 0, `${label}: no canvas`)
+  assert.equal(requests.filter((u) => /light-|Stage-|Hero-|Deals-/.test(u)).length, 0, `${label}: no scene chunks`)
+  await context.close()
+}
+
+await browser.close()
+assert.deepEqual(problems, [], 'console errors')
+console.log('ALL CHECKS PASSED')
