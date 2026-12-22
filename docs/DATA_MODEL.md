@@ -9,7 +9,7 @@ Nothing here exists yet. The landing page uses `src/sampleData.ts`.
 | Money | Stored in whole currency units (`numeric`), shown in millions. The sample data is already in millions. |
 | Shares | Stored as a count, in `unit = 'shares'`. |
 | Currency | ISO 4217 code on every money value. MVP is `USD` only; mixed currencies give NA. |
-| Fiscal period | `period_type` (`FY`, `YTD`, `LTM`, `instant`), `fiscal_year`, `fiscal_period` (`FY`, `Q1`-`Q4`), `period_start`, `period_end`. |
+| Fiscal period | `period_type` (`FY`, `YTD`, `instant`; `LTM` only in `deal_metrics`, when a filing states it), `fiscal_year`, `fiscal_period` (`FY`, `Q1`-`Q4`), `period_start`, `period_end`. |
 | Missing values | `value` is null and `na_reason` says why. Never zero, never guessed. |
 | Calculated values | Not stored. Computed from raw values on request. |
 | Citations | Every raw value has a `citation_id`. |
@@ -94,7 +94,7 @@ CREATE TABLE financial_facts (
   value         numeric,
   unit          text NOT NULL CHECK (unit IN ('currency','shares')),
   currency      char(3),
-  period_type   text NOT NULL CHECK (period_type IN ('FY','YTD','LTM','instant')),
+  period_type   text NOT NULL CHECK (period_type IN ('FY','YTD','instant')),
   fiscal_year   integer NOT NULL,
   fiscal_period text NOT NULL,
   period_start  date,
@@ -214,6 +214,8 @@ Computed in Python at full precision, rounded only for display.
 
 | Field | Formula |
 | --- | --- |
+| `ltm` | company flow metrics: latest `FY + current YTD − prior YTD`, citing all three |
+| `formula`, `inputs` | how a calculated figure was built (API response only) |
 | `market_cap` | `close × diluted_shares` |
 | `ebitda` | `operating_income + depreciation_amortization`; else `adjusted_ebitda` |
 | `ebitda_basis` | `calculated` or `company_adjusted`, matching the line above |
@@ -239,6 +241,7 @@ Computed in Python at full precision, rounded only for display.
 | `near_zero_denominator` | Denominator near zero (threshold: TODO) |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
+| `rejected_in_review` | A reviewer rejected the extracted value |
 | `too_few_values` | Not enough usable multiples for an average or range |
 
 - NA and negative multiples are left out of averages, and `n_used` shows it.
@@ -247,6 +250,7 @@ Computed in Python at full precision, rounded only for display.
 
 - Financials use the last twelve months (LTM), built from 10-K and 10-Q filings.
 - Share count is weighted diluted shares.
+- `total_debt` may need several XBRL tags. Store each part as its own `total_debt` row with its citation, and sum them on request.
 - Enterprise value ignores preferred stock, minority interests and leases, as the landing page does.
 
 See open questions in [SPEC.md](SPEC.md#open-questions).

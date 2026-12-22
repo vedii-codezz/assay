@@ -18,6 +18,7 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 | Peer Finder | PUT | `/screens/{screen_id}/peers` |
 | Precedent Deals | GET | `/screens/{screen_id}/deal-candidates` |
 | Precedent Deals | PUT | `/screens/{screen_id}/deals` |
+| Precedent Deals | PATCH | `/deal-metrics/{deal_metric_id}` |
 | Valuation | GET | `/screens/{screen_id}/valuation` |
 | Source Trail | GET | `/citations/{citation_id}` |
 | Excel Export | GET | `/screens/{screen_id}/export.xlsx` |
@@ -27,10 +28,19 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 **Figure**: every number that may be missing.
 
 ```json
-{ "value": 12.2, "status": "ok", "na_reason": null, "citation_ids": [101, 102] }
+{
+  "value": 12.2, "status": "ok", "na_reason": null, "citation_ids": [101, 102],
+  "formula": "enterprise_value ÷ ebitda",
+  "inputs": [
+    { "name": "enterprise_value", "value": 1400000000, "unit": "currency", "citation_id": null },
+    { "name": "total_debt", "value": 220000000, "unit": "currency", "citation_id": 101 }
+  ]
+}
 ```
 
-`status` is `ok` or `NA`. `citation_ids` lists the citations of the raw inputs.
+- `status` is `ok` or `NA`. `citation_ids` lists the citations of all raw inputs, including indirect ones.
+- `formula` and `inputs` are null and empty for a raw value. An input with `citation_id: null` is itself calculated.
+- Examples below leave out `formula` and `inputs`, and shorten `citation_ids`, to save space. Real responses always include them in full.
 
 **Error**
 
@@ -128,7 +138,9 @@ Replaces the selection.
   "enterprise_value": { "value": 700000000, "status": "ok", "na_reason": null, "citation_ids": [5, 6] },
   "ev_ebitda": { "value": 12.5, "status": "ok", "na_reason": null, "citation_ids": [5, 6, 7] },
   "ev_revenue": { "value": 2.9, "status": "ok", "na_reason": null, "citation_ids": [5, 6, 8] },
-  "pe": { "value": null, "status": "NA", "na_reason": "missing_input", "citation_ids": [5] }
+  "pe": { "value": null, "status": "NA", "na_reason": "missing_input", "citation_ids": [5] },
+  "deal_metrics": [{ "id": 41, "metric": "equity_value", "value": 612000000, "unit": "currency",
+                     "currency": "USD", "citation_id": 5, "na_reason": null, "review_status": "unreviewed" }]
 }] }
 ```
 
@@ -138,6 +150,14 @@ Replaces the selection.
 
 ### PUT /screens/{screen_id}/deals
 Body: `{ "items": [{ "deal_id": 4, "included": true }] }`. 200: saved items. Errors: 400, 404.
+
+### PATCH /deal-metrics/{deal_metric_id}
+Confirm or reject an extracted value.
+
+- Body: `{ "review_status": "confirmed" }` (`confirmed`, `rejected` or `unreviewed`).
+- 200: the updated row, in the `deal_metrics` shape above.
+- A rejected value is treated as NA with `na_reason: "rejected_in_review"`.
+- Errors: 400, 404.
 
 ## Valuation
 
@@ -150,17 +170,17 @@ Body: `{ "items": [{ "deal_id": 4, "included": true }] }`. 200: saved items. Err
   "as_of_date": "2026-12-22", "currency": "USD",
   "rows": [{ "company_id": 12, "deal_id": null, "name": "…", "included": true, "ebitda_basis": "calculated",
              "multiple": { "value": 12.2, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] } }],
-  "harmonic_mean": { "value": 13.67, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "median": { "value": 12.54, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "mean": { "value": 18.37, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "q1": { "value": 11.29, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "q3": { "value": 13.46, "status": "ok", "na_reason": null, "citation_ids": [] },
+  "harmonic_mean": { "value": 13.67, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "median": { "value": 12.54, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "mean": { "value": 18.37, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "q1": { "value": 11.29, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "q3": { "value": 13.46, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "n_used": 6, "n_total": 6,
-  "implied_enterprise_value": { "value": 1066100000, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "implied_equity_value": { "value": 1001100000, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "implied_value_per_share": { "value": 40.05, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "range_low": { "value": 34.63, "status": "ok", "na_reason": null, "citation_ids": [] },
-  "range_high": { "value": 42.76, "status": "ok", "na_reason": null, "citation_ids": [] }
+  "implied_enterprise_value": { "value": 1066100000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "implied_equity_value": { "value": 1001100000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "implied_value_per_share": { "value": 40.05, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "range_low": { "value": 34.63, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
+  "range_high": { "value": 42.76, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] }
 }
 ```
 
