@@ -51,13 +51,13 @@ export function Studio({ intensity = 1 }) {
 }
 
 /** Soft haze behind the scene, so dark objects read as silhouettes. */
-export function Haze({ position, size, color }: { position: [number, number, number]; size: [number, number]; color: string }) {
+export function Haze({ position, size, color, dithering }: { position: [number, number, number]; size: [number, number]; color: string; dithering?: boolean }) {
   const map = useMemo(() => paint(256, 256, (g) => glow(g, 128, 128, 128, 128, color)), [color])
   useEffect(() => () => map.dispose(), [map])
   return (
     <mesh position={position}>
       <planeGeometry args={size} />
-      <meshBasicMaterial map={map} fog={false} blending={AdditiveBlending} depthWrite={false} />
+      <meshBasicMaterial map={map} dithering={dithering} fog={false} blending={AdditiveBlending} depthWrite={false} />
     </mesh>
   )
 }

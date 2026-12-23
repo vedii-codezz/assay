@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { peers, subject } from './sampleData.ts'
-import { AVERAGES, METRICS, average, companyMultiple, usd, usdm, valuation, x, type Average, type Metric } from './valuation.ts'
+import { AVERAGES, METRICS, average, companyMultiple, outsideRange, usd, usdm, valuation, x, type Average, type Metric } from './valuation.ts'
 import { companySource, subjectLine, useSource } from './ui.tsx'
 
 function Choice<T extends string>({ legend, name, options, value, onChange }: { legend: string; name: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
@@ -30,12 +30,15 @@ export function Demo() {
 
   // one shared scale for all three averages, so the marker and band visibly move
   const all = AVERAGES.map((a) => valuation(peers, subject, metric, a.id))
-  const min = Math.min(...all.map((a) => a.low)) * 0.92
-  const max = Math.max(...all.map((a) => a.high)) * 1.05
+  const points = all.flatMap((a) => [a.low, a.high, a.sensitivityLow, a.sensitivityHigh, a.perShare])
+  const min = Math.min(...points) * 0.92
+  const max = Math.max(...points) * 1.05
   const at = (n: number) => `${((n - min) / (max - min)) * 100}%`
   const multiples = peers.map((p) => companyMultiple(p, metric))
   const top = Math.max(...multiples)
   const cutoff = 2 * average(multiples, 'median')
+  const outside = outsideRange(multiples, kind)
+  const kindLabel = AVERAGES.find((a) => a.id === kind)!.label
 
   return (
     <section className="px-4 py-32 text-center sm:px-10">
@@ -55,17 +58,29 @@ export function Demo() {
           <p className="sample" data-testid="subject">Sample data · {subject.name}</p>
           <p className="sample mt-3">Implied value per share</p>
           <p className="mt-3 font-serif text-[clamp(4.5rem,11vw,7.5rem)] leading-none" data-testid="value">{usd(v.perShare)}</p>
+          {outside && (
+            <p className="mt-3 text-sm text-amber" data-testid="outside">
+              {outside.index === null
+                ? `the ${kindLabel} sits ${outside.side} the range; no single peer explains it.`
+                : `one outlier, ${peers[outside.index].name}, pulls the ${kindLabel} ${outside.side} the range.`}
+            </p>
+          )}
           <p className="mt-4 text-sm text-soft">
-            {x(v.multiple, 2)} {label} · equity {usdm(v.equity, 2)} · enterprise value {usdm(v.ev, 2)}
+            {x(v.multiple, 2)} {label} · equity {usdm(v.equity, 1)} · enterprise value {usdm(v.ev, 1)}
           </p>
           <p className="mt-2 text-sm text-soft" data-testid="range">
-            range {usd(v.low)} to {usd(v.high)}, leaving out one peer at a time
+            range {usd(v.low)} to {usd(v.high)}, at the Q1 and Q3 multiples
+          </p>
+          <p className="mt-1 text-sm text-soft" data-testid="sensitivity">
+            sensitivity {usd(v.sensitivityLow)} to {usd(v.sensitivityHigh)}, leaving out one peer at a time
           </p>
           <div className="relative mx-auto mt-5 h-6 max-w-xl" aria-hidden="true">
             <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
             <div className="absolute top-2 h-2 bg-amber/35" style={{ left: at(v.low), width: `calc(${at(v.high)} - ${at(v.low)})` }} />
+            <div className="absolute bottom-0 h-px bg-soft" style={{ left: at(v.sensitivityLow), width: `calc(${at(v.sensitivityHigh)} - ${at(v.sensitivityLow)})` }} />
             <div className="absolute top-0 h-6 w-0.5 bg-amber" style={{ left: at(v.perShare) }} />
           </div>
+          <p className="sample mt-4">Shown rounded, calculated at full precision</p>
         </div>
 
         <ul className="border-t border-[#333] text-left">

@@ -4,9 +4,9 @@ export type Metric = 'evEbitda' | 'evRevenue' | 'pe'
 export type Average = 'harmonic' | 'median' | 'mean'
 
 export const METRICS: { id: Metric; label: string }[] = [
-  { id: 'evEbitda', label: 'EV / EBITDA' },
-  { id: 'evRevenue', label: 'EV / Revenue' },
-  { id: 'pe', label: 'P / E' },
+  { id: 'evEbitda', label: 'EV/EBITDA' },
+  { id: 'evRevenue', label: 'EV/Revenue' },
+  { id: 'pe', label: 'P/E' },
 ]
 export const AVERAGES: { id: Average; label: string }[] = [
   { id: 'harmonic', label: 'harmonic mean' },
@@ -23,9 +23,10 @@ export function companyMultiple(c: Company, m: Metric) {
   return companyEv(c) / (m === 'evEbitda' ? c.ebitda : c.revenue)
 }
 
+/** Null is "NM": a multiple of zero or negative earnings means nothing. */
 export function dealMultiple(d: Deal, m: Metric) {
-  if (m === 'pe') return d.equityValue / d.netIncome
-  return dealEv(d) / (m === 'evEbitda' ? d.ebitda : d.revenue)
+  const driver = m === 'pe' ? d.netIncome : m === 'evEbitda' ? d.ebitda : d.revenue
+  return driver > 0 ? (m === 'pe' ? d.equityValue : dealEv(d)) / driver : null
 }
 
 // Assumes positive multiples; a loss-making peer would need to be excluded first.
@@ -47,18 +48,60 @@ export function implied(multiple: number, m: Metric, s: Subject) {
   return { ev, equity, perShare: equity / s.shares }
 }
 
-// the multiple is rounded as displayed, so a reader can redo the sums from the page
-const shown = (n: number) => Math.round(n * 100) / 100
+/** Inclusive quantile, as Excel QUARTILE.INC and pandas' default. */
+export function quantile(values: number[], p: number) {
+  const s = [...values].sort((a, b) => a - b)
+  const at = (s.length - 1) * p
+  const lo = Math.floor(at)
+  return s[lo] + (s[Math.ceil(at)] - s[lo]) * (at - lo)
+}
 
-/** Range: recompute the average with each peer left out in turn. */
+/**
+ * Null when the average is inside Q1 to Q3. `index` is the value whose removal brings it back inside
+ * (the biggest mover if several do), or null when no single value explains it.
+ */
+export function outsideRange(values: number[], kind: Average) {
+  const multiple = average(values, kind)
+  const q1 = quantile(values, 0.25)
+  const q3 = quantile(values, 0.75)
+  if (multiple >= q1 && multiple <= q3) return null
+  let index: number | null = null
+  let moved = 0
+  values.forEach((_, i) => {
+    const without = average(values.filter((_, j) => j !== i), kind)
+    if (without >= q1 && without <= q3 && Math.abs(multiple - without) > moved) {
+      index = i
+      moved = Math.abs(multiple - without)
+    }
+  })
+  return { side: multiple > q3 ? 'above' : 'below', index: index as number | null }
+}
+
+/**
+ * Full precision throughout; round only for display.
+ * Range: value at the Q1 and Q3 peer multiples. Sensitivity: leave each peer out in turn.
+ */
 export function valuation(peers: Company[], s: Subject, m: Metric, kind: Average) {
   const values = peers.map((p) => companyMultiple(p, m))
-  const multiple = shown(average(values, kind))
-  const loo = values.map((_, i) => implied(shown(average(values.filter((_, j) => j !== i), kind)), m, s).perShare)
-  return { multiple, ...implied(multiple, m, s), low: Math.min(...loo), high: Math.max(...loo) }
+  const multiple = average(values, kind)
+  const perShare = (mult: number) => implied(mult, m, s).perShare
+  const q1 = quantile(values, 0.25)
+  const q3 = quantile(values, 0.75)
+  const loo = values.map((_, i) => perShare(average(values.filter((_, j) => j !== i), kind)))
+  return {
+    multiple,
+    ...implied(multiple, m, s),
+    q1,
+    q3,
+    low: perShare(q1),
+    high: perShare(q3),
+    sensitivityLow: Math.min(...loo),
+    sensitivityHigh: Math.max(...loo),
+  }
 }
 
 export const x = (n: number, dp = 1) => `${n.toFixed(dp)}x`
+export const multipleText = (n: number | null) => (n === null ? 'NM' : x(n))
 export const usdm = (n: number, dp = 0) =>
   `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}m`
 export const usd = (n: number) => `$${n.toFixed(2)}`

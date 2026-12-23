@@ -68,6 +68,30 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
   await context.close()
 }
 
+// a 1920x1080 screen leaves about 950px of page: the implied value and the source button fit with the panels
+{
+  const { page, context } = await open({ width: 1920, height: 950 })
+  await to(page, '.screens', -0.12)
+  for (const [what, locator] of [['implied value', page.locator('.screen-c > p')], ['source button', page.locator('.screen-r button')]]) {
+    const b = await locator.boundingBox()
+    assert.ok(b && b.y >= 0 && b.y + b.height <= 950, `${what} not in view at 1920`)
+  }
+  // and no filler gap is left above either of them
+  for (const [above, below] of [['.screen-c .scroll-x', '.screen-c > p'], ['.screen-r [role="region"]', '.screen-r button']]) {
+    const gap = await page.evaluate(([a, b]) => document.querySelector(b).offsetTop - document.querySelector(a).offsetTop - document.querySelector(a).offsetHeight, [above, below])
+    assert.ok(gap < 40, `${gap}px gap above ${below}`)
+  }
+  await context.close()
+}
+
+// the comps table fits its panel, so its right border shows
+for (const width of [1280, 1366, 1920]) {
+  const { page, context } = await open({ width, height: 800 })
+  const cut = await page.locator('.screen-c .scroll-x').evaluate((e) => e.scrollWidth - e.clientWidth)
+  assert.ok(cut <= 0, `comps table cut off by ${cut}px at ${width}`)
+  await context.close()
+}
+
 // no horizontal page scroll
 for (const width of [320, 390, 768, 1024, 1440]) {
   const { page, context } = await open({ width, height: 800 })
@@ -141,12 +165,15 @@ for (const width of [1024, 1440, 1920]) {
   // every deal multiple opens a passage whose working ends in the same figure
   const cells = page.locator('#deals .src-btn')
   assert.equal(await cells.count(), 12)
+  assert.equal((await cells.allInnerTexts()).filter((t) => t === 'NM').length, 2)
   for (let i = 0; i < 12; i++) {
     const shown = await cells.nth(i).innerText()
     await cells.nth(i).focus()
     await page.keyboard.press('Enter')
     await dialog.waitFor()
-    assert.ok((await dialog.innerText()).includes(`= ${shown}`), `deal source ${i} shows ${shown}`)
+    const text = await dialog.innerText()
+    if (shown === 'NM') assert.match(text, /is NM \(not meaningful\): (net income is −\$19m|EBITDA is −\$8m)/, `deal source ${i} says why`)
+    else assert.ok(text.includes(`= ${shown}`), `deal source ${i} shows ${shown}`)
     if (i === 0) await page.screenshot({ path: 'shots/desktop-source.png' })
     await page.keyboard.press('Escape')
     assert.equal(await cells.nth(i).evaluate((e) => e === document.activeElement), true, 'focus returns to cell')
@@ -155,17 +182,22 @@ for (const width of [1024, 1440, 1920]) {
   // demo: harmonic is default; each average changes value and range
   await to(page, '#demo')
   assert.equal(await page.getByRole('radio', { name: 'harmonic mean' }).isChecked(), true)
-  for (const metric of ['EV / EBITDA', 'EV / Revenue', 'P / E']) {
+  for (const metric of ['EV/EBITDA', 'EV/Revenue', 'P/E']) {
     await page.getByText(metric, { exact: true }).first().locator('visible=true').count()
     await page.locator('#demo label', { hasText: metric }).click()
     const seen = []
     for (const kind of ['harmonic mean', 'median', 'mean']) {
       await page.locator('#demo label').filter({ hasText: new RegExp(`^${kind}$`) }).click()
-      seen.push([await page.getByTestId('value').innerText(), await page.getByTestId('range').innerText()])
+      // the line shows only when the average is outside the range, and names the sample outlier
+      const note = page.getByTestId('outside')
+      if (kind === 'mean' && metric !== 'EV/Revenue') assert.match(await note.innerText(), /Pellucid Arc, pulls the mean above the range/)
+      else assert.equal(await note.count(), 0, `${metric} ${kind}: no line inside the range`)
+      seen.push([await page.getByTestId('value').innerText(), await page.getByTestId('range').innerText(), await page.getByTestId('sensitivity').innerText()])
     }
     console.log(metric, seen.map(([v, r]) => `${v} [${r.split(',')[0]}]`).join(' | '))
     assert.equal(new Set(seen.map((s) => s[0])).size, 3)
-    assert.equal(new Set(seen.map((s) => s[1])).size, 3)
+    assert.equal(new Set(seen.map((s) => s[1])).size, 1, 'range does not depend on the average')
+    assert.equal(new Set(seen.map((s) => s[2])).size, 3)
   }
   // radios by keyboard
   await page.getByRole('radio', { name: 'harmonic mean' }).focus()
@@ -173,8 +205,8 @@ for (const width of [1024, 1440, 1920]) {
   await page.keyboard.press('ArrowRight')
   assert.equal(await page.getByRole('radio', { name: 'median' }).isChecked(), true)
   const peerCells = page.locator('#demo ul .src-btn')
-  assert.equal(await peerCells.count(), 6)
-  for (let i = 0; i < 6; i++) {
+  assert.equal(await peerCells.count(), 10)
+  for (let i = 0; i < 10; i++) {
     const shown = await peerCells.nth(i).innerText()
     await peerCells.nth(i).click()
     assert.ok((await dialog.innerText()).includes(`= ${shown}`), `peer source ${i} shows ${shown}`)
@@ -194,8 +226,9 @@ for (const width of [1024, 1440, 1920]) {
 }
 
 // reduced motion and no WebGL: stills, no three.js, fully visible text
-for (const [label, extra, breakGl] of [['reduced', { reducedMotion: 'reduce' }, false], ['nowebgl', {}, true]]) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...extra })
+for (const [mode, extra, breakGl, width, height] of [['reduced', { reducedMotion: 'reduce' }, false], ['nowebgl', {}, true]].flatMap((m) => [[...m, 1440, 900], [...m, 390, 844]])) {
+  const label = width > 640 ? mode : `${mode}-mobile`
+  const context = await browser.newContext({ viewport: { width, height }, ...extra })
   if (breakGl) {
     await context.addInitScript(() => {
       const get = HTMLCanvasElement.prototype.getContext
@@ -213,13 +246,17 @@ for (const [label, extra, breakGl] of [['reduced', { reducedMotion: 'reduce' }, 
   await page.screenshot({ path: `shots/${label}-hero.png` })
   await to(page, '#story')
   await page.screenshot({ path: `shots/${label}-story.png` })
-  if (label === 'reduced') {
+  if (mode === 'reduced') {
     const colors = await page.$$eval('.word', (els) => [...new Set(els.map((e) => getComputedStyle(e).color))])
     assert.deepEqual(colors, ['rgb(255, 255, 255)'])
   }
   await to(page, '#deals')
   await page.screenshot({ path: `shots/${label}-deals.png` })
   assert.equal(await page.locator('canvas').count(), 0, `${label}: no canvas`)
+  for (const name of ['hero', 'deals']) {
+    const [src, loaded] = await page.locator(`[data-scene="${name}"] img`).evaluate((i) => [i.currentSrc, i.complete && i.naturalWidth > 0])
+    assert.ok(loaded && src.endsWith(`/${name}${width > height ? '' : '-tall'}.jpg`), `${label}: ${name} still is ${src}`)
+  }
   assert.equal(requests.filter((u) => /light-|Stage-|Hero-|Deals-/.test(u)).length, 0, `${label}: no scene chunks`)
   await context.close()
 }
