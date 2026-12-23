@@ -1,6 +1,6 @@
 # Data model (planned)
 
-No database exists yet. The landing page uses `src/sampleData.ts`. `api/` calculates LTM company financials from SEC data on request and stores nothing.
+No database exists yet. The landing page uses `src/sampleData.ts`. `api/` calculates LTM company financials from SEC data on request and stores nothing ([rules](research/sec-financials-rules.md)).
 
 ## Conventions
 
@@ -127,6 +127,8 @@ CREATE TABLE deals (
   acquirer_name       text NOT NULL,
   announced_date      date NOT NULL,
   deal_type           text,     -- TODO: fix the list after the proxy sample
+  target_scope        text NOT NULL DEFAULT 'unknown'
+                        CHECK (target_scope IN ('company','part','unknown')),
   target_sic_code     text,
   currency            char(3) NOT NULL,
   filing_id           bigint NOT NULL REFERENCES filings,  -- the merger proxy
@@ -261,6 +263,7 @@ Computed in Python at full precision, rounded only for display.
 | `negative_denominator` | Denominator below zero |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
+| `segment_only` | The target is part of a company, or that is not yet known: the parent's figures are not used |
 | `rejected_in_review` | A reviewer rejected the extracted value |
 | `too_few_values` | Not enough usable multiples for an average or range |
 
@@ -276,11 +279,14 @@ A flagged figure still has a value and stays in averages.
 | `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
 | `dilution_missing` | No option or RSU data: `share_count` is shares outstanding only |
-| `da_summed_from_two_tags` | D&A is depreciation plus intangible amortization; a filer may already include one in the other |
-| `includes_finance_leases` | The debt tag used already includes finance leases |
-| `current_debt_not_reported`, `noncurrent_debt_not_reported` | Only one half of the debt was tagged |
-| `other_debt_tag_present` | A debt tag such as commercial paper exists and was not added: check whether debt is understated |
-| `ev_item_not_reported` | Preferred stock, minority interest or finance leases not found, counted as zero |
+| `da_lines_differ` | The 10-K and 10-Q split D&A into a different number of lines |
+| `da_tags_exceed_cash_flow` | A tagged D&A total is larger than the cash flow lines: one may be missed |
+| `includes_finance_leases` | A debt line used already includes finance leases |
+| `already_in_total_debt` | The finance lease amount may be inside `total_debt`: do not add it twice |
+| `no_debt_reported` | The balance sheet adds up and has no debt line |
+| `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
+| `debt_note_exceeds_balance_sheet` | Tagged long-term debt is over 5% more than the debt lines read |
+| `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
 
 ## Assumptions
 
@@ -290,5 +296,5 @@ A flagged figure still has a value and stays in averages.
 - Some debt tags already include finance leases; those must not be added twice.
 - `total_debt` may need several XBRL tags. Store each part as its own `total_debt` row with its citation, and sum them on request.
 - Operating leases are left out of EV for US GAAP companies.
-- An EV item that is not reported counts as zero and is flagged.
+- Preferred stock or a minority interest not on the balance sheet counts as zero and is flagged. Missing finance leases are NA: they are often only in the notes.
 - The landing page's sample companies have no preferred stock, minority interests or finance leases.

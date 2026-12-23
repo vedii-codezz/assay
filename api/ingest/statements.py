@@ -16,16 +16,17 @@ class _Parser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "xbrli:context":
+        tag = tag if tag.startswith("ix:") else tag.split(":")[-1]  # XBRL prefixes are the filer's choice
+        if tag == "context":
             self.context = self.contexts[a["id"]] = {"start": None, "end": None, "dims": False}
-        elif tag in ("xbrli:startdate", "xbrli:enddate", "xbrli:instant"):
-            self.field = "start" if tag == "xbrli:startdate" else "end"
-        elif tag in ("xbrldi:explicitmember", "xbrldi:typedmember") and self.context:
+        elif tag in ("startdate", "enddate", "instant"):
+            self.field = "start" if tag == "startdate" else "end"
+        elif tag in ("explicitmember", "typedmember") and self.context:
             self.context["dims"] = True
-        elif tag == "xbrli:unit":
+        elif tag == "unit":
             self.unit = a["id"]
             self.units[self.unit] = []
-        elif tag == "xbrli:measure" and self.unit:
+        elif tag == "measure" and self.unit:
             self.field = "measure"
         elif tag == "table":
             self.stack.append([])
@@ -43,9 +44,10 @@ class _Parser(HTMLParser):
                     row["facts"].append(fact)
 
     def handle_endtag(self, tag):
-        if tag == "xbrli:context":
+        tag = tag if tag.startswith("ix:") else tag.split(":")[-1]
+        if tag == "context":
             self.context = None
-        elif tag == "xbrli:unit":
+        elif tag == "unit":
             self.unit = None
         elif tag == "table" and self.stack:
             self.stack.pop()
@@ -88,7 +90,7 @@ def parse(document):
             facts = []
             for f in row["facts"]:
                 value, context = _number(f), p.contexts.get(f.get("contextref"))
-                if value is not None and context and p.units.get(f.get("unitref")) == ["iso4217:USD"]:
+                if value is not None and context and [m.split(":")[-1] for m in p.units.get(f.get("unitref"), [])] == ["USD"]:
                     facts.append({"tag": f["name"], "value": value, "unit": 10 ** int(f.get("scale", 0)), **context})
             label = next((" ".join(c.split()) for c in row["cells"] if c.strip()), "")
             rows.append({"label": label, "facts": facts})

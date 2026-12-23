@@ -192,6 +192,11 @@ class Client(unittest.TestCase):
             Edgar("Test a@example.com", broken).get("https://example.invalid/x")
         self.assertNotIn("a@example.com", str(e.exception))
 
+    def test_a_document_is_read_as_text(self):
+        client = Edgar("Test a@example.com", lambda request, timeout: io.BytesIO(request.full_url.encode()))
+        url = client.document(7, {"accessionNumber": "0001-25-000001", "primaryDocument": "x.htm"})
+        self.assertEqual(url, "https://www.sec.gov/Archives/edgar/data/7/000125000001/x.htm")
+
     def test_older_filing_pages_are_read_only_when_needed(self):
         recent = {"filings": {"recent": filings(Q), "files": [{"name": "old.json"}]}}
         self.assertEqual(merge_pages(recent, lambda name: filings(K))["accessionNumber"], ["q", "k"])

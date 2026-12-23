@@ -100,8 +100,9 @@ docs/
 ```
 api/
   __main__.py    python3 -m api TICKER_OR_CIK [--as-of YYYY-MM-DD]
-  calc.py        LTM, EBITDA, net debt
-  ingest/        EDGAR client
+  calc.py        LTM, EBITDA, net debt and the other EV items
+  lines.py       which statement lines are D&A, debt, leases, preferred, minority interest
+  ingest/        EDGAR client; reads statements from inline XBRL
   tests/
 ```
 
