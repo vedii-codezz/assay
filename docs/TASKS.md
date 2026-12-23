@@ -16,7 +16,7 @@ One sitting each. Ticked only where code or checks prove it.
 
 ## 2. Data ingestion
 
-- [ ] Sample 100 merger proxies. *Done when:* a table records how many give usable EV/Revenue, EV/EBITDA and P/E, and why others fail.
+- [x] Sample 100 merger proxies. *Done when:* a table records how many give usable EV/Revenue, EV/EBITDA and P/E, and why others fail. See [summary](research/merger-proxy-sample.md).
 - [ ] Project skeleton for `api/` and `db/schema.sql`. *Done when:* the schema loads into an empty PostgreSQL.
 - [ ] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
 - [ ] Load companies and filings. *Done when:* a chosen set of CIKs is in `companies` and `filings`.
