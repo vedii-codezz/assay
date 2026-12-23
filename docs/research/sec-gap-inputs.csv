@@ -140,23 +140,37 @@ accession,company,item,scale,fy,fy_source,ytd,ytd_source,prior_ytd,prior_source,
 0001140361-26-047703,"RXO, Inc.",price,1,30.75,0001140361-26-047703,,,,,"per share, printed in proxy"
 0001140361-26-047703,"RXO, Inc.",shares,1,"164,989,371",0001140361-26-047703,,,,,standard consideration at announcement
 0001140361-24-041589,"ITERIS, INC.",dilution,1,"3,794,235",0001140361-24-041589,,,,,"proxy fully diluted table, treasury stock method"
-0001193125-25-276008,Merus N.V.,dilution,1,0,0001193125-25-276008,,,,,"10,248,022 options outstanding, not added: no exercise price read"
+0001193125-25-276008,Merus N.V.,dilution,1,0,0001193125-25-276008,,,,,"proxy shows 10,248,022 options; see options row"
 0001193125-24-283241,"Spirit AeroSystems Holdings, Inc.",dilution,1,"1,634,533+739,564",0001193125-24-283241,,,,,RSUs and PSUs
 0001628280-25-051261,"Vital Energy, Inc.",dilution,1,0,0001628280-25-051261,,,,,"restricted and deferred stock already in shares outstanding; 1,842 options not added"
-0001193125-26-163940,"Talkspace, Inc.",dilution,1,"5,507,246",0001193125-26-163940,,,,,"RSUs; 8,951,570 options not added: no exercise price read"
-0001104659-26-109351,Varex Imaging Corp,dilution,1,"1,758,181+598,712",0001104659-26-109351,,,,,"RSUs and PSUs; 1,624,725 options not added: no exercise price read"
-0001193125-24-029921,"Alteryx, Inc.",dilution,1,"7,951,584",0001193125-24-029921,,,,,equity awards (up to); options not added
+0001193125-26-163940,"Talkspace, Inc.",dilution,1,"5,507,246",0001193125-26-163940,,,,,RSUs; options below
+0001104659-26-109351,Varex Imaging Corp,dilution,1,"1,758,181+598,712",0001104659-26-109351,,,,,RSUs and PSUs; options below
+0001193125-24-029921,"Alteryx, Inc.",dilution,1,"7,951,584",0001193125-24-029921,,,,,equity awards (up to); options below
 0001140361-25-007220,MONEYLION INC.,dilution,1,"725,632+301,188+183,144",0001140361-25-007220,,,,,"RSUs and PSUs at maximum, plus options below; warrants not added"
 0001140361-25-007220,MONEYLION INC.,options,1,"489,736",0001140361-25-007220,,,,,added by treasury stock method
 0001140361-25-007220,MONEYLION INC.,strike,1,33.42,0001140361-25-007220,,,,,weighted average exercise price
 0001193125-24-157836,MCGRATH RENTCORP,dilution,1,"83,373+88,110",0001193125-24-157836,,,,,RSUs and PSUs
-0001140361-24-012403,KAMAN Corp,dilution,1,"279,847",0001140361-24-012403,,,,,"PSUs at target; 43,354 options not added"
+0001140361-24-012403,KAMAN Corp,dilution,1,"279,847",0001140361-24-012403,,,,,PSUs at target; options below
 0001104659-25-098728,TEGNA INC,dilution,1,"3,211,249+3,581,021",0001104659-25-098728,,,,,RSUs and PSUs at maximum
-0001140361-25-023651,SUNLINK HEALTH SYSTEMS INC,dilution,1,0,0001140361-25-023651,,,,,"59,000 options not added: no exercise price read"
-0001104659-24-100688,"Sharecare, Inc.",dilution,1,"43,469,652+4,526,263",0001104659-24-100688,,,,,"RSUs, performance RSUs at target; up to 88,544,683 options not added"
+0001140361-25-023651,SUNLINK HEALTH SYSTEMS INC,dilution,1,0,0001140361-25-023651,,,,,options below
+0001104659-24-100688,"Sharecare, Inc.",dilution,1,"43,469,652+4,526,263",0001104659-24-100688,,,,,"RSUs, performance RSUs at target; options below"
 0001140361-25-031532,SUPERIOR INDUSTRIES INTERNATIONAL INC,dilution,1,0,0001140361-25-031532,,,,,no share awards read; dilution not added
-0001140361-26-039488,Valaris Ltd,dilution,1,0,0001140361-26-039488,,,,,warrants and awards not added: no count read
+0001140361-26-039488,Valaris Ltd,dilution,1,0,0001140361-26-039488,,,,,"5,470,758 warrants at 131.88 are above the offer; RSUs not added"
 0001140361-26-047703,"RXO, Inc.",dilution,1,"2,094,614+4,170,125+4,577,327",0001140361-26-047703,,,,,"RSUs, PSUs at maximum, pre-funded warrants"
+0001193125-25-276008,Merus N.V.,options,1,"8,512,314",0000950170-25-029024,,,,,added by treasury stock method on the average exercise price. 10-K count at 31 Dec 2024
+0001193125-25-276008,Merus N.V.,strike,1,27.16,0000950170-25-029024,,,,,weighted average exercise price
+0001193125-26-163940,"Talkspace, Inc.",options,1,"9,090,150",0001193125-26-105146,,,,,added by treasury stock method on the average exercise price. 
+0001193125-26-163940,"Talkspace, Inc.",strike,1,3.04,0001193125-26-105146,,,,,weighted average exercise price
+0001104659-26-109351,Varex Imaging Corp,options,1000,"1,625",0001681622-26-000063,,,,,added by treasury stock method on the average exercise price. 
+0001104659-26-109351,Varex Imaging Corp,strike,1,24.88,0001681622-26-000063,,,,,weighted average exercise price
+0001193125-24-029921,"Alteryx, Inc.",options,1000,"1,015",0001689923-24-000006,,,,,added by treasury stock method on the average exercise price. 
+0001193125-24-029921,"Alteryx, Inc.",strike,1,42.89,0001689923-24-000006,,,,,weighted average exercise price
+0001140361-24-012403,KAMAN Corp,options,1,"638,363",0000054381-24-000005,,,,,added by treasury stock method on the average exercise price. 
+0001140361-24-012403,KAMAN Corp,strike,1,51.93,0000054381-24-000005,,,,,weighted average exercise price
+0001104659-24-100688,"Sharecare, Inc.",options,1,"87,190,332",0001628280-24-036336,,,,,added by treasury stock method on the average exercise price. 
+0001104659-24-100688,"Sharecare, Inc.",strike,1,3.07,0001628280-24-036336,,,,,weighted average exercise price
+0001140361-25-023651,SUNLINK HEALTH SYSTEMS INC,options,1,"59,000",0001140361-25-023651,,,,,"added by treasury stock method on the average exercise price. count from proxy, price from 10-K"
+0001140361-25-023651,SUNLINK HEALTH SYSTEMS INC,strike,1,1.45,0000950170-24-110311,,,,,weighted average exercise price
 0001213900-24-092761,Tall Oak Midstream,revenue,1000,"116,445",0001213900-24-092761,"51,453",0001213900-24-092761,"61,531",0001213900-24-092761,"proxy MD&A, in thousands"
 0001213900-24-092761,Tall Oak Midstream,operating_income,1000,"40,434",0001213900-24-092761,"18,430",0001213900-24-092761,"19,753",0001213900-24-092761,"proxy MD&A, in thousands"
 0001213900-24-092761,Tall Oak Midstream,net_income,1000,"32,560",0001213900-24-092761,"13,450",0001213900-24-092761,"17,365",0001213900-24-092761,"proxy MD&A, in thousands"

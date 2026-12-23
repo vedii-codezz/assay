@@ -1,18 +1,18 @@
 accession,company,equity_value_usd_m,net_debt_usd_m,enterprise_value_usd_m,ebitda_usd_m,ev_revenue,ev_revenue_gap,ev_revenue_flag,ev_ebitda,ev_ebitda_gap,ev_ebitda_flag,pe,pe_gap,pe_flag
 0001140361-24-041589,"ITERIS, INC.",337.2,-21.4,315.8,5.1,1.81,,,61.37,,,241.22,,under 2% of revenue
-0001193125-25-276008,Merus N.V.,"7,357.2",-367.5,"6,989.7",-368.8,123.48,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
+0001193125-25-276008,Merus N.V.,"7,951.7",-367.5,"7,584.2",-368.8,133.98,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
 0001193125-24-283241,"Spirit AeroSystems Holdings, Inc.","4,443.4","4,189.4","8,632.8",-682.4,1.33,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
 0001628280-25-051261,"Vital Energy, Inc.",733.2,"2,267.6","3,000.8",-334.2,1.58,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
-0001193125-26-163940,"Talkspace, Inc.",908.4,-37.4,871.0,6.0,3.81,,,144.52,,,116.56,,
+0001193125-26-163940,"Talkspace, Inc.",928.4,-37.4,891.1,6.0,3.89,,,147.85,,,119.14,,
 0001104659-26-109351,Varex Imaging Corp,847.1,267.5,"1,114.6",99.5,1.29,,,11.20,,,38.33,,
-0001193125-24-029921,"Alteryx, Inc.","3,870.7",708.0,"4,578.7",-129.0,4.72,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
+0001193125-24-029921,"Alteryx, Inc.","3,876.2",708.0,"4,584.2",-129.0,4.73,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
 0001140361-24-007434,ELECTRAMECCANICA VEHICLES CORP.,NA,-73.5,NA,-88.1,NA,not found: equity value,,NA,ebitda zero or negative,,NA,net_income zero or negative,
 0001140361-26-039488,Valaris Ltd,"5,702.7",543.5,"6,246.2",406.0,2.92,,,15.38,,,6.07,,
 0001140361-25-007220,MONEYLION INC.,"1,050.1",-21.4,"1,028.6",52.3,1.88,,,19.67,,,114.81,,under 2% of revenue
 0001193125-24-157836,MCGRATH RENTCORP,"3,083.1",796.6,"3,879.8",321.5,4.53,,,12.07,,,24.51,,
 0001140361-24-012403,KAMAN Corp,"1,316.2",524.0,"1,840.2",99.1,2.37,,,18.56,,,165.63,,under 2% of revenue
 0001104659-25-098728,TEGNA INC,"3,692.7","2,321.8","6,014.4",842.5,1.98,,,7.14,,,8.12,,
-0001140361-25-023651,SUNLINK HEALTH SYSTEMS INC,21.8,-7.5,14.3,-2.2,0.46,,,NA,ebitda zero or negative,,12.61,,
+0001140361-25-023651,SUNLINK HEALTH SYSTEMS INC,21.9,-7.5,14.4,-2.2,0.46,,,NA,ebitda zero or negative,,12.67,,
 0001104659-24-100688,"Sharecare, Inc.",600.4,-27.2,573.2,-81.1,1.42,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
 0001140361-25-031532,SUPERIOR INDUSTRIES INTERNATIONAL INC,3.4,786.7,790.1,-13.2,0.68,,,NA,ebitda zero or negative,,NA,net_income zero or negative,
 0001140361-26-047703,"RXO, Inc.","5,406.8",471.0,"5,877.8",56.0,0.90,,,104.96,,under 2% of revenue,NA,net_income zero or negative,

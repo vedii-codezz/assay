@@ -80,6 +80,14 @@ def full_year_labels():
     return {m: sum(r["hand_" + m] in ("stated", "calculable") for r in op) for m in MULTIPLES}
 
 
+def full_year_with_net_debt():
+    """Same labels, private targets missing and net debt required (Sharecare's proxy shows no debt line)."""
+    with open(RESEARCH / "merger-proxy-checks.csv", newline="") as f:
+        op = [r for r in csv.DictReader(f) if r["hand_deal_type"] == "op" and r["accession"] not in PRIVATE]
+    return {m: sum(r["hand_" + m] in ("stated", "calculable") and (m == "pe" or r["accession"] != "0001104659-24-100688")
+                   for r in op) for m in MULTIPLES}
+
+
 def count(res, m, companies, private_missing=True):
     return sum(res.get(k, {}).get(m) is not None for k in companies if not (private_missing and k[0] in PRIVATE))
 
@@ -131,6 +139,7 @@ def report():
         print(f"  if private targets count from the proxy (rules file): proxy {count(proxy, m, res, False)}/{n}, "
               f"SEC {count(res, m, res, False)}/{n}")
         print(f"  earlier full-year labels: {earlier[m]}/{n}")
+        print(f"  full year accepted, net debt required, private missing: {full_year_with_net_debt()[m]}/{n}")
         flagged = [k[1] for k in res if k[0] not in PRIVATE and res[k][m] is not None and res[k][m + "_flag"]]
         if flagged:
             print(f"  flagged, under 2% of revenue: {', '.join(flagged)}")
