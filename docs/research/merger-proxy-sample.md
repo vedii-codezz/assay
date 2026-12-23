@@ -31,7 +31,7 @@ Shown separately: EBITDA does not apply to them. 7 of the 40 checked filings (si
 The other 13 checked filings are 11 blank-check mergers, 1 asset sale and 1 redomiciliation.
 
 ## Measured since
-The 10-K and 10-Q test has been run on these 20 companies, in `sec-gap-results.md` (branch `sec-data-gap`, not yet merged): EV/Revenue 85%, EV/EBITDA 50%, against targets of 70% and 60%.
+The 10-K and 10-Q test has been run on these 20 companies, in `sec-gap-results.md` ([PR #5](https://github.com/vedii-codezz/assay/pull/5), not yet merged): EV/Revenue 85%, EV/EBITDA 50%, against targets of 70% and 60%.
 ## The script is not accurate enough
 
 The bar was at most 2 wrong filings in 20. A filing is wrong if any of its three labels is wrong.
