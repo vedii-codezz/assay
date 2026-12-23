@@ -40,7 +40,7 @@ Village,ebitda,50670000,43551,42522,35403,1000,no operating income line: gross p
 Village,total_debt,38680000,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Village,cash,79289000,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Village,net_debt,-40609000,,,,1000,no operating income line: gross profit less SG&A and other impairments
-Village,finance_lease_liabilities,0,,,,1000,added after the run: no finance lease amount disclosed; the lease lines are operating leases
+Village,finance_lease_liabilities,,,,,1000,not determined: the 10-K says finance lease obligations sit inside debt but gives no amount; the Lease liabilities lines are operating leases
 Village,preferred_equity,0,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Village,noncontrolling_interest,6408000,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Atomera,revenue,219000,65,169,15,1000,D&A includes finance lease amortization
@@ -106,7 +106,7 @@ CVR,ebitda,224382000,210525,204259,190402,1000,debt line includes finance lease
 CVR,total_debt,568894000,,,,1000,debt line includes finance lease
 CVR,cash,158191000,,,,1000,debt line includes finance lease
 CVR,net_debt,410703000,,,,1000,debt line includes finance lease
-CVR,finance_lease_liabilities,20862000,,,,1000,added after the run: note 6, inside total debt
+CVR,finance_lease_liabilities,20862000,,,,1000,added after the run: note 6; 20015 noncurrent is inside total debt and the 847 current part is not
 CVR,preferred_equity,0,,,,1000,debt line includes finance lease
 CVR,noncontrolling_interest,0,,,,1000,debt line includes finance lease
 NEOGENOMICS,revenue,787752000,727332,597582,537162,1000,

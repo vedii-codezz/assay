@@ -26,4 +26,4 @@ The one miss is SunLink EBITDA: its 10-Q cash flow statement shows a single oper
 - Net debt is flagged `no_debt_reported` for Iteris, Merus, Talkspace, ElectraMeccanica and SunLink.
 - Spirit total debt is flagged `balance_sheet_debt_lines_differ`: the combined debt tag (used, and matching) leaves out customer financing lines.
 - Superior's finance leases (1.182) are inside its debt figure, so the checked "other claims" rightly leaves them out; the amount is flagged `may_be_in_total_debt`. SunLink tags its operating leases as finance leases, so that figure is NA.
-- The live download path has not been compared with a filing yet.
+- Apple's downloaded filing was checked later: all four figures match ([sec-fresh-results.md](sec-fresh-results.md)). The `python3 -m api` command itself has not been run against SEC.

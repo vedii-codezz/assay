@@ -11,7 +11,9 @@ Reproduce (needs the cache, no network): `python3 scripts/research/score_fresh.p
 | LTM EBITDA | 10 | 4 | 1 | 0 | 12 correct | **No** |
 | Net debt | 11 | 2 | 0 | 2 | 12 correct | **No** |
 
-The target of no unflagged wrong value is **not met**: two net debt figures.
+Revenue's 15 includes Dakota Gold, which reports no revenue: the code returned NA, which the rules committed in advance count as correct.
+
+The target of no unflagged wrong value is **not met**: two net debt figures. With the truth file as first committed, Spero was read as not debt and net debt scored 12, meeting its target. Spero's 10-Q then showed the company accounts for the liability as debt, so it is 11 and a miss.
 
 ## Misses
 
@@ -45,4 +47,6 @@ Revenue 478,834m, net income 132,175m, EBITDA 171,486m and net debt 43,806m all 
 
 - `statement_not_read` appears on correct revenue and net income for several companies: the income statement is often not located. As a warning it is mostly noise.
 - One person or model read both the statements and wrote the code.
-- Corrected after the run: Spero debt and net debt (first read as not debt, which scored 12 correct), and finance leases for CVR, Apple and Village Farms (first left blank).
+- Corrected after the run: Spero debt and net debt (first read as not debt, which scored 12 correct), and finance leases for CVR and Apple (first left blank). Village Farms' finance lease amount is not determined: its 10-K says such obligations sit inside debt and gives no amount.
+- CVR's finance leases are only partly inside its debt line (20.0m of 20.9m), so `already_in_total_debt` overstates the overlap there.
+- At least 15 correct scored figures carry a warning other than `no_debt_reported`, so a flag says little about whether a number is wrong.
