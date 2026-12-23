@@ -40,7 +40,7 @@ Village,ebitda,50670000,43551,42522,35403,1000,no operating income line: gross p
 Village,total_debt,38680000,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Village,cash,79289000,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Village,net_debt,-40609000,,,,1000,no operating income line: gross profit less SG&A and other impairments
-Village,finance_lease_liabilities,,,,,1000,no operating income line: gross profit less SG&A and other impairments
+Village,finance_lease_liabilities,0,,,,1000,added after the run: no finance lease amount disclosed; the lease lines are operating leases
 Village,preferred_equity,0,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Village,noncontrolling_interest,6408000,,,,1000,no operating income line: gross profit less SG&A and other impairments
 Atomera,revenue,219000,65,169,15,1000,D&A includes finance lease amortization
@@ -59,9 +59,9 @@ Spero,operating_income,-27972000,6314,-59377,-25091,1000,"royalty sale liability
 Spero,depreciation_amortization,0,0,0,0,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
 Spero,net_income,-29513000,8572,-61033,-22948,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
 Spero,ebitda,-27972000,6314,-59377,-25091,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
-Spero,total_debt,0,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,total_debt,103039000,,,,1000,corrected after the run: the 10-Q note says the royalty liability is accounted for as debt
 Spero,cash,107928000,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
-Spero,net_debt,-107928000,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,net_debt,-4889000,,,,1000,corrected after the run: the 10-Q note says the royalty liability is accounted for as debt
 Spero,finance_lease_liabilities,,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
 Spero,preferred_equity,0,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
 Spero,noncontrolling_interest,0,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
@@ -106,7 +106,7 @@ CVR,ebitda,224382000,210525,204259,190402,1000,debt line includes finance lease
 CVR,total_debt,568894000,,,,1000,debt line includes finance lease
 CVR,cash,158191000,,,,1000,debt line includes finance lease
 CVR,net_debt,410703000,,,,1000,debt line includes finance lease
-CVR,finance_lease_liabilities,,,,,1000,debt line includes finance lease
+CVR,finance_lease_liabilities,20862000,,,,1000,added after the run: note 6, inside total debt
 CVR,preferred_equity,0,,,,1000,debt line includes finance lease
 CVR,noncontrolling_interest,0,,,,1000,debt line includes finance lease
 NEOGENOMICS,revenue,787752000,727332,597582,537162,1000,
@@ -172,6 +172,6 @@ Apple,ebitda,171486000000,171486,0,0,1000000,"fiscal year to 2026-09-26, no late
 Apple,total_debt,80111000000,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
 Apple,cash,36305000000,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
 Apple,net_debt,43806000000,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
-Apple,finance_lease_liabilities,,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,finance_lease_liabilities,1456000000,,,,1000000,added after the run: lease note, not in term debt
 Apple,preferred_equity,0,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
 Apple,noncontrolling_interest,0,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
