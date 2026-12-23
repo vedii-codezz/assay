@@ -12,7 +12,7 @@ set,accession,company,hand_deal_type,hand_ev_revenue,script_ev_revenue,hand_ev_e
 1,0001193125-24-029921,"Alteryx, Inc.",op,missing,missing,missing,missing,missing,missing
 1,0001104659-24-119232,Mars Acquisition Corp.,spac,calculable,calculable,missing,missing,missing,missing
 1,0001213900-26-091739,Columbus Acquisition Corp/Cayman Islands,spac,calculable,calculable,missing,missing,missing,calculable
-1,0001140361-24-007434,ELECTRAMECCANICA VEHICLES CORP.,op,calculable,calculable,missing,missing,missing,missing
+1,0001140361-24-007434,ELECTRAMECCANICA VEHICLES CORP.,op,missing,calculable,missing,missing,missing,missing
 1,0001140361-26-039488,Valaris Ltd,op,calculable,missing,calculable,calculable,calculable,calculable
 1,0001213900-24-092761,Summit Midstream Corp,op,calculable,missing,calculable,missing,calculable,missing
 1,0001104659-26-110234,Archimedes Tech SPAC Partners II Co.,spac,calculable,calculable,missing,missing,missing,missing

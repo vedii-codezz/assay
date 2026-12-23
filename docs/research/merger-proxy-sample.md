@@ -6,17 +6,17 @@
 
 ## Operating-company targets
 
-From proxies alone: **EV/Revenue 40%, EV/EBITDA 30%**, against thresholds of 70% and 60%. **Not viable as planned.**
+From proxies alone: **EV/Revenue 35%, EV/EBITDA 30%**, against thresholds of 70% and 60%. **Not viable as planned.**
 
 | 20 targets | stated | calculable | missing |
 | --- | --- | --- | --- |
-| EV/Revenue | 0% | 40% | 60% |
+| EV/Revenue | 0% | 35% | 65% |
 | EV/EBITDA | 0% | 30% | 70% |
 | P/E | 0% | 15% | 85% |
 
-These are hand labels on filings drawn at random; each share is only good to about ±20 points. The passage behind each of the 60 labels is in [merger-proxy-passages.csv](merger-proxy-passages.csv). No label changed when the passages were added.
+These are hand labels on filings drawn at random; each share is only good to about ±20 points. The passage behind each of the 60 labels is in [merger-proxy-passages.csv](merger-proxy-passages.csv). One label changed when the passages were added: ElectraMeccanica's EV/Revenue is now `missing`, because its only deal values are a banker's ranges.
 
-Of the 12 targets with no EV/Revenue, 10 are public companies whose own financials are not in the filing (one other has no revenue, one is a segment with no separate figures). Adding their 10-K would bring EV/Revenue to about 90%.
+Of the 13 targets with no EV/Revenue, 10 are public companies whose own financials are not in the filing. The others are a target with no revenue, a segment with no separate figures and a deal with no stated value. Whether SEC data fills the gap is tested separately.
 
 ## Banks, insurers and funds
 
@@ -40,7 +40,7 @@ The bar was at most 2 wrong filings in 20. A filing is wrong if any of its three
 
 | Check | Wrong filings | False positives (values) | Missed (values) |
 | --- | --- | --- | --- |
-| First 20 | 7 | 3 | 7 |
+| First 20 | 8 | 4 | 7 |
 | After fixes, 20 different filings | **9** | 2 | 9 |
 
 - **False positives:** acquirer or blank-check figures read as the target's; "other operating income" read as operating income.
