@@ -2,7 +2,7 @@
 
 ## Exists now
 
-A static, single-page landing site, with no network calls for data. Separately, `api/` reads SEC data and returns LTM company financials from the command line (no server or database yet; Python standard library only).
+A static landing page with no network calls for data, and the Peer Finder at `/app`, which talks to a local FastAPI server with a SQLite database. Separately, `api/` returns a company's LTM financials from SEC data on the command line (Python standard library only).
 
 | Library | Why |
 | --- | --- |
@@ -13,6 +13,9 @@ A static, single-page landing site, with no network calls for data. Separately, 
 | GSAP + ScrollTrigger (`@gsap/react`) | Scroll motion |
 | Fontsource (Instrument Serif, Inter) | Self-hosted fonts |
 | `node --test` | Valuation maths tests |
+| FastAPI, uvicorn | Peer Finder API (`api/requirements.txt`) |
+| SQLite (standard library) | Companies, screens, selections |
+| httpx | Test client for the API |
 | playwright-core | Browser checks and still captures |
 
 - `src/valuation.ts` holds demo maths only. The app's numbers will come from Python.
@@ -36,7 +39,7 @@ Browser (React)
 FastAPI ── pandas (calculations) ── openpyxl (workbook)
     │
     ▼
-PostgreSQL ◄── scheduled ingestion jobs ◄── SEC EDGAR
+SQLite     ◄── scheduled ingestion jobs ◄── SEC EDGAR
                                         ◄── user-entered prices (provider: TODO)
                       extraction (AI: text and citations only)
 ```
@@ -45,14 +48,12 @@ PostgreSQL ◄── scheduled ingestion jobs ◄── SEC EDGAR
 | --- | --- |
 | FastAPI | Typed Python API next to the calculation code |
 | pandas | Multiples, averages, quartiles |
-| PostgreSQL | Relational data with citations |
-| pgvector (proposed) | Stores description embeddings for Peer Finder |
+| SQLite | Relational data with citations, in one local file. Replaces the planned PostgreSQL for the single-user version |
 | Scheduled jobs (cron to start) | Pull filings |
 | AI provider | TODO, after the merger proxy sample |
 | openpyxl | Writes formulas and source columns |
 | httpx (proposed) | EDGAR requests with rate limiting |
 | pytest (proposed) | Tests for calculations and parsers |
-| React Router (proposed) | App screens beside the landing page |
 | Hosting | TODO |
 
 ### Data flow: filing to exported cell
@@ -95,7 +96,23 @@ scripts/         check, stills, contact sheets
 docs/
 ```
 
-### Built in `api/`
+### Peer Finder (built)
+
+```
+app.html            second page, served at /app; no router
+src/app/            screens (no 3D)
+api/
+  main.py           FastAPI routes; also serves the built site
+  load.py           python3 -m api.load: downloaded 10-Ks into SQLite
+  peers.py          ranking and "why this peer"
+  research.py       imports the frozen ranking from scripts/research/
+  db.py
+db/schema.sql
+```
+
+The ranking is imported from the research code that tested it, not copied.
+
+### Built earlier in `api/`
 
 ```
 api/
@@ -106,19 +123,14 @@ api/
   tests/
 ```
 
-`.vercelignore` keeps `api/` out of the site deployment.
+`.vercelignore` keeps `api/` and the database out of the site deployment. A deployed `/app` therefore has no API and says so.
 
 ### Planned additions
 
 ```
-src/app/         app screens (no 3D)
 api/
-  main.py        FastAPI routes
-  calc.py        all calculations
   export.py      Excel Export
   ingest/        EDGAR jobs, extraction
-  tests/
-db/schema.sql    from DATA_MODEL.md
 ```
 
 ## Related

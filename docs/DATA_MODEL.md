@@ -1,6 +1,18 @@
-# Data model (planned)
+# Data model
 
-No database exists yet. The landing page uses `src/sampleData.ts`. `api/` calculates LTM company financials from SEC data on request and stores nothing ([rules](research/sec-financials-rules.md)).
+**Store: SQLite**, one file (`data/assay.db`, not committed). This replaces the PostgreSQL planned earlier: the single-user version runs locally and needs no database server. Revisit when more than one person uses it. pgvector is not used.
+
+Built: the Peer Finder tables only, in [`db/schema.sql`](../db/schema.sql). `python3 -m api.load` fills `companies` and `filings` from the downloaded 10-Ks. The rest of this page is planned and written with PostgreSQL types; SQLite versions use `integer`, `real` and `text`.
+
+Where the built tables differ:
+
+- `screens.sic_codes` and `states` are JSON lists in `text`.
+- `companies` adds `former_names`, `sic_description` and `word_counts` (for the ranking), and has no `country`; `state` holds a country or province name outside the US.
+- `selected_peers.why_note` and `why_citation_id` may be null: a peer added by hand can have nothing in common to quote.
+- `citations` has only the filing columns, one row per filing and passage.
+- A `meta` table holds the company names and common words removed from typed descriptions.
+
+The landing page uses `src/sampleData.ts`. The LTM financials in `api/` are calculated on request and not stored ([rules](research/sec-financials-rules.md)).
 
 ## Conventions
 

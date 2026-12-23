@@ -2,3 +2,5 @@ node_modules
 dist
 shots
 __pycache__/
+.venv
+data/

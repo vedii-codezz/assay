@@ -14,7 +14,7 @@
 
 ## Status
 
-Built: the landing page, on sample data, and company financials from SEC data in `api/`. No server or database.
+Built: the landing page, on sample data; company financials from SEC data in `api/`; and a local Peer Finder (no size filter or prices yet) with a FastAPI server and SQLite.
 
 ## MVP features
 
