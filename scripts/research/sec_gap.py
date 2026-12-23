@@ -5,7 +5,7 @@
 For each target: company facts, the filing list, the last 10-K filed before the proxy and the
 10-Qs filed after it. Safe to rerun: cached files are not downloaded again. `--self-test` needs no network.
 """
-import csv, json, os, sys
+import csv, json, os, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 from sample_proxies import CACHE, fetch
@@ -35,25 +35,55 @@ def reports(recent, before):
     return [k] + [r for r in rows if r["form"] == "10-Q" and r["reportDate"] > k["reportDate"]]
 
 
+def get(url, dest, agent, missing):
+    """fetch(), but a 404 is noted and the run goes on. 403 and 429 still stop it."""
+    if not dest.exists():
+        try:
+            time.sleep(0.2)
+            urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": agent}, method="HEAD"), timeout=60).close()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                missing.append(url)
+                return None
+    return fetch(url, dest, agent)
+
+
+def filing_list(subs, folder, agent, before, missing):
+    """The recent filings, plus older pages only if no 10-K is among the recent ones."""
+    recent = subs["filings"]["recent"]
+    if reports(recent, before):
+        return recent
+    for page in subs["filings"].get("files", []):
+        got = get(f"https://data.sec.gov/submissions/{page['name']}", folder / page["name"], agent, missing)
+        if got:
+            older = json.loads(got.read_text())
+            recent = {k: recent[k] + older[k] for k in recent}
+    return recent
+
+
 def main():
     agent = os.environ.get("SEC_USER_AGENT", "").strip()
     if "@" not in agent:
         sys.exit('Set SEC_USER_AGENT to a name and contact email, e.g. "Your Name you@example.com".')
+    missing = []
     for t in targets():
         if t["accession"] in NO_FILINGS:
             continue
         cik = int(t["cik"])
         folder = DATA / str(cik)
         folder.mkdir(parents=True, exist_ok=True)
-        subs = fetch(f"https://data.sec.gov/submissions/CIK{cik:010}.json", folder / "submissions.json", agent)
-        fetch(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010}.json", folder / "facts.json", agent)
-        found = reports(json.loads(subs.read_text())["filings"]["recent"], t["date"])
+        subs = get(f"https://data.sec.gov/submissions/CIK{cik:010}.json", folder / "submissions.json", agent, missing)
+        get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010}.json", folder / "facts.json", agent, missing)
+        if not subs:
+            continue
+        found = reports(filing_list(json.loads(subs.read_text()), folder, agent, t["date"], missing), t["date"])
         for r in found:
             acc = r["accessionNumber"]
             url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/{r['primaryDocument']}"
-            fetch(url, folder / f"{r['form']}_{r['reportDate']}_{acc}.htm", agent)
-        print(f"{t['company']}: {', '.join(r['form'] + ' ' + r['reportDate'] for r in found) or 'NO 10-K FOUND'}")
+            get(url, folder / f"{r['form'].replace('-', '')}_{r['reportDate']}_{acc}.htm", agent, missing)
+        print(f"{t['company']}: {', '.join(r['form'] + ' ' + r['reportDate'] for r in found) or 'NO 10-K FOUND'}", flush=True)
     print(f"Done. Cache: {DATA}")
+    print("Not found (404):", *missing or ["none"], sep="\n  ")
 
 
 def self_test():
