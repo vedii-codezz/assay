@@ -219,7 +219,7 @@ CREATE TABLE selected_deals (
 
 ## Deal review
 
-Every deal and deal figure starts as `needs_review`. Only a person sets `verified`; code never does. A deal can be `verified` only when each of its figures is.
+Every deal and deal figure starts as `needs_review`. Only a person sets `verified`; code never does. A deal can be `verified` only when every figure is `verified` or `rejected`.
 
 ## Calculated values
 
@@ -251,7 +251,7 @@ Computed in Python at full precision, rounded only for display.
 
 ## NA and NM reasons
 
-`NM` (not meaningful): the denominator is zero or negative. `NA`: data is missing. Both carry a reason in `na_reason`.
+`NM` (not meaningful): the denominator is zero or negative. `NA`: data is missing. Both carry one of the codes below in `na_reason`; `api/` adds what was missing in `na_detail`.
 
 | `na_reason` | When |
 | --- | --- |
@@ -279,6 +279,7 @@ A flagged figure still has a value and stays in averages.
 | `da_summed_from_two_tags` | D&A is depreciation plus intangible amortization; a filer may already include one in the other |
 | `includes_finance_leases` | The debt tag used already includes finance leases |
 | `current_debt_not_reported`, `noncurrent_debt_not_reported` | Only one half of the debt was tagged |
+| `other_debt_tag_present` | A debt tag such as commercial paper exists and was not added: check whether debt is understated |
 | `ev_item_not_reported` | Preferred stock, minority interest or finance leases not found, counted as zero |
 
 ## Assumptions

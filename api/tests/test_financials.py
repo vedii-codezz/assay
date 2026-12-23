@@ -55,7 +55,7 @@ class Financials(unittest.TestCase):
     def test_missing_prior_period_is_na_not_the_full_year(self):
         r = self.run_on({**FULL, "Revenues": year_and_ytd(100, 60, 40)[:3]})
         self.assertEqual((r["revenue"]["value"], r["revenue"]["status"]), (None, "NA"))
-        self.assertIn("year-to-date", r["revenue"]["na_reason"])
+        self.assertIn("year-to-date", r["revenue"]["na_detail"])
 
     def test_one_half_of_d_and_a_is_not_used(self):
         tags = {k: v for k, v in FULL.items() if k != "AmortizationOfIntangibleAssets"}
@@ -82,6 +82,16 @@ class Financials(unittest.TestCase):
         r = self.run_on({**tags, "LongTermDebt": at(800), "ConvertibleDebtCurrent": at(399)})
         self.assertEqual((r["total_debt"]["value"], r["net_debt"]["status"]), (None, "NA"))
         self.assertEqual(r["ebitda"]["flags"], ["da_summed_from_two_tags"])
+
+    def test_current_debt_alone_is_na(self):
+        tags = {k: v for k, v in FULL.items() if k != "LongTermDebtNoncurrent"}
+        for extra in ({}, {"ShortTermBorrowings": at(6)}):
+            r = self.run_on({**tags, **extra})["total_debt"]
+            self.assertEqual((r["value"], r["na_reason"], r["na_detail"]), (None, "missing_input", "only current debt is tagged"))
+
+    def test_a_debt_tag_that_is_not_added_is_flagged(self):
+        r = self.run_on({**FULL, "CommercialPaper": at(9)})
+        self.assertEqual((r["total_debt"]["value"], r["net_debt"]["flags"]), (75, ["other_debt_tag_present"]))
 
     def test_as_of_uses_only_earlier_filings(self):
         year = {**FULL, "CashAndCashEquivalentsAtCarryingValue": at(20, "k", "2024-12-28")}

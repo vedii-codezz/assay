@@ -17,7 +17,16 @@ A match is the same value, to the filing's own rounding. Both runs cite the same
 
 Net debt here is debt less cash, as in DATA_MODEL.md. `sec-gap-results.csv` also adds finance leases, preferred stock and minority interests, which this code does not return yet.
 
-The two fixes, made after seeing the first run: use the largest combined D&A tag (Alteryx), and count a current debt line tagged twice only once (Superior). Two changes that alter no match count: D&A summed from two tags is flagged, and debt is NA when a current debt tag may or may not be inside `LongTermDebt`.
+The two fixes, made after seeing the first run: use the largest combined D&A tag (Alteryx), and count a current debt line tagged twice only once (Superior). Later changes alter no match count: D&A summed from two tags is flagged, unused debt tags are flagged, and debt is NA when only current debt is tagged or a current tag may or may not be inside `LongTermDebt`.
+
+| Figure, of 18 | Match | NA | Wrong value |
+| --- | --- | --- | --- |
+| LTM revenue | 17 | 0 | 1 |
+| LTM net income | 17 | 1 | 0 |
+| LTM EBITDA | 13 | 2 | 3 |
+| Net debt | 9 | 8 | 1 |
+
+Four of the 18 EBITDA figures carry `da_summed_from_two_tags`; two of the four are wrong.
 
 ## Every mismatch
 

@@ -21,6 +21,9 @@ CASH = ["CashAndCashEquivalentsAtCarryingValue", "Cash"]
 DEBT_TOTAL = ["DebtLongtermAndShorttermCombinedAmount"]
 DEBT_NONCURRENT = ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "ConvertibleDebtNoncurrent"]
 DEBT_CURRENT = ["DebtCurrent", "LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent", "ConvertibleDebtCurrent"]
+# Debt tags the rules do not add, because each may or may not sit inside a tag that is added. Their presence is flagged.
+DEBT_OTHER = ["CommercialPaper", "NotesPayable", "SecuredDebt", "UnsecuredDebt", "OtherLongTermDebt", "OtherShortTermBorrowings",
+              "LineOfCredit", "ConvertibleNotesPayable", "SeniorNotes"]
 DAYS = 7  # tolerance for 52/53-week years
 
 
@@ -72,8 +75,9 @@ def ytd(annual, quarterly, tag, fy):
     return (now, prior) if prior else None
 
 
-def figure(value=None, formula=None, inputs=(), na_reason=None, period=(None, None), flags=()):
-    return {"value": value, "status": "NA" if value is None else "ok", "na_reason": na_reason, "formula": formula,
+def figure(value=None, formula=None, inputs=(), na_reason=None, na_detail=None, period=(None, None), flags=()):
+    """na_reason is a code from DATA_MODEL.md; na_detail says what was missing."""
+    return {"value": value, "status": "NA" if value is None else "ok", "na_reason": na_reason, "na_detail": na_detail, "formula": formula,
             "inputs": list(inputs), "period_start": period[0], "period_end": period[1], "flags": list(flags)}
 
 
@@ -100,14 +104,14 @@ def ltm(name, tags, annual, quarterly):
                    term(f"{name} prior YTD", prior["val"], quarterly.cite(tag, prior))]
         start = date.fromordinal(date.fromisoformat(prior["end"]).toordinal() + 1).isoformat()
         return figure(fy["val"] + now["val"] - prior["val"], "FY + current YTD − prior YTD", inputs, period=(start, now["end"]))
-    return figure(na_reason=f"missing_input: {reason}")
+    return figure(na_reason="missing_input", na_detail=reason)
 
 
 def total(formula, named, flags=()):
     """Sum of (name, sign, figure); NA if any part is NA."""
     for name, _, f in named:
         if f["value"] is None:
-            return figure(na_reason=f"missing_input: {name} ({f['na_reason']})", formula=formula)
+            return figure(na_reason=f["na_reason"], na_detail=f"{name}: {f['na_detail']}", formula=formula)
     first = named[0][2]
     return figure(sum(sign * f["value"] for _, sign, f in named), formula,
                   [{**term(name, f["value"]), "from": f} for name, _, f in named],
@@ -124,7 +128,7 @@ def depreciation(annual, quarterly):
 
 def balance(name, source, found):
     if not found:
-        return figure(na_reason=f"missing_input: no {name} tag on the balance sheet")
+        return figure(na_reason="missing_input", na_detail=f"no {name} tag on the balance sheet")
     tag, f = found
     return figure(f["val"], "as reported", [term(name, f["val"], source.cite(tag, f))], period=(None, f["end"]))
 
@@ -142,17 +146,17 @@ def debt(source):
             flags.append("current_debt_not_reported")
     elif whole := source.instant(["LongTermDebt"]):  # already includes the current portion
         parts.append(whole)
-    elif current := source.instant(DEBT_CURRENT):
-        parts.append(current)
-        flags.append("noncurrent_debt_not_reported")
     if not any(tag == "DebtCurrent" for tag, _ in parts) and (short := source.instant(["ShortTermBorrowings"])):
         if not any(tag in DEBT_CURRENT and f["val"] == short[1]["val"] for tag, f in parts):  # else one line, tagged twice
             parts.append(short)
     if parts and parts[0][0] == "LongTermDebt" and (other := source.instant(["DebtCurrent", "ConvertibleDebtCurrent"])):
         # It may or may not be inside LongTermDebt, and guessing either way can be wrong.
-        return figure(na_reason=f"not_extracted: cannot tell whether {other[0]} is inside LongTermDebt")
-    if not parts:
-        return figure(na_reason="missing_input: no debt tag on the balance sheet")
+        return figure(na_reason="not_extracted", na_detail=f"cannot tell whether {other[0]} is inside LongTermDebt")
+    if not any(tag in DEBT_NONCURRENT or tag == "LongTermDebt" for tag, _ in parts):
+        detail = "only current debt is tagged" if parts or source.instant(DEBT_CURRENT) else "no debt tag on the balance sheet"
+        return figure(na_reason="missing_input", na_detail=detail)
+    if any(source.instant([tag]) for tag in DEBT_OTHER):
+        flags.append("other_debt_tag_present")
     if any("CapitalLease" in tag for tag, _ in parts):
         flags.append("includes_finance_leases")
     return figure(sum(f["val"] for _, f in parts), " + ".join(tag for tag, _ in parts),

@@ -76,7 +76,7 @@ def compare():
                 result = "match"
             out.append({"accession": acc, "company": company, "figure": name, "result": result,
                         "checked_usd": "" if want is None else f"{want:.0f}", "ours_usd": "" if got is None else f"{got:.0f}",
-                        "na_reason": f["na_reason"] or "", "formula": f["formula"] or "",
+                        "na_reason": f["na_reason"] or "", "na_detail": f["na_detail"] or "", "flags": " ".join(f["flags"]), "formula": f["formula"] or "",
                         "checked_filings": " ".join(sorted(sources)), "our_filings": " ".join(sorted(used(f)))})
     return out
 
@@ -91,7 +91,11 @@ def main():
     n = len({r["accession"] for r in out})
     for name in PARTS:
         c = Counter(r["result"] for r in out if r["figure"] == name)
-        print(f"{'*' if name in FIGURES else ' '} {name:26} match {c['match']:2}/{n}  mismatch {c['mismatch']:2}  both missing {c['both missing']}")
+        bad = [r for r in out if r["figure"] == name and r["result"] != "match"]
+        na = sum(not r["ours_usd"] for r in bad)
+        print(f"{'*' if name in FIGURES else ' '} {name:26} match {c['match']:2}/{n}  NA {na:2}  wrong value {len(bad) - na:2}")
+    summed = [r for r in out if r["figure"] == "ebitda" and "da_summed_from_two_tags" in r["flags"]]
+    print(f"EBITDA summed from two D&A tags: {len(summed)}, of which wrong: {sum(r['result'] != 'match' for r in summed)}")
     other = [r for r in out if r["result"] == "match" and r["our_filings"] != r["checked_filings"]]
     print(f"equal values citing different filings: {len(other)}", *[f"  {r['company']} {r['figure']}" for r in other], sep="\n")
 

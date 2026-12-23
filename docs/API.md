@@ -158,7 +158,7 @@ Enter a share price until a provider is licensed.
 ```
 
 - `enterprise_value`, `ebitda_basis`, `ev_ebitda`, `ev_revenue`, `pe` are `calc`.
-- A deal's `review_status` is `needs_review` until a person has checked every figure, then `verified`.
+- A deal's `review_status` is `needs_review` until a person has checked it and every figure is `verified` or `rejected`, then `verified`.
 - `ev_revenue` is the lead multiple.
 - Errors: 400, 404.
 
@@ -176,7 +176,7 @@ Verify or reject a value after checking it.
 ## Valuation
 
 ### GET /screens/{screen_id}/valuation
-- Query: `metric` (`ev_ebitda` default, `ev_revenue`, `pe`), `basis` (`peers` default, `deals`), `average_method` (default: the screen's).
+- Query: `metric` (`ev_ebitda`, `ev_revenue`, `pe`; default `ev_ebitda` for peers and `ev_revenue` for deals), `basis` (`peers` default, `deals`), `average_method` (default: the screen's).
 
 ```json
 {

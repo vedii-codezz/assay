@@ -14,7 +14,7 @@
 
 ## Status
 
-Only the landing page is built, on sample data. No backend.
+Built: the landing page, on sample data, and company financials from SEC data in `api/`. No server or database.
 
 ## MVP features
 
