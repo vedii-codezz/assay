@@ -119,6 +119,16 @@ def _span(tables, last, first, reach):
     return None
 
 
+NET_INCOME = ["us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss", "us-gaap:IncomeLossFromContinuingOperations",
+              "us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest"]
+
+
+def own_net_income(row):
+    """A net income line under the filer's own tag."""
+    return bool(re.match(r"(consolidated )?net (income|loss|earnings)\b", row["label"], re.I)
+                and any(re.search("NetIncomeLoss|ProfitLoss", f["tag"].split(":")[-1]) for f in row["facts"]))
+
+
 def balance_sheet(tables):
     return _span(tables, ["us-gaap:LiabilitiesAndStockholdersEquity"], ["us-gaap:Assets"], 2)
 
@@ -131,12 +141,25 @@ def income_statement(tables):
     for j, table in enumerate(tables):
         if _has(table, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss") and (_has(table, *taxes) or j and _has(tables[j - 1], *taxes)):
             return [row for t in tables[max(0, j - 1):j + 1] for row in t]
+    # No tax line (common for loss-makers), or net income under the per-common-share tag.
+    for j, table in enumerate(tables):
+        if (_has(table, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss", "us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic")
+                and _has(table, "us-gaap:OperatingIncomeLoss", "us-gaap:OperatingExpenses", "us-gaap:CostsAndExpenses")):
+            return [row for t in tables[max(0, j - 1):j + 1] for row in t]
     return None
 
 
 def cash_flow(tables):
-    ends = ["us-gaap:NetCashProvidedByUsedInFinancingActivities",
-            "us-gaap:NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"]
-    starts = ["us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss", "us-gaap:IncomeLossFromContinuingOperations",
-              "us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest"]
-    return _span(tables, ends, starts, 3)
+    financing = ["us-gaap:NetCashProvidedByUsedInFinancingActivities",
+                 "us-gaap:NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"]
+    operating = ["us-gaap:NetCashProvidedByUsedInOperatingActivities",
+                 "us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"]
+    if found := _span(tables, financing, NET_INCOME, 3):
+        return found
+    # No financing line, or net income under the filer's own tag: net income through operating cash flow.
+    for j, table in enumerate(tables):
+        if _has(table, *operating):
+            for i in range(j, max(-1, j - 2), -1):
+                if _has(tables[i], *NET_INCOME) or any(own_net_income(r) for r in tables[i]):
+                    return [row for t in tables[i:j + 1] for row in t]
+    return None

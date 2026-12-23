@@ -1,6 +1,6 @@
-"""Pick 15 fresh companies and download their SEC data (and Apple's).
+"""Pick fresh companies and download their SEC data. Round 1: 15 and Apple. Round 2 (argument 2): 20.
 
-    SEC_USER_AGENT="Your Name you@example.com" python3 scripts/research/fresh_sample.py
+    SEC_USER_AGENT="Your Name you@example.com" python3 scripts/research/fresh_sample.py 2
 
 Safe to rerun: cached files are not downloaded again. `--self-test` needs no network.
 The pick depends only on the seed, the cached 2026 filing indexes and SEC's filing lists, never on
@@ -90,13 +90,21 @@ class Store:
         return filings, json.loads(facts) if facts else {}, lambda f: documents.get(f["accessionNumber"])
 
 
-def run(edgar, cache, out, exclude):
+def run(edgar, cache, out, exclude, apple=True):
     store = Store(edgar, cache)
+    if apple:
+        download_apple(store, cache)
+    return pick(store, cache, out, exclude)
+
+
+def download_apple(store, cache):
     filings, facts, documents = store.company(APPLE, store.submissions(APPLE))
     result = financials(APPLE, filings, facts, documents, "company", AS_OF)
     (cache / "aapl-live.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
     print("Apple: downloaded", flush=True)
 
+
+def pick(store, cache, out, exclude):
     rows, industries, picked = [], Counter(), 0
     for cik in candidates(cache, exclude | {APPLE}):
         if picked == WANTED:
@@ -123,6 +131,14 @@ def run(edgar, cache, out, exclude):
     print(f"Done: {picked} companies in {len(industries)} industries, {len(rows) - picked} skipped. List: {out}")
     print("Not found (404):", *store.missing or ["none"], sep="\n  ")
     return rows
+
+
+def used_before():
+    """Round 2 leaves out every company seen so far: the proxy sample, round 1's picks and Apple."""
+    with open(CACHE / "manifest.csv", newline="") as f:
+        ciks = {int(r["cik"]) for r in csv.DictReader(f)}
+    with open(OUT, newline="") as f:
+        return ciks | {int(r["cik"]) for r in csv.DictReader(f) if r["picked"] == "yes"} | {APPLE}
 
 
 def excluded():
@@ -177,10 +193,15 @@ def self_test():
 
 
 def main():
+    global SEED, WANTED
     if "--self-test" in sys.argv:
         return self_test()
     try:
-        run(Edgar(), CACHE, OUT, excluded())
+        if "2" in sys.argv[1:]:
+            SEED, WANTED = 20261224, 20
+            run(Edgar(), CACHE, OUT.with_name("sec-fresh2-sample.csv"), used_before() | excluded(), apple=False)
+        else:
+            run(Edgar(), CACHE, OUT, excluded())
     except EdgarError as e:
         sys.exit(f"{e}\nStopped. Run the same command again; finished files are kept.")
 

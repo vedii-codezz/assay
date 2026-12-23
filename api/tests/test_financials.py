@@ -1,11 +1,13 @@
 """Made-up facts; no network. python3 -m unittest discover -s api -t ."""
 import io
 import os
+import re
 import unittest
 from unittest import mock
 
+from api import lines
 from api.calc import FIGURES, financials
-from api.ingest.statements import balance_sheet as balance_rows, cash_flow as flow_rows, parse
+from api.ingest.statements import balance_sheet as balance_rows, cash_flow as flow_rows, income_statement as income_rows, parse
 from api.lines import da_lines, read_balance_sheet
 from api.ingest.edgar import MIN_INTERVAL, Edgar, EdgarError, latest_reports, merge_pages
 from api.tests.filing import document
@@ -203,6 +205,106 @@ class Financials(unittest.TestCase):
     def test_a_10q_older_than_the_10k_is_ignored(self):
         old = ("10-Q", "2024-11-01", "old", "2024-09-28")
         self.assertIsNone(latest_reports(filings(K, old))[1])
+
+
+def net_debt_of(liabilities, note=(), **kw):
+    rows = balance_sheet(liabilities, **kw)
+    docs = [rows] + ([list(note)] if note else [])
+    tags = {k: v for k, v in TAGS.items()}
+    r = financials(1, filings(K, Q), facts(**tags), lambda f: document(*docs), "company")
+    return r["total_debt"]["value"], r["net_debt"]["flags"], r["net_debt"]["review"]
+
+
+NEVER = re.compile(r"(?!)")
+ACCRUED = ("Notes payable (includes accrued interest of $2)", "LongTermDebtNoncurrent", 9)
+ROYALTY = ("Liability related to the sale of future milestones and royalties", "spro:RoyaltyLiabilityNoncurrent", 9)
+
+
+class Fixes(unittest.TestCase):
+    run_on = Financials.run_on
+
+    def test_includes_accrued_interest_is_still_debt(self):
+        value, flags, _ = net_debt_of(LIABILITIES + [ACCRUED, ("Accrued interest", "InterestPayableCurrent", 2)])
+        self.assertEqual((value, flags), (84, []))
+
+    def test_financing_lease_is_finance_lease(self):
+        lease = ("Financing lease right of use asset amortization", "FinanceLeaseRightOfUseAssetAmortization", (1, 1, 1))
+        self.assertEqual(self.run_on(da=DA + [lease])["depreciation_amortization"]["value"], 12)
+        r = self.run_on(liabilities=LIABILITIES + [("Financing lease liability", "OtherLiabilitiesNoncurrent", 4)])
+        self.assertEqual(r["finance_lease_liabilities"]["value"], 4)
+
+    def test_partners_capital_gives_total_liabilities(self):
+        rows = balance_sheet(LIABILITIES, total=False)[:-2] + [
+            ("Limited partners", "LimitedPartnersCapitalAccount", {DATE: 900}),
+            ("Total partners' capital", "PartnersCapital", {DATE: 900}),
+            ("Total liabilities and partners' capital", "LiabilitiesAndStockholdersEquity", {DATE: 1000})]
+        sheet = read_balance_sheet(parse(document(rows))[0], DATE)
+        self.assertEqual((sheet["complete"], sheet["preferred"]), (True, []))
+
+    def test_cash_with_restricted_cash_is_used_from_the_balance_sheet_only(self):
+        tag = "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+        tags = {**{k: v for k, v in TAGS.items() if k != "CashAndCashEquivalentsAtCarryingValue"}, tag: at(30)}
+        rows = balance_sheet(LIABILITIES)
+        rows[0] = ("Cash", tag, {DATE: 30})
+        r = financials(1, filings(K, Q), facts(**tags), lambda f: document(rows), "company")
+        self.assertEqual((r["cash"]["value"], r["net_debt"]["flags"]), (30, ["cash_includes_restricted_cash"]))
+        r = financials(1, filings(K, Q), facts(**tags), lambda f: document(balance_sheet(LIABILITIES)[1:]), "company")
+        self.assertIsNone(r["cash"]["value"])
+
+    def test_cash_flow_without_financing_or_a_standard_net_loss_tag(self):
+        flow = cash_flow([NOW], DA)[:-1]
+        self.assertEqual(len(da_lines(flow_rows(parse(document(flow))))), 2)
+        flow[0] = ("Net loss", "own:NetIncomeLossBeforeEquityMethod", {NOW: 1})
+        flow.insert(1, ("Net loss on disposal", "own:NetIncomeLossOnDisposal", {NOW: 1}))
+        self.assertEqual(len(da_lines(flow_rows(parse(document(flow))))), 2)
+
+    def test_income_statement_without_a_tax_line(self):
+        rows = [("Revenue", "Revenues", {NOW: 1}), ("Loss from operations", "OperatingIncomeLoss", {NOW: -1}),
+                ("Net loss", "NetIncomeLoss", {NOW: -1})]
+        self.assertIsNotNone(income_rows(parse(document(rows))))
+
+    def test_royalty_liability_is_flagged_and_not_added(self):
+        value, flags, review = net_debt_of(LIABILITIES + [ROYALTY])
+        self.assertEqual(value, 75)
+        self.assertIn("financing_liability_to_review", flags)
+        self.assertIn("sale of future milestones", review[0])
+
+    def test_safety_check_names_the_line_when_a_fix_is_off(self):
+        old = re.compile(r"[,(]?\s*\b(net of|less|excluding|including)\b.*", re.I)
+        for line, patch in ((ACCRUED, ("QUALIFIER", old)), (ROYALTY, ("FINANCING", NEVER))):
+            with mock.patch.object(lines, *patch):
+                value, flags, review = net_debt_of(LIABILITIES + [line])
+            self.assertEqual((value, flags), (75, ["uncounted_borrowing_line"]))
+            self.assertIn(line[0], review[0])
+
+    def test_safety_check_reads_the_debt_note(self):
+        other = ("Other liabilities", "OtherLiabilitiesNoncurrent", 9)
+        note = [("Royalty financing transaction", "own:RoyaltyFinancingTransaction", {DATE: 9})]
+        value, flags, review = net_debt_of(LIABILITIES + [other], note)
+        self.assertEqual((value, flags), (75, ["uncounted_borrowing_line"]))
+        self.assertIn("note: Royalty financing", review[0])
+
+
+class OperatingIncome(unittest.TestCase):
+    ROWS = [("Gross profit", "GrossProfit", 50), ("Selling expenses", "SellingExpense", 20), ("Interest expense", "InterestExpense", 3),
+            ("Other impairments", "OtherAssetImpairmentCharges", 5), ("Other income (loss)", "OtherNonoperatingIncomeExpense", -2),
+            ("Income before taxes", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesX", 20)]
+
+    def value(self, rows):
+        table = parse(document([(a, b, {NOW: c}) for a, b, c in rows]))[0]
+        found = lines.operating_lines(table, *NOW)
+        return found and found[0]
+
+    def test_only_when_the_statement_adds_up(self):
+        self.assertEqual(self.value(self.ROWS), 25)
+        self.assertIsNone(self.value(self.ROWS[:-1] + [("Income before taxes", self.ROWS[-1][1], 60)]))
+        unknown = [("Mystery", "Mystery", 0)]
+        self.assertIsNone(self.value(self.ROWS[:2] + unknown + self.ROWS[2:]))
+
+    def test_mixed_lease_lines_are_not_finance_leases(self):
+        mixed = ("Lease liabilities", "own:OperatingAndFinanceLeaseLiabilityNoncurrent", 6)
+        r = Financials.run_on(self, {**TAGS, "FinanceLeaseLiability": at(2)}, liabilities=LIABILITIES + [mixed])
+        self.assertEqual(r["finance_lease_liabilities"]["status"], "NA")
 
 
 class Client(unittest.TestCase):

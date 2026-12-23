@@ -1,8 +1,8 @@
 # Fresh sample: first result
 
-15 companies chosen by seed ([sec-fresh-sample.csv](sec-fresh-sample.csv), 19 skipped with reasons), run with the rules frozen at `f994c75`. Correct figures were read from the statements ([sec-fresh-truth.csv](sec-fresh-truth.csv), committed at `10974fe` before the code ran). Lines and periods: [sec-fresh-truth-lines.md](sec-fresh-truth-lines.md). Every figure: [sec-fresh-results.csv](sec-fresh-results.csv).
+15 companies chosen by seed ([sec-fresh-sample.csv](sec-fresh-sample.csv), 19 skipped: 12 not on a US exchange, 5 financial, shell or without a SIC code, 2 over the industry cap), run with the rules frozen at `f994c75`. Correct figures were read from the statements ([sec-fresh-truth.csv](sec-fresh-truth.csv), committed at `10974fe` before the code ran). Lines and periods: [sec-fresh-truth-lines.md](sec-fresh-truth-lines.md). Every figure: [sec-fresh-results.csv](sec-fresh-results.csv).
 
-Reproduce (needs the cache, no network): `python3 scripts/research/score_fresh.py`
+Reproduce (needs the cache, no network): check out `f994c75` for `api/`, then `python3 scripts/research/score_fresh.py`. These results describe that version; what changed since is in [sec-round2-rerun.md](sec-round2-rerun.md).
 
 ## First result, unchanged
 

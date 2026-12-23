@@ -292,6 +292,12 @@ A flagged figure still has a value and stays in averages.
 | `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
 | `debt_note_exceeds_balance_sheet` | Tagged long-term debt is over 5% more than the debt lines read |
 | `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
+| `financing_liability_to_review` | A royalty, milestone, revenue-sale or financing-obligation liability. It is not added to debt; a person decides |
+| `uncounted_borrowing_line` | The balance sheet or a note shows a borrowing-like amount the rules did not count |
+| `cash_includes_restricted_cash` | The only cash line on the balance sheet includes restricted cash |
+| `operating_income_calculated` | No operating income line: worked out from the statement's lines, which add up to pretax income |
+
+A calculated figure also carries `review`: the label and amount of each line that the last few flags are about.
 
 ## Assumptions
 

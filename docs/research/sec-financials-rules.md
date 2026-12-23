@@ -22,16 +22,29 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 - Discontinued operations lines are left out.
 - A line with no value in one of the three periods is flagged `da_line_missing_in_a_period`.
 - No such line in either filing: NA. There is no fallback to the income statement or the notes.
+- "Financing lease" counts the same as "finance lease".
 - EBITDA is operating income + D&A.
 
 ## Balance sheet
 
 - The liability lines must add up to total liabilities (or, with no such line, to total liabilities and equity less equity and mezzanine equity). Otherwise debt, finance leases, preferred stock and minority interests are NA.
-- Total debt: the filer's combined debt tag if present; else every liability line whose tag or label is debt, borrowings, notes, loans, debentures, mortgages, bonds, commercial paper or a credit facility. "Net of …" wording is ignored. Interest, deferred, receivable, derivative, warrant, tax and operating lease lines are not debt.
+- Total debt: the filer's combined debt tag if present; else every liability line whose tag or label is debt, borrowings, notes, loans, debentures, mortgages, bonds, commercial paper or a credit facility. "Net of …", "including …" and "includes …" wording is ignored. Interest, deferred, receivable, derivative, warrant, tax and operating lease lines are not debt.
 - No debt line: zero, flagged `no_debt_reported`, unless a debt balance is tagged elsewhere in the filing (then NA).
 - Net debt is total debt − cash. The next three items are separate and not inside it.
-- Finance leases: balance sheet lines, else the tagged amount at that date, else NA. A tagged amount equal to the operating lease lines is NA. Flagged `already_in_total_debt` when a debt line says it includes them; an amount from the notes is otherwise flagged `may_be_in_total_debt`. Operating leases are left out.
+- Finance leases: balance sheet lines, else the tagged amount at that date, else NA. A tagged amount equal to the operating lease lines is NA, and so is any amount where the balance sheet adds operating and finance leases together. Flagged `already_in_total_debt` when a debt line says it includes them; an amount from the notes is otherwise flagged `may_be_in_total_debt`. Operating leases are left out.
 - Preferred stock (including mezzanine) and minority interests (including redeemable): balance sheet lines, else zero flagged `ev_item_not_reported`.
+
+## Added after the first fresh sample (round 2)
+
+Each of these applies only where the rules above find nothing, except the flags.
+
+- Cash flow statement: with no financing activities line, or net income under the filer's own tag, it runs from the net income line to operating cash flow.
+- Income statement: with no tax line, or net income under the per-common-share tag, the table with net income and operating income or expenses is used. Any revenue tag on the statement with the same value counts as shown.
+- Partners' and members' capital count as equity.
+- Cash: with no cash line, a balance sheet line that includes restricted cash is used, flagged `cash_includes_restricted_cash`.
+- Operating income: with no operating income line, gross profit less the operating expense lines, only if that plus the other lines equals pretax income in every period. Flagged `operating_income_calculated`. Otherwise NA.
+- Royalty, milestone, revenue-sale and financing-obligation liabilities are not added to debt. Net debt is flagged `financing_liability_to_review`.
+- Safety check: a borrowing-like balance sheet or note amount that was not counted is flagged `uncounted_borrowing_line`, with the line named. It does not share the word lists above.
 
 ## Segments
 
@@ -55,3 +68,13 @@ Chosen by `scripts/research/fresh_sample.py`, committed before it was run.
 - Kept if listed on Nasdaq, NYSE or Cboe, with a SIC code outside 6000–6999 and 9995, and a 10-K filed before 2026-12-23. At most 3 per two-digit SIC group, so the 15 span at least 5.
 - Eligibility does not depend on the figures or on the parser. A pre-revenue company stays in: if its statements report no revenue, NA or zero counts as correct for revenue.
 - Every skip is logged in `sec-fresh-sample.csv`.
+
+## Round 2 sample
+
+- `scripts/research/fresh_sample.py 2`: seed 20261224, 20 companies, at most 3 per two-digit SIC group. Same eligibility as round 1.
+- Excluded: every company in the merger proxy sample and its checks, the 15 of round 1, and Apple.
+- Correct answers are read from the statements and debt notes, with line names and periods, and committed before the code runs. The first result is committed unchanged.
+- Conventions, fixed now: a royalty, milestone or other liability that the notes say is accounted for as debt **is** debt, so leaving it out is wrong (the code only flags it). Debt is taken from the balance sheet and checked against the debt note. Where a company prints no operating income, it is gross profit less the operating expense lines. Cash is the cash line as printed.
+- Scoring: `python3 scripts/research/score_fresh.py 2`. Correct, NA, flagged wrong and unflagged wrong as above.
+- Flag rate: of the correct values among the four scored figures, the share carrying any flag other than `includes_finance_leases` and `already_in_total_debt`.
+- Targets on 20: no unflagged wrong value; at least 19 correct for revenue and for net income; at least 16 for EBITDA and for net debt; a flag rate of at most 1 in 5.

@@ -22,6 +22,7 @@ FLOWS = {
 }
 DA_COMBINED = ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"]
 CASH = ["CashAndCashEquivalentsAtCarryingValue", "Cash"]
+RESTRICTED_CASH = "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
 DEBT_TOTAL = ["DebtLongtermAndShorttermCombinedAmount"]
 # Debt balances that rule out "no debt" if tagged anywhere in the filing.
 DEBT_ELSEWHERE = ["LongTermDebt", "LongTermDebtNoncurrent", "LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings",
@@ -47,6 +48,7 @@ class Source:
         self.gaap = facts.get("facts", {}).get("us-gaap", {})
         self.filing, self.cik = filing, cik
         tables = statements.parse(document) if document else []
+        self.tables = tables
         self.sheet = statements.balance_sheet(tables)
         self.flow = statements.cash_flow(tables)
         self.income = statements.income_statement(tables)
@@ -87,10 +89,11 @@ def ytd(annual, quarterly, tag, fy):
     return (now, prior) if prior else None
 
 
-def figure(value=None, formula=None, inputs=(), na_reason=None, na_detail=None, period=(None, None), flags=()):
+def figure(value=None, formula=None, inputs=(), na_reason=None, na_detail=None, period=(None, None), flags=(), review=()):
     """na_reason is a code from DATA_MODEL.md; na_detail says what was missing."""
     return {"value": value, "status": "NA" if value is None else "ok", "na_reason": na_reason, "na_detail": na_detail, "formula": formula,
-            "inputs": list(inputs), "period_start": period[0], "period_end": period[1], "flags": list(flags)}
+            "inputs": list(inputs), "period_start": period[0], "period_end": period[1], "flags": list(flags),
+            "review": list(review)}  # lines a flag is about, for a person to read
 
 
 def term(name, value, citation=None):
@@ -127,7 +130,39 @@ def total(formula, named, flags=()):
     first = named[0][2]
     return figure(sum(sign * f["value"] for _, sign, f in named), formula,
                   [{**term(name, f["value"]), "from": f} for name, _, f in named],
-                  period=(first["period_start"], first["period_end"]), flags=flags)
+                  period=(first["period_start"], first["period_end"]), flags=flags,
+                  review=[line for _, _, f in named for line in f["review"]])
+
+
+def cite_lines(result, made, annual, quarterly):
+    """Cite the statement lines behind a made-up tag."""
+    for term_ in result["inputs"]:
+        source = annual if term_["citation"]["form"] == annual.filing["form"] else quarterly
+        fact = next(f for f in source.made[made] if f["end"] == term_["citation"]["period_end"]
+                    and f["start"] == term_["citation"]["period_start"])
+        term_["citation"].update(xbrl_tag=" + ".join(fact["tags"]), label=" + ".join(fact["labels"]))
+
+
+def calculated_operating_income(annual, quarterly):
+    """For a statement with no operating income line. None if the statement does not add up to it."""
+    for source in filter(None, (annual, quarterly)):
+        if any(r["facts"] and (any(f["tag"] == "us-gaap:OperatingIncomeLoss" for f in r["facts"])
+                               or re.search(r"operating (income|loss)|(income|loss) from operations", r["label"], re.I))
+               for r in source.income or []):  # the statement has its own line
+            return None
+        periods = {(f["start"], f["end"]) for r in source.income or [] for f in r["facts"] if f["start"]}
+        source.made["calculated_operating_income"] = []
+        for start, end in sorted(periods):
+            if found := lines.operating_lines(source.income, start, end):
+                source.made["calculated_operating_income"].append(
+                    {"start": start, "end": end, "val": found[0], "tags": [t for t, _ in found[1]], "labels": [x for _, x in found[1]]})
+    result = ltm("operating_income", ["calculated_operating_income"], annual, quarterly)
+    if result["value"] is None:
+        return None
+    cite_lines(result, "calculated_operating_income", annual, quarterly)
+    result["formula"] = "gross profit − operating expense lines, checked against pretax income; " + result["formula"]
+    result["flags"].append("operating_income_calculated")
+    return result
 
 
 def depreciation(annual, quarterly):
@@ -146,11 +181,7 @@ def depreciation(annual, quarterly):
     if result["value"] is None:
         result["na_detail"] = "no depreciation or amortization line for every period on the cash flow statement"
         return result
-    for term_ in result["inputs"]:  # cite the lines, not the made-up tag
-        source = annual if term_["citation"]["form"] == annual.filing["form"] else quarterly
-        fact = next(f for f in source.made["cash_flow_da"] if f["end"] == term_["citation"]["period_end"]
-                    and f["start"] == term_["citation"]["period_start"])
-        term_["citation"].update(xbrl_tag=" + ".join(fact["tags"]), label=" + ".join(fact["labels"]))
+    cite_lines(result, "cash_flow_da", annual, quarterly)
     if len(set(counts)) > 1:
         result["flags"].append("da_lines_differ")  # the 10-K and 10-Q split D&A differently
     used = [(annual if t["citation"]["form"] == annual.filing["form"] else quarterly, t["citation"]) for t in result["inputs"]]
@@ -188,6 +219,7 @@ def zero(source, flag):
     return figure(0, "no line on the balance sheet", period=(None, source.filing["reportDate"]), flags=[flag])
 
 
+SAME_REVENUE = {f"us-gaap:{t}" for t in FLOWS["revenue"]}
 # The same amount is often printed under one of these and tagged elsewhere under another.
 SAME_NET_INCOME = {f"us-gaap:{t}" for t in ("NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic")}
 
@@ -201,7 +233,7 @@ def on_statement(result, sources):
         period = {"end": c["period_end"], **({"start": c["period_start"]} if c["period_start"] else {})}
         if not rows:
             flag = "statement_not_read"
-        elif not any((c["xbrl_tag"] == f["tag"] or {c["xbrl_tag"], f["tag"]} <= SAME_NET_INCOME) and f["value"] == i["value"] and all(f[k] == v for k, v in period.items())
+        elif not any((c["xbrl_tag"] == f["tag"] or {c["xbrl_tag"], f["tag"]} <= SAME_NET_INCOME or {c["xbrl_tag"], f["tag"]} <= SAME_REVENUE) and f["value"] == i["value"] and all(f[k] == v for k, v in period.items())
                      for row in rows for f in row["facts"]):
             flag = "not_on_statement"
         elif i["name"].startswith("revenue") and any(
@@ -243,6 +275,7 @@ def balance_sheet_items(source):
             out["total_debt"] = zero(source, "no_debt_reported")
         for name, key in (("preferred_equity", "preferred"), ("noncontrolling_interest", "noncontrolling")):
             out[name] = summed(name, source, sheet[key], []) if sheet[key] else zero(source, "ev_item_not_reported")
+        review_debt(out["total_debt"], source, sheet)
     # Finance leases are often only in the notes, so their absence from the balance sheet proves nothing.
     inside = bool(sheet and sheet["debt_includes_leases"])
     if sheet and sheet["leases"]:
@@ -253,7 +286,10 @@ def balance_sheet_items(source):
         found = [source.instant(["FinanceLeaseLiability", "CapitalLeaseObligations"])]
         found = found if found[0] else parts if all(parts) else []
         operating = sheet["operating"] if sheet else []
-        if found and operating and sum(f["val"] for _, f in found) in (sum(operating), *operating):
+        if found and sheet and sheet["mixed_leases"]:
+            out["finance_lease_liabilities"] = figure(
+                na_reason="not_extracted", na_detail="the balance sheet adds operating and finance leases together")
+        elif found and operating and sum(f["val"] for _, f in found) in (sum(operating), *operating):
             out["finance_lease_liabilities"] = figure(
                 na_reason="not_extracted", na_detail="the tagged finance lease amount equals the operating lease lines")
         elif found:  # from the notes: the debt lines may hold it without saying so
@@ -263,6 +299,24 @@ def balance_sheet_items(source):
             out["finance_lease_liabilities"] = figure(na_reason="missing_input",
                                                       na_detail="no finance lease amount tagged at the balance sheet date")
     return out
+
+
+def review_debt(result, source, sheet):
+    """Flag borrowing the rules did not add, and name the line. Nothing is added here."""
+    if result["value"] is None:
+        return
+    counted = sum(v for _, _, v in sheet["debt"])
+    covered = result["value"] - counted  # a filer's own total may already hold a line we did not pick
+    named = [(label or tag, v) for tag, label, v in sheet["uncounted"] if v > covered + sheet["tolerance"]]
+    for _, label, v, matched in lines.note_lines(source.tables, sheet, source.filing["reportDate"]):
+        if v > covered + sheet["tolerance"] and not any(m in sheet["uncounted"] for m in matched):
+            named.append((f"note: {label}", v))
+    if named:
+        result["flags"].append("uncounted_borrowing_line")
+        result["review"] += sorted({f"{label}: {v:,}" for label, v in named})
+    if sheet["financing"]:
+        result["flags"].append("financing_liability_to_review")
+        result["review"] += [f"{label or tag}: {v:,}" for tag, label, v in sheet["financing"]]
 
 
 def financials(cik, filings, facts, documents, scope, as_of=None):
@@ -286,6 +340,8 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     quarterly = Source(facts, quarterly_filing, cik, documents(quarterly_filing)) if quarterly_filing else None
     sources = [s for s in (annual, quarterly) if s]
     flows = {name: on_statement(ltm(name, tags, annual, quarterly), sources) for name, tags in FLOWS.items()}
+    if flows["operating_income"]["value"] is None:  # no tagged line in one of the filings
+        flows["operating_income"] = calculated_operating_income(annual, quarterly) or flows["operating_income"]
     minority = [i["name"] for i in flows["net_income"]["inputs"] if i["citation"]["xbrl_tag"] == "us-gaap:ProfitLoss"
                 and any(f["val"] for s in sources for t in ("NetIncomeLossAttributableToNoncontrollingInterest", "MinorityInterest")
                         for f in s.all(t))]
@@ -294,7 +350,17 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     da = depreciation(annual, quarterly)
     sheet = quarterly or annual
     items = balance_sheet_items(sheet)
-    total_debt, cash = items["total_debt"], on_statement(balance("cash", sheet, sheet.instant(CASH)), sources)
+    total_debt = items["total_debt"]
+    found, restricted = sheet.instant(CASH), []
+    if not found:  # only as a line of the balance sheet: the cash flow statement uses the same tag
+        for row in sheet.sheet or []:
+            fact = lines.money(row, end=sheet.filing["reportDate"])
+            if fact and lines.name(fact["tag"]) == RESTRICTED_CASH:
+                found, restricted = sheet.instant([RESTRICTED_CASH]), ["cash_includes_restricted_cash"]
+                break
+    cash = balance("cash", sheet, found)
+    cash["flags"] += restricted
+    cash = on_statement(cash, sources)
     return {
         **head,
         "revenue": flows["revenue"],

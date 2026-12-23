@@ -1,8 +1,9 @@
 """Score api/ on the fresh sample against sec-fresh-truth.csv. No network.
 
-    python3 scripts/research/score_fresh.py
+    python3 scripts/research/score_fresh.py [2] [out.csv]
 
-Needs the cache filled by fresh_sample.py. Writes docs/research/sec-fresh-results.csv.
+Needs the cache filled by fresh_sample.py. Round 1 reads sec-fresh-*; 2 reads sec-fresh2-*.
+Writes <round>-results.csv unless out.csv is given.
 """
 import csv, json, sys
 from collections import Counter
@@ -42,12 +43,17 @@ def score(name, figure, ours):
 
 def main():
     research = ROOT / "docs/research"
-    with open(research / "sec-fresh-sample.csv", newline="") as f:
+    args = sys.argv[1:]
+    second = args[:1] == ["2"]
+    args = args[second:]
+    prefix = "sec-fresh2" if second else "sec-fresh"
+    path = research / (args[0] if args else f"{prefix}-results.csv")
+    with open(research / f"{prefix}-sample.csv", newline="") as f:
         sample = [r for r in csv.DictReader(f) if r["picked"] == "yes"]
-    with open(research / "sec-fresh-truth.csv", newline="") as f:
+    with open(research / f"{prefix}-truth.csv", newline="") as f:
         truth = {(r["company"], r["figure"]): r for r in csv.DictReader(f)}
     out = []
-    for cik, full in [(int(r["cik"]), r["name"]) for r in sample] + [(APPLE, "Apple Inc.")]:
+    for cik, full in [(int(r["cik"]), r["name"]) for r in sample] + ([] if second else [(APPLE, "Apple Inc.")]):
         company = max((n for n, _ in truth if full.startswith(n)), key=len)  # "KeyError" here means no truth rows
         ours = run(cik)
         for (n, figure), row in truth.items():
@@ -58,13 +64,16 @@ def main():
                         "ours_usd": "" if f["value"] is None else f"{f['value']:.0f}", "flags": " ".join(f["flags"]),
                         "na_detail": f["na_detail"] or "", "period_start": f["period_start"] or "", "period_end": f["period_end"] or "",
                         "filings": " ".join(ours["filings"])})
-    with open(research / "sec-fresh-results.csv", "w", newline="") as f:
+    with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, out[0].keys(), lineterminator="\n")
         w.writeheader()
         w.writerows(out)
     for figure in SCORED:
         c = Counter(r["result"] for r in out if r["figure"] == figure and r["company"] != "Apple")
         print(f"{figure:12}", {k: c[k] for k in ("correct", "NA", "flagged wrong", "unflagged wrong")})
+    right = [r for r in out if r["result"] == "correct" and r["figure"] in SCORED and r["company"] != "Apple"]
+    flagged = sum(bool(set(r["flags"].split()) - NOT_WARNINGS) for r in right)
+    print(f"flags on correct values: {flagged} of {len(right)}")
     for r in out:
         if r["result"] != "correct":
             print(f"{r['company'][:11]:11} {r['figure'][:14]:14} {r['result']:15} {r['checked_usd']:>13} {r['ours_usd']:>13} {r['flags']} | {r['na_detail'][:110]}")
