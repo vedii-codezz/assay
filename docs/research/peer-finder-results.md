@@ -76,9 +76,9 @@ Every other matched name and SIC code was looked over once and no other wrong co
 | --- | --- | --- |
 | More near-identical peers than 20 places | Avangrid: 13 utilities at ranks 21 to 44 | Avista (21), Xcel (22), FirstEnergy (23) |
 | List built on a business model, not on what the company does | Primo Water, "route-based services" | Cintas (525), UniFirst (752), Chemed (417), Brink's (216) |
-| Very large or diversified companies, described in broad terms | MoneyLion, PTC | Apple (491), Honeywell (695), Netflix (207), Alphabet (265) |
+| Very large or diversified companies, described in broad terms | MoneyLion, PTC | Apple (491), Alphabet (265), Netflix (207), Emerson (201) |
 | Peers chosen for the customer or end market | Varex (parts for medical imaging; ranking found electronics makers), Sharecare | Orthofix (109), Definitive Healthcare (131), Alight (127) |
-| Peers picked among many same-industry companies, perhaps by size or stage (the ranking uses neither) | Agile Therapeutics | 11 drug companies at ranks 21 to 98 |
+| Peers picked among many same-industry companies, perhaps by size or stage (the ranking uses neither) | Agile Therapeutics | 11 drug, diagnostics and device companies at ranks 21 to 98 |
 | Item 1 came out empty | PTC | Honeywell: no usable heading in any of its 10-Ks |
 
 ## Pool size
