@@ -5,6 +5,8 @@ import unittest
 from unittest import mock
 
 from api.calc import FIGURES, financials
+from api.ingest.statements import balance_sheet as balance_rows, cash_flow as flow_rows, parse
+from api.lines import da_lines, read_balance_sheet
 from api.ingest.edgar import MIN_INTERVAL, Edgar, EdgarError, latest_reports, merge_pages
 from api.tests.filing import document
 
@@ -87,7 +89,8 @@ class Financials(unittest.TestCase):
 
     def test_d_and_a_lines_are_added_and_debt_costs_left_out(self):
         fees = ("Amortization of debt issuance costs", "AmortizationOfFinancingCosts", (7, 7, 7))
-        r = self.run_on(da=DA + [fees])["depreciation_amortization"]
+        other = ("Amortization of payment for research", "ResearchAndDevelopmentAssetAcquired", (3, 3, 3))
+        r = self.run_on(da=DA + [fees, other])["depreciation_amortization"]
         self.assertEqual((r["value"], r["flags"]), (8 + 5 - 4 + 2, []))
         self.assertEqual(r["inputs"][0]["citation"]["label"], "Depreciation + Amortization of intangible assets")
 
@@ -99,6 +102,8 @@ class Financials(unittest.TestCase):
     def test_every_debt_line_is_added_once(self):
         r = self.run_on(liabilities=LIABILITIES + [("Notes payable", "NotesPayable", 9), ("Accrued interest on debt", "InterestPayableCurrent", 2)])
         self.assertEqual(r["total_debt"]["value"], 84)
+        kaman = [("Long-term debt, net of debt issuance costs", "LongTermDebtNoncurrent", 70)]
+        self.assertEqual(self.run_on(liabilities=LIABILITIES[:1] + kaman)["total_debt"]["value"], 70)
 
     def test_no_debt_line_is_a_flagged_zero_only_if_the_sheet_adds_up(self):
         payables = LIABILITIES[:1]
@@ -107,6 +112,25 @@ class Financials(unittest.TestCase):
         self.assertEqual(self.run_on(liabilities=payables, total=99)["total_debt"]["na_reason"], "not_extracted")
         r = self.run_on({**TAGS, "LongTermDebt": at(800)}, liabilities=payables)
         self.assertEqual(r["net_debt"]["status"], "NA")
+
+    def test_without_a_total_liabilities_line_the_equity_section_gives_the_total(self):
+        mezzanine = [("Redeemable preferred shares", "TemporaryEquityCarryingAmountAttributableToParent", 12),
+                     ("Common stock", "CommonStockValue", 1)]
+        loans = LIABILITIES + [("Secured loans, net", "SecuredLoans", 9)]
+        rows = balance_sheet(loans, total=False)
+        rows[-2:-2] = [(label, tag, {DATE: v}) for label, tag, v in mezzanine]
+        rows[-2] = ("Total stockholders' equity", "StockholdersEquity", {DATE: 1000 - 109 - 12})
+        sheet = read_balance_sheet(parse(document(rows))[0], DATE)
+        self.assertEqual((sheet["complete"], sum(v for _, _, v in sheet["debt"]), sheet["preferred"][0][2]), (True, 84, 12))
+        sheet = read_balance_sheet(parse(document(rows[:2] + rows[3:]))[0], DATE)  # one line lost
+        self.assertFalse(sheet["complete"])
+        self.assertIn("add to 104", sheet["problem"])
+
+    def test_statements_split_across_tables_are_joined(self):
+        sheet, flow = balance_sheet(LIABILITIES), cash_flow([NOW], DA)
+        tables = parse(document(sheet[:1], sheet[1:], flow[:2], flow[2:]))
+        self.assertTrue(read_balance_sheet(balance_rows(tables), DATE)["complete"])
+        self.assertEqual(len(da_lines(flow_rows(tables))), 2)
 
     def test_other_claims_are_separate_figures(self):
         lease = ("Finance lease liabilities", "FinanceLeaseLiabilityNoncurrent", 4)

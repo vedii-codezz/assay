@@ -135,6 +135,9 @@ def depreciation(annual, quarterly):
         found = lines.da_lines(source.flow)
         if found is None:
             return figure(na_reason="not_extracted", na_detail=f"no cash flow statement read from the {source.filing['form']}")
+        if not found:
+            return figure(na_reason="missing_input",
+                          na_detail=f"the {source.filing['form']} cash flow statement shows no depreciation or amortization line")
         source.made["cash_flow_da"] = lines.by_period(found)
         counts.append(len(found))
     result = ltm("depreciation_amortization", ["cash_flow_da"], annual, quarterly)
@@ -183,7 +186,7 @@ def balance_sheet_items(source):
     if sheet is None:
         problem = f"no balance sheet read from the {source.filing['form']}"
     elif not sheet["complete"]:
-        problem = "the liability lines read do not add up to total liabilities"
+        problem = sheet["problem"]
     if problem:
         out = {n: figure(na_reason="not_extracted", na_detail=problem) for n in names}
     else:
