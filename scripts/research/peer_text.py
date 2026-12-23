@@ -7,9 +7,11 @@ import html, re, sys
 HIDDEN = re.compile(r"(?is)<ix:header\b.*?</ix:header>|<(script|style)\b.*?</\1>")
 BLOCK_END = re.compile(r"(?i)</(p|div|tr|h\d|li|table)>|<br\s*/?>")
 # A heading starts its line. "Items 1 and 2. Business and Properties" is common for oil, gas and mining.
-ITEM = r"(?im)^[ |]*(?:part\s+i\b[ ,.|\-\u2013\u2014]*)?items?[ |]*"
+ITEM = r"(?im)^[ |.]*(?:part\s+i\b[ ,.|\-\u2013\u2014]*)?items?[ |]*"
 START = re.compile(ITEM + r"(?:1(?![0-9a-z])|one\b)")
 END = re.compile(ITEM + r"(?:1[ ]?[abc](?![a-z])|2(?![0-9])|3(?![0-9]))")
+# Some filers head the section with the word alone and keep "Item 1" for the contents list.
+BARE = re.compile(r"(?m)^ ?(?:BUSINESS|Business|OUR BUSINESS) ?$")
 SHORTEST = 1500  # characters; anything shorter is a contents line or a pointer elsewhere
 
 
@@ -24,15 +26,19 @@ def plain(document):
 
 
 def item1(document):
-    """The longest stretch from an Item 1 heading to the next item heading, or "" if none is long enough."""
+    """The longest stretch from an Item 1 heading to the next item heading, or "" if none is long enough.
+    With no such heading, from a line that only says "Business"."""
     text = plain(document)
     ends = [m.start() for m in END.finditer(text)]
-    best = ""
-    for start in START.finditer(text):
-        stop = next((e for e in ends if e > start.start()), None)
-        if stop and stop - start.start() > len(best):
-            best = text[start.start():stop]
-    return best.strip() if len(best) >= SHORTEST else ""
+    for heading in (START, BARE):
+        best = ""
+        for start in heading.finditer(text):
+            stop = next((e for e in ends if e > start.start()), None)
+            if stop and stop - start.start() > len(best):
+                best = text[start.start():stop]
+        if len(best) >= SHORTEST:
+            return best.strip()
+    return ""
 
 
 def self_test():
@@ -44,6 +50,7 @@ def self_test():
     assert got.startswith("ITEM 1. BUSINESS") and got.endswith("is above.") and "Risks" not in got and "hidden" not in got
     assert item1("<p>Items 1 and 2. Business and Properties</p>" + body + "<p>Item 1A. Risk</p>").startswith("Items 1 and 2")
     assert item1("<p>Item 1. Business</p><p>See the annual report.</p><p>Item 2. Properties</p>") == ""
+    assert item1("<p>Item 1. Business</p><p>Item 1A. Risk</p><p>BUSINESS</p>" + body + "<p>Item 1A. Risk</p>").startswith("BUSINESS")
     assert item1("<p>Item 10. Directors</p>" + body + "<p>Item 11. Pay</p>") == ""
     print("ok")
 
