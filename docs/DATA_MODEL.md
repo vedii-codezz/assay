@@ -257,6 +257,7 @@ Computed in Python at full precision, rounded only for display.
 | `too_few_values` | Not enough usable multiples for an average or range |
 
 - NA and negative multiples are left out of averages, and `n_used` shows it.
+- `zero_denominator` and `negative_denominator` are shown on screen as `NM`.
 
 ## Flags
 

@@ -68,6 +68,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
   await context.close()
 }
 
+// a 1920x1080 screen leaves about 950px of page: the implied value and the source button fit with the panels
+{
+  const { page, context } = await open({ width: 1920, height: 950 })
+  await to(page, '.screens', -0.12)
+  for (const [what, locator] of [['implied value', page.locator('.screen-c > p')], ['source button', page.locator('.screen-r button')]]) {
+    const b = await locator.boundingBox()
+    assert.ok(b && b.y >= 0 && b.y + b.height <= 950, `${what} not in view at 1920`)
+  }
+  await context.close()
+}
+
 // no horizontal page scroll
 for (const width of [320, 390, 768, 1024, 1440]) {
   const { page, context } = await open({ width, height: 800 })
@@ -141,12 +152,15 @@ for (const width of [1024, 1440, 1920]) {
   // every deal multiple opens a passage whose working ends in the same figure
   const cells = page.locator('#deals .src-btn')
   assert.equal(await cells.count(), 12)
+  assert.equal((await cells.allInnerTexts()).filter((t) => t === 'NM').length, 2)
   for (let i = 0; i < 12; i++) {
     const shown = await cells.nth(i).innerText()
     await cells.nth(i).focus()
     await page.keyboard.press('Enter')
     await dialog.waitFor()
-    assert.ok((await dialog.innerText()).includes(`= ${shown}`), `deal source ${i} shows ${shown}`)
+    const text = await dialog.innerText()
+    if (shown === 'NM') assert.match(text, /is NM \(not meaningful\): (net income is −\$19m|EBITDA is −\$8m)/, `deal source ${i} says why`)
+    else assert.ok(text.includes(`= ${shown}`), `deal source ${i} shows ${shown}`)
     if (i === 0) await page.screenshot({ path: 'shots/desktop-source.png' })
     await page.keyboard.press('Escape')
     assert.equal(await cells.nth(i).evaluate((e) => e === document.activeElement), true, 'focus returns to cell')
@@ -155,7 +169,7 @@ for (const width of [1024, 1440, 1920]) {
   // demo: harmonic is default; each average changes value and range
   await to(page, '#demo')
   assert.equal(await page.getByRole('radio', { name: 'harmonic mean' }).isChecked(), true)
-  for (const metric of ['EV / EBITDA', 'EV / Revenue', 'P / E']) {
+  for (const metric of ['EV/EBITDA', 'EV/Revenue', 'P/E']) {
     await page.getByText(metric, { exact: true }).first().locator('visible=true').count()
     await page.locator('#demo label', { hasText: metric }).click()
     const seen = []
@@ -163,7 +177,7 @@ for (const width of [1024, 1440, 1920]) {
       await page.locator('#demo label').filter({ hasText: new RegExp(`^${kind}$`) }).click()
       // the line shows only when the average is outside the range, and names the sample outlier
       const note = page.getByTestId('outside')
-      if (kind === 'mean' && metric !== 'EV / Revenue') assert.match(await note.innerText(), /Pellucid Arc, pulls the mean above the range/)
+      if (kind === 'mean' && metric !== 'EV/Revenue') assert.match(await note.innerText(), /Pellucid Arc, pulls the mean above the range/)
       else assert.equal(await note.count(), 0, `${metric} ${kind}: no line inside the range`)
       seen.push([await page.getByTestId('value').innerText(), await page.getByTestId('range').innerText(), await page.getByTestId('sensitivity').innerText()])
     }

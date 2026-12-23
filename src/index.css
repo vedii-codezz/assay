@@ -61,7 +61,8 @@
   .sheet th, .sheet td { border: 1px solid var(--color-line); padding: 0.4rem 0.9rem; text-align: right; }
   .sheet th { color: #8f8f8f; font-weight: 400; }
   .sheet tr > :first-child { text-align: left; }
-  .scroll-x { overflow-x: auto; max-width: 100%; }
+  /* the 1px keeps a collapsed table's right border from being clipped */
+  .scroll-x { overflow-x: auto; max-width: 100%; padding-right: 1px; }
   @media (max-width: 639px) {
     .fit { white-space: normal; font-size: 0.75rem; }
     .fit th, .fit td { padding: 0.4rem 0.3rem; }

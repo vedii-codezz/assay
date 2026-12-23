@@ -8,7 +8,7 @@ import { Haze, Studio, paint } from './light.tsx'
 
 const AMBER = '#ff8a14'
 
-// Bar heights come from the sample peers' EV / EBITDA (the outlier is capped so it stays in frame).
+// Bar heights come from the sample peers' EV/EBITDA (the outlier is capped so it stays in frame).
 const heights = peers.map((p) => Math.min(companyMultiple(p, 'evEbitda'), 17) / 3)
 
 type Slab = { x: number; z: number; h: number; w: number }

@@ -19,12 +19,19 @@ const pageTexture = (d: Deal) =>
     g.fillRect(28, 108, 304, 1)
     g.font = '18px serif'
     g.fillText(`Enterprise value ${usdm(dealEv(d))}`, 28, 140)
-    g.fillStyle = '#f0a23c'
-    g.fillRect(28, 154, 210, 24)
-    g.fillStyle = '#111'
-    g.fillText(`Adjusted EBITDA ${usdm(d.ebitda)}`, 30, 172)
+    const lines = [
+      `Operating ${d.operatingIncome < 0 ? 'loss' : 'income'} ${usdm(d.operatingIncome)}`,
+      `D&A ${usdm(d.da)}`,
+      ...(d.netIncome < 0 ? [`Net loss ${usdm(d.netIncome)}`] : []),
+    ]
+    lines.forEach((line, i) => {
+      g.fillStyle = '#f0a23c'
+      g.fillRect(28, 154 + i * 26, 230, 24)
+      g.fillStyle = '#111'
+      g.fillText(line, 30, 172 + i * 26)
+    })
     g.fillStyle = '#5c5a55'
-    for (let i = 0; i < 13; i++) g.fillRect(28, 204 + i * 19, i % 4 === 3 ? 190 : 304, 5)
+    for (let i = 0; i < 10; i++) g.fillRect(28, 246 + i * 19, i % 4 === 3 ? 190 : 304, 5)
   })
 
 type Spot = { p: [number, number, number]; r: number; s: number }

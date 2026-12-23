@@ -4,9 +4,9 @@ export type Metric = 'evEbitda' | 'evRevenue' | 'pe'
 export type Average = 'harmonic' | 'median' | 'mean'
 
 export const METRICS: { id: Metric; label: string }[] = [
-  { id: 'evEbitda', label: 'EV / EBITDA' },
-  { id: 'evRevenue', label: 'EV / Revenue' },
-  { id: 'pe', label: 'P / E' },
+  { id: 'evEbitda', label: 'EV/EBITDA' },
+  { id: 'evRevenue', label: 'EV/Revenue' },
+  { id: 'pe', label: 'P/E' },
 ]
 export const AVERAGES: { id: Average; label: string }[] = [
   { id: 'harmonic', label: 'harmonic mean' },
@@ -23,9 +23,10 @@ export function companyMultiple(c: Company, m: Metric) {
   return companyEv(c) / (m === 'evEbitda' ? c.ebitda : c.revenue)
 }
 
+/** Null is "NM": a multiple of zero or negative earnings means nothing. */
 export function dealMultiple(d: Deal, m: Metric) {
-  if (m === 'pe') return d.equityValue / d.netIncome
-  return dealEv(d) / (m === 'evEbitda' ? d.ebitda : d.revenue)
+  const driver = m === 'pe' ? d.netIncome : m === 'evEbitda' ? d.ebitda : d.revenue
+  return driver > 0 ? (m === 'pe' ? d.equityValue : dealEv(d)) / driver : null
 }
 
 // Assumes positive multiples; a loss-making peer would need to be excluded first.
@@ -100,6 +101,7 @@ export function valuation(peers: Company[], s: Subject, m: Metric, kind: Average
 }
 
 export const x = (n: number, dp = 1) => `${n.toFixed(dp)}x`
+export const multipleText = (n: number | null) => (n === null ? 'NM' : x(n))
 export const usdm = (n: number, dp = 0) =>
   `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}m`
 export const usd = (n: number) => `$${n.toFixed(2)}`

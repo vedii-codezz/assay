@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { subject, type Filing } from './sampleData.ts'
-import { companyEv, dealEv, marketCap, usd, usdm, x } from './valuation.ts'
+import { METRICS, companyEv, dealEv, dealMultiple, marketCap, usd, usdm, x } from './valuation.ts'
 import type { Company, Deal } from './sampleData.ts'
 import type { Metric } from './valuation.ts'
 
@@ -55,23 +55,42 @@ export function FilingPassage({ source }: { source: Source }) {
   )
 }
 
+const metricLabel = (m: Metric) => METRICS.find((k) => k.id === m)!.label
+
+type Figures = { operatingIncome: number; da: number; ebitda: number }
+const ebitdaParts = (f: Figures) =>
+  `EBITDA = operating ${f.operatingIncome < 0 ? 'loss' : 'income'} ${usdm(f.operatingIncome)} + D&A ${usdm(f.da)} = ${usdm(f.ebitda)}`
+
+/** "operating income of $45m", or "an operating loss of $14m". */
+const earned = (n: number, what: 'operating' | 'net') => (
+  <>
+    {n < 0 ? (what === 'net' ? 'a net loss of ' : 'an operating loss of ') : `${what} income of `}
+    <Hi>{usdm(Math.abs(n))}</Hi>
+  </>
+)
+
 export function dealSource(d: Deal, m: Metric): Source {
   const ev = dealEv(d)
   const bridge = d.netDebt < 0 ? `net cash of ${usdm(-d.netDebt)}` : `net debt of ${usdm(d.netDebt)}`
+  const label = metricLabel(m)
+  const value = dealMultiple(d, m)
+  const top = m === 'pe' ? d.equityValue : ev
+  const driver = m === 'pe' ? d.netIncome : m === 'evEbitda' ? d.ebitda : d.revenue
+  const parts = m === 'evEbitda' ? `${ebitdaParts(d)}. ` : ''
   return {
-    title: `${d.target}: ${m === 'pe' ? 'P / E' : m === 'evEbitda' ? 'EV / EBITDA' : 'EV / Revenue'}`,
+    title: `${d.target}: ${label}`,
     filing: d.filing,
     passage: (
       <p>
         {d.acquirer} agreed to acquire {d.target} for an equity value of <Hi>{usdm(d.equityValue)}</Hi>. Including {bridge}, the implied enterprise
-        value is <Hi>{usdm(ev)}</Hi>. For {d.filing.period}, {d.target} reported revenue of <Hi>{usdm(d.revenue)}</Hi>, adjusted EBITDA of{' '}
-        <Hi>{usdm(d.ebitda)}</Hi> and net income of <Hi>{usdm(d.netIncome)}</Hi>.
+        value is <Hi>{usdm(ev)}</Hi>. For {d.filing.period}, {d.target} reported revenue of <Hi>{usdm(d.revenue)}</Hi>, {earned(d.operatingIncome, 'operating')},
+        depreciation and amortization of <Hi>{usdm(d.da)}</Hi> and {earned(d.netIncome, 'net')}.
       </p>
     ),
     working:
-      m === 'pe'
-        ? `P / E = equity value ${usdm(d.equityValue)} ÷ net income ${usdm(d.netIncome)} = ${x(d.equityValue / d.netIncome)}`
-        : `${m === 'evEbitda' ? 'EV / EBITDA' : 'EV / Revenue'} = ${usdm(ev)} ÷ ${usdm(m === 'evEbitda' ? d.ebitda : d.revenue)} = ${x(ev / (m === 'evEbitda' ? d.ebitda : d.revenue))}`,
+      value === null
+        ? `${parts}${label} is NM (not meaningful): ${m === 'pe' ? `net income is ${usdm(driver)}, a net loss` : `EBITDA is ${usdm(driver)}`}, and a multiple of zero or negative earnings means nothing.`
+        : `${parts}${label} = ${m === 'pe' ? `equity value ${usdm(top)} ÷ net income ${usdm(driver)}` : `${usdm(top)} ÷ ${usdm(driver)}`} = ${x(value)}`,
   }
 }
 
@@ -79,22 +98,22 @@ export function companySource(c: Company, m: Metric): Source {
   const ev = companyEv(c)
   const driver = m === 'evEbitda' ? c.ebitda : m === 'evRevenue' ? c.revenue : c.netIncome
   const top = m === 'pe' ? marketCap(c) : ev
-  const label = m === 'pe' ? 'P / E' : m === 'evEbitda' ? 'EV / EBITDA' : 'EV / Revenue'
+  const label = metricLabel(m)
   return {
     title: `${c.name}: ${label}`,
     filing: c.filing,
     passage: (
       <p>
-        For {c.filing.period}, {c.name} reported revenue of <Hi>{usdm(c.revenue)}</Hi>, adjusted EBITDA of <Hi>{usdm(c.ebitda)}</Hi> and net income of{' '}
-        <Hi>{usdm(c.netIncome)}</Hi>. It had <Hi>{c.shares}m</Hi> diluted shares, total debt of <Hi>{usdm(c.debt)}</Hi> and cash of{' '}
-        <Hi>{usdm(c.cash)}</Hi>.
+        For {c.filing.period}, {c.name} reported revenue of <Hi>{usdm(c.revenue)}</Hi>, {earned(c.operatingIncome, 'operating')}, depreciation and
+        amortization of <Hi>{usdm(c.da)}</Hi> and {earned(c.netIncome, 'net')}. It had <Hi>{c.shares}m</Hi> diluted shares, total debt of{' '}
+        <Hi>{usdm(c.debt)}</Hi> and cash of <Hi>{usdm(c.cash)}</Hi>.
       </p>
     ),
-    working: `Sample share price ${usd(c.price)}, market cap ${usdm(marketCap(c))}. ${m === 'pe' ? '' : `EV = market cap + debt − cash = ${usdm(ev)}. `}${label} = ${usdm(top)} ÷ ${usdm(driver)} = ${x(top / driver)}`,
+    working: `Sample share price ${usd(c.price)}, market cap ${usdm(marketCap(c))}. ${m === 'pe' ? '' : `EV = market cap + debt − cash = ${usdm(ev)}. `}${m === 'evEbitda' ? `${ebitdaParts(c)}. ` : ''}${label} = ${usdm(top)} ÷ ${usdm(driver)} = ${x(top / driver)}`,
   }
 }
 
-export const subjectLine = `${subject.name} · revenue ${usdm(subject.revenue)} · EBITDA ${usdm(subject.ebitda)} · net income ${usdm(subject.netIncome)}`
+export const subjectLine = `${subject.name} · revenue ${usdm(subject.revenue)} · EBITDA ${usdm(subject.ebitda)} (operating income ${usdm(subject.operatingIncome)} + D&A ${usdm(subject.da)}) · net income ${usdm(subject.netIncome)}`
 
 const SourceContext = createContext<(s: Source) => void>(() => {})
 export const useSource = () => useContext(SourceContext)

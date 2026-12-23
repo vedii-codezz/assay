@@ -6,7 +6,7 @@ import Scene from './Scene.tsx'
 import { Demo } from './Demo.tsx'
 import { FilingPassage, Logo, Modal, SourceProvider, companySource, dealSource, useSource } from './ui.tsx'
 import { deals, peers, subject } from './sampleData.ts'
-import { METRICS, companyEv, companyMultiple, dealEv, dealMultiple, usd, usdm, valuation, x } from './valuation.ts'
+import { METRICS, companyEv, companyMultiple, dealEv, dealMultiple, multipleText, usd, usdm, valuation, x } from './valuation.ts'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
@@ -107,7 +107,7 @@ function Story() {
   )
 }
 
-const panel = 'screen flex min-w-0 flex-col border border-[#333] bg-gradient-to-b from-[#121212] to-[#060606] p-5 text-left xl:h-[42rem]'
+const panel = 'screen flex min-w-0 flex-col border border-[#333] bg-gradient-to-b from-[#121212] to-[#060606] p-5 text-left'
 
 function Product() {
   const ref = useRef<HTMLElement>(null)
@@ -132,7 +132,7 @@ function Product() {
       </h2>
       <p className="lede">The peers, the table and the filing sit side by side. Choose a company to see why it is there.</p>
       <p className="sample mt-8">Sample data</p>
-      <div className="screens mx-auto mt-10 grid grid-cols-1 max-w-7xl items-center gap-5 xl:grid-cols-[1fr_1.35fr_1fr] xl:[perspective:1600px]">
+      <div className="screens mx-auto mt-10 grid grid-cols-1 max-w-7xl items-start gap-5 xl:grid-cols-[1fr_1.35fr_1fr] xl:[perspective:1600px]">
         <article className={`${panel} screen-l xl:[transform:rotateY(17deg)]`}>
           <h3 className="sample">Peer list</h3>
           <ul className="mt-3">
@@ -149,7 +149,7 @@ function Product() {
               </li>
             ))}
           </ul>
-          <div className="mt-auto pt-4" aria-live="polite">
+          <div className="pt-4" aria-live="polite">
             <p className="sample">Why this peer</p>
             <p className="mt-2 text-sm leading-relaxed text-soft">{peer.why}</p>
           </div>
@@ -164,7 +164,7 @@ function Product() {
                   <th scope="col">Company</th>
                   <th scope="col" className="max-sm:hidden">EV $m</th>
                   {METRICS.map((m) => (
-                    <th key={m.id} scope="col">{m.label.replaceAll(' ', '')}</th>
+                    <th key={m.id} scope="col">{m.label}</th>
                   ))}
                 </tr>
               </thead>
@@ -188,18 +188,18 @@ function Product() {
               </tbody>
             </table>
           </div>
-          <p className="mt-auto pt-4 text-sm leading-relaxed text-soft">
-            On EV / EBITDA, {subject.name} is implied at {usdm(valuation(peers, subject, 'evEbitda', 'harmonic').ev)}, or{' '}
+          <p className="pt-4 text-sm leading-relaxed text-soft">
+            On EV/EBITDA, {subject.name} is implied at {usdm(valuation(peers, subject, 'evEbitda', 'harmonic').ev)}, or{' '}
             {usd(valuation(peers, subject, 'evEbitda', 'harmonic').perShare)} a share.
           </p>
         </article>
 
         <article className={`${panel} screen-r xl:[transform:rotateY(-17deg)]`}>
           <h3 className="sample mb-3">Source filing</h3>
-          <div className="mb-4 min-h-0 overflow-y-auto [&_blockquote]:!text-base" tabIndex={0} role="region" aria-label={`Source passage for ${peer.name}`}>
+          <div className="mb-4 [&_blockquote]:!text-base" role="region" aria-label={`Source passage for ${peer.name}`}>
             <FilingPassage source={companySource(peer, 'evEbitda')} />
           </div>
-          <button className="box-btn mt-auto !min-h-11 w-full shrink-0" onClick={() => open(companySource(peer, 'evEbitda'))}>
+          <button className="box-btn !min-h-11 w-full" onClick={() => open(companySource(peer, 'evEbitda'))}>
             open this source
           </button>
         </article>
@@ -215,7 +215,9 @@ function Deals() {
       <div className="relative flex min-h-svh items-center justify-center overflow-hidden px-5 text-center">
         <Scene name="deals" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_40%_at_50%_50%,rgb(0_0_0/0.82),rgb(0_0_0/0.1)_80%),linear-gradient(to_bottom,#000,transparent_18%,transparent_80%,#000)]" />
-        <div className="relative">
+        <div className="relative isolate">
+          {/* dims the filing cards behind the words, at any width */}
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-x-12 -inset-y-10 -z-10 bg-black/95 blur-2xl" />
           <h2 className="display mx-auto max-w-[8em]">every deal leaves a trail.</h2>
           <p className="lede !text-neutral-200">Past M&amp;A deals, read from the filings. Each multiple opens the passage it came from.</p>
         </div>
@@ -245,8 +247,8 @@ function Deals() {
                   <td className="max-lg:hidden">{usdm(dealEv(d))}</td>
                   {METRICS.map((m) => (
                     <td key={m.id}>
-                      <button className="src-btn" aria-label={`${d.target} ${m.label} ${x(dealMultiple(d, m.id))}, open source`} onClick={() => open(dealSource(d, m.id))}>
-                        {x(dealMultiple(d, m.id))}
+                      <button className="src-btn" aria-label={`${d.target} ${m.label} ${multipleText(dealMultiple(d, m.id))}, open source`} onClick={() => open(dealSource(d, m.id))}>
+                        {multipleText(dealMultiple(d, m.id))}
                       </button>
                     </td>
                   ))}
@@ -264,8 +266,8 @@ function Excel() {
   const v = valuation(peers, subject, 'evEbitda', 'harmonic')
   const netDebt = subject.debt - subject.cash
   const rows = [
-    ['EBITDA', usdm(subject.ebitda), 'Sample management accounts, page 3'],
-    ['EV / EBITDA, harmonic mean', x(v.multiple, 2), `10-K filings of ${peers.length} sample peers`],
+    ['EBITDA', usdm(subject.ebitda), `Sample management accounts, page 3: operating income ${usdm(subject.operatingIncome)} + D&A ${usdm(subject.da)}`],
+    ['EV/EBITDA, harmonic mean', x(v.multiple, 2), `10-K filings of ${peers.length} sample peers`],
     ['Enterprise value', usdm(v.ev, 1), '= B2 × B3'],
     ['Net debt', usdm(netDebt), 'Sample balance sheet, page 5'],
     ['Equity value', usdm(v.equity, 1), '= B4 − B5'],

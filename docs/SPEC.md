@@ -35,7 +35,7 @@ Deal terms extracted from DEFM14A, S-4 and 8-K filings, filtered by date, size a
 **Story:** As an analyst, I find past deals and check where each term came from.
 
 - [ ] I filter by announcement date, deal size and deal type.
-- [ ] Each deal shows EV and the three multiples, or NA with a reason.
+- [ ] Each deal shows EV and the three multiples, or NA or NM with a reason.
 - [ ] Extracted terms are marked unreviewed until a person confirms them (proposed).
 - [ ] I can include or exclude a deal.
 
@@ -51,7 +51,7 @@ The three multiples and an implied value range. Harmonic mean by default, with m
 - [ ] When the chosen average falls outside Q1 to Q3, the screen says so.
 - [ ] Near-zero denominators, mixed EBITDA bases, missing dilution and unreported EV items are flagged.
 - [ ] Values are calculated at full precision and rounded only for display.
-- [ ] NA and negative multiples are excluded, and "n of m used" is shown.
+- [ ] NA and NM multiples are excluded, and "n of m used" is shown.
 - [ ] Every number is calculated by code, never by AI.
 
 ### 4. Source Trail
@@ -98,7 +98,7 @@ A workbook with live formulas and a source beside each figure.
 | Rounding | Full precision; round only for display |
 | EBITDA | Operating income + D&A; company-adjusted only as a labelled fallback; flag mixed peer sets |
 | EV | Adds preferred stock, minority interests and finance leases; no operating leases (US GAAP) |
-| Denominators | Zero or negative is NA; EBITDA or net income under 2% of revenue is flagged "near zero" (2% is provisional) |
+| Denominators | Zero or negative is NM ("not meaningful"), a missing input is NA; EBITDA or net income under 2% of revenue is flagged "near zero" (2% is provisional) |
 | Shares | Latest shares outstanding plus disclosed dilution; flag missing dilution |
 
 ## Assumptions

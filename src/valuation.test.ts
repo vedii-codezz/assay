@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { peers, subject } from './sampleData.ts'
-import { AVERAGES, METRICS, average, implied, outsideRange, quantile, valuation } from './valuation.ts'
+import { deals, peers, subject } from './sampleData.ts'
+import { AVERAGES, METRICS, average, dealMultiple, implied, outsideRange, quantile, valuation } from './valuation.ts'
 
 test('averages', () => {
   assert.equal(average([10, 12, 50], 'mean'), 24)
@@ -56,4 +56,18 @@ test('an average outside Q1 to Q3 names the value that pulls it there', () => {
   assert.deepEqual(outsideRange([10, 10, 50, 10, 10], 'mean'), { side: 'above', index: 2 })
   assert.deepEqual(outsideRange([1, 10, 10, 10, 10], 'harmonic'), { side: 'below', index: 0 })
   assert.deepEqual(outsideRange([10, 10, 10, 10, 10, 10, 10, 50, 50], 'mean'), { side: 'above', index: null })
+})
+
+test('EBITDA is operating income plus D&A', () => {
+  for (const f of [subject, ...peers, ...deals]) assert.equal(f.ebitda, f.operatingIncome + f.da)
+  assert.deepEqual(peers.map((p) => p.ebitda), [115, 131, 62, 112, 51, 22, 88, 85, 74, 86])
+  assert.equal(subject.ebitda, 78)
+})
+
+test('a deal with negative earnings has no EV/EBITDA or P/E, but keeps EV/Revenue', () => {
+  const loss = deals.find((d) => d.netIncome < 0)!
+  assert.ok(loss.ebitda < 0)
+  assert.equal(dealMultiple(loss, 'evEbitda'), null)
+  assert.equal(dealMultiple(loss, 'pe'), null)
+  assert.ok(dealMultiple(loss, 'evRevenue')! > 0)
 })
