@@ -1,0 +1,431 @@
+accession,target,target_cik,proxy_date,peer,peer_cik,peer_sec_name,match,status,advisers,lines
+0001104659-24-089909,Desktop Metal,1754820,2024-08-15,Kornit Digital,1625791,Kornit Digital Ltd.,checked by hand,no 10-K,Stifel,1167-1180
+0001104659-24-089909,Desktop Metal,1754820,2024-08-15,3D Systems,910638,3D SYSTEMS CORP,exact name,10-K before proxy,Stifel,1167-1180
+0001104659-24-089909,Desktop Metal,1754820,2024-08-15,Velo3D,1825079,"Velo3D, Inc.",exact name,10-K before proxy,Stifel,1167-1180
+0001104659-24-089909,Desktop Metal,1754820,2024-08-15,Markforged,1816613,Markforged Holding Corp,checked by hand,10-K before proxy,Stifel,1167-1180
+0001104659-24-089909,Desktop Metal,1754820,2024-08-15,Prodways Group,,,no filer with this name,unmatched,Stifel,1167-1180
+0001104659-24-089909,Desktop Metal,1754820,2024-08-15,Stratasys,1517396,STRATASYS LTD.,checked by hand,no 10-K,Stifel,1167-1180
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Accolade,1481646,"Accolade, Inc.",exact name,10-K before proxy,Houlihan Lokey; MTS Securities,1038-1052
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Alight,1809104,"Alight, Inc. / Delaware",exact name,10-K before proxy,Houlihan Lokey; MTS Securities,1038-1052
+0001104659-24-100688,Sharecare,1816233,2024-09-17,American Well,1393584,American Well Corp,exact name,10-K before proxy,Houlihan Lokey,1038-1052
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Evolent Health,1628908,"Evolent Health, Inc.",exact name,10-K before proxy,Houlihan Lokey; MTS Securities,1038-1052
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Health Catalyst,1636422,"Health Catalyst, Inc.",exact name,10-K before proxy,Houlihan Lokey; MTS Securities,1038-1052
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Phreesia,1412408,"Phreesia, Inc.",exact name,10-K before proxy,Houlihan Lokey,1038-1052
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Teladoc Health,1477449,"Teladoc Health, Inc.",exact name,10-K before proxy,Houlihan Lokey,1038-1052
+0001104659-24-100688,Sharecare,1816233,2024-09-17,HealthEquity,1428336,"HEALTHEQUITY, INC.",exact name,10-K before proxy,MTS Securities,1242-1264
+0001104659-24-100688,Sharecare,1816233,2024-09-17,R1 RCM,1910851,R1 RCM Inc. /DE,exact name,10-K before proxy,MTS Securities,1242-1264
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Progyny,1551306,"Progyny, Inc.",exact name,10-K before proxy,MTS Securities,1242-1264
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Craneware,,,no filer with this name,unmatched,MTS Securities,1242-1264
+0001104659-24-100688,Sharecare,1816233,2024-09-17,HealthStream,1095565,HEALTHSTREAM INC,exact name,10-K before proxy,MTS Securities,1242-1264
+0001104659-24-100688,Sharecare,1816233,2024-09-17,Definitive Healthcare,1861795,Definitive Healthcare Corp.,exact name,10-K before proxy,MTS Securities,1242-1264
+0001104659-24-100688,Sharecare,1816233,2024-09-17,OptimizeRx,1448431,OptimizeRx Corp,exact name,10-K before proxy,MTS Securities,1242-1264
+0001104659-25-098728,TEGNA,39899,2025-10-10,Gray Media,43196,"GRAY MEDIA, INC",exact name,10-K before proxy,Allen & Company,843-853
+0001104659-25-098728,TEGNA,39899,2025-10-10,Nexstar Media,1142417,"NEXSTAR MEDIA GROUP, INC.",checked by hand,10-K before proxy,Allen & Company,843-853
+0001104659-25-098728,TEGNA,39899,2025-10-10,Sinclair,1971213,"Sinclair, Inc.",exact name,10-K before proxy,Allen & Company,843-853
+0001104659-25-098728,TEGNA,39899,2025-10-10,E.W. Scripps,832428,E.W. SCRIPPS Co,exact name,10-K before proxy,Allen & Company,843-853
+0001104659-25-102255,WideOpenWest,1701051,2025-10-27,Cable One,1632127,"Cable One, Inc.",exact name,10-K before proxy,Centerview,1163-1169
+0001104659-25-102255,WideOpenWest,1701051,2025-10-27,Charter Communications,1091667,"CHARTER COMMUNICATIONS, INC. /MO/",exact name,10-K before proxy,Centerview,1163-1169
+0001104659-25-102255,WideOpenWest,1701051,2025-10-27,Comcast,1166691,COMCAST CORP,exact name,10-K before proxy,Centerview,1163-1169
+0001104659-25-102255,WideOpenWest,1701051,2025-10-27,Lumen Technologies,18926,"Lumen Technologies, Inc.",exact name,10-K before proxy,Centerview,1163-1169
+0001104659-25-102255,WideOpenWest,1701051,2025-10-27,Shenandoah Telecommunications,354963,SHENANDOAH TELECOMMUNICATIONS CO/VA/,exact name,10-K before proxy,Centerview,1163-1169
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Siemens Healthineers,,,no filer with this name,unmatched,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,GE HealthCare,1932393,GE HealthCare Technologies Inc.,checked by hand,10-K before proxy,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Teledyne,1094285,TELEDYNE TECHNOLOGIES INC,checked by hand,10-K before proxy,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Philips,,,no filer with this name,unmatched,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,OSI Systems,1039065,OSI SYSTEMS INC,exact name,10-K before proxy,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Integra LifeSciences,917520,INTEGRA LIFESCIENCES HOLDINGS CORP,checked by hand,10-K before proxy,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Enovis,1420800,Enovis CORP,exact name,10-K before proxy,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Elekta,,,no filer with this name,unmatched,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Omnicell,926326,"OMNICELL, INC.",exact name,10-K before proxy,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Arjo,,,no filer with this name,unmatched,Evercore,961-983
+0001104659-26-109351,Varex Imaging,1681622,2026-09-21,Orthofix,884624,Orthofix Medical Inc.,checked by hand,10-K before proxy,Evercore,961-983
+0001140361-24-012403,Kaman,54381,2024-03-08,TransDigm,1260221,TransDigm Group INC,checked by hand,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Heico,46619,HEICO CORP,exact name,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Regal Rexnord,82811,REGAL REXNORD CORP,exact name,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,RBC Bearings,1324948,RBC Bearings INC,exact name,10-K not yet confirmed,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Barnes Group,9984,BARNES GROUP INC,exact name,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Howmet,4281,Howmet Aerospace Inc.,checked by hand,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Hexcel,717605,HEXCEL CORP /DE/,exact name,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Spirit AeroSystems,1364885,"Spirit AeroSystems Holdings, Inc.",checked by hand,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Albany International,819793,ALBANY INTERNATIONAL CORP /DE/,exact name,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Triumph Group,1021162,TRIUMPH GROUP INC,exact name,10-K not yet confirmed,J.P. Morgan,839-852
+0001140361-24-012403,Kaman,54381,2024-03-08,Ducommun,30305,DUCOMMUN INC /DE/,exact name,10-K before proxy,J.P. Morgan,839-852
+0001140361-24-041589,Iteris,350868,2024-09-20,Verra Mobility,1682745,VERRA MOBILITY Corp,exact name,10-K before proxy,Morgan Stanley,861-870
+0001140361-24-041589,Iteris,350868,2024-09-20,Jenoptik,,,no filer with this name,unmatched,Morgan Stanley,861-870
+0001140361-24-041589,Iteris,350868,2024-09-20,Init Innovation,,,no filer with this name,unmatched,Morgan Stanley,861-870
+0001140361-24-041589,Iteris,350868,2024-09-20,Norbit,,,no filer with this name,unmatched,Morgan Stanley,861-870
+0001140361-24-041589,Iteris,350868,2024-09-20,IVU Traffic,,,no filer with this name,unmatched,Morgan Stanley,861-870
+0001140361-24-041589,Iteris,350868,2024-09-20,Kapsch TrafficCom,,,no filer with this name,unmatched,Morgan Stanley,861-870
+0001140361-24-041589,Iteris,350868,2024-09-20,Sensys Gatso,,,no filer with this name,unmatched,Morgan Stanley,861-870
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Acadia Healthcare,1520697,"Acadia Healthcare Company, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Surgery Partners,1638833,"Surgery Partners, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Option Care Health,1014739,"Option Care Health, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,RadNet,790526,"RadNet, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,LifeStance Health,1845257,"LifeStance Health Group, Inc.",checked by hand,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,U.S. Physical Therapy,885978,U S PHYSICAL THERAPY INC /NV,checked by hand,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Pediatrix Medical,893949,"Pediatrix Medical Group, Inc.",checked by hand,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,ATI Physical Therapy,1815849,"ATI Physical Therapy, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Joint Corp,1612630,JOINT Corp,exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Oncology Institute,1799191,"Starling Oncology, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Universal Health Services,352915,UNIVERSAL HEALTH SERVICES INC,exact name,10-K before proxy,A.G.P.,6448-6463
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Encompass Health,785161,Encompass Health Corp,exact name,10-K before proxy,A.G.P.,6448-6463
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Astrana Health,1083446,"Astrana Health, Inc.",exact name,10-K before proxy,A.G.P.,6448-6463
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Brookdale Senior Living,1332349,Brookdale Senior Living Inc.,exact name,10-K before proxy,A.G.P.,6448-6463
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Numinus Wellness,,,no filer with this name,unmatched,A.G.P.,6448-6463
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Syra Health,1922335,Syra Health Corp,exact name,10-K before proxy,A.G.P.,6448-6463
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Empower Clinics,,,no filer with this name,unmatched,A.G.P.,6448-6463
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Genesis Healthcare,,,no filer with this name,unmatched,A.G.P.,6448-6463
+0001140361-24-042935,Primo Water,884713,2024-10-07,Aramark,1584509,Aramark,exact name,10-K before proxy,BMO Capital Markets; BofA,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Chemed,19584,CHEMED CORP,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Cintas,723254,CINTAS CORP,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Rentokil,930157,RENTOKIL INITIAL PLC /FI,checked by hand,no 10-K,BMO Capital Markets; BofA,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Rollins,84839,ROLLINS INC,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Brink,78890,BRINKS CO,checked by hand,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,UniFirst,717954,UNIFIRST CORP,exact name,10-K before proxy,BMO Capital Markets; BofA,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Performance Food Group,1618673,Performance Food Group Co,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Sysco,96021,SYSCO CORP,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Keurig Dr Pepper,1418135,Keurig Dr Pepper Inc.,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,National Beverage,69891,NATIONAL BEVERAGE CORP,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,PepsiCo,77476,PEPSICO INC,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Coca-Cola Company,21344,COCA COLA CO,exact name,10-K before proxy,BMO Capital Markets,1203-1215
+0001140361-24-042935,Primo Water,884713,2024-10-07,Stericycle,861878,STERICYCLE INC,exact name,10-K before proxy,BofA,1318-1325
+0001140361-24-042935,Primo Water,884713,2024-10-07,Vestis,1967649,Vestis Corp,exact name,10-K before proxy,BofA,1318-1325
+0001140361-24-042935,Primo Water,884713,2024-10-07,Coca-Cola Europacific,1650107,COCA-COLA EUROPACIFIC PARTNERS plc,checked by hand,no 10-K,BofA,1318-1325
+0001140361-24-042935,Primo Water,884713,2024-10-07,Britvic,,,foreign company; the similar SEC name is a different one,unmatched,BofA,1318-1325
+0001140361-25-005277,Accolade,1481646,2025-02-20,Definitive Healthcare,1861795,Definitive Healthcare Corp.,exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,Evolent Health,1628908,"Evolent Health, Inc.",exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,GoodRx,1809519,"GoodRx Holdings, Inc.",checked by hand,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,Health Catalyst,1636422,"Health Catalyst, Inc.",exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,HealthEquity,1428336,"HEALTHEQUITY, INC.",exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,HealthStream,1095565,HEALTHSTREAM INC,exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,LifeStance Health,1845257,"LifeStance Health Group, Inc.",checked by hand,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,Phreesia,1412408,"Phreesia, Inc.",exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,Progyny,1551306,"Progyny, Inc.",exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-005277,Accolade,1481646,2025-02-20,Teladoc Health,1477449,"Teladoc Health, Inc.",exact name,10-K before proxy,Morgan Stanley,895-914
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Enova,1529864,"Enova International, Inc.",checked by hand,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Sezzle,1662991,Sezzle Inc.,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Dave Inc,1841408,Dave Inc./DE,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Pagaya,1883085,Pagaya Technologies Ltd.,checked by hand,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,OppFi,1818502,OppFi Inc.,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Oportun,1538716,Oportun Financial Corp,checked by hand,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,NerdWallet,1625278,"NERDWALLET, INC.",exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,LendingTree,1434621,"LendingTree, Inc.",exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,EverQuote,1640428,"EverQuote, Inc.",exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Netflix,1065280,NETFLIX INC,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Spotify,1639920,Spotify Technology S.A.,checked by hand,no 10-K,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Snap Inc,1564408,Snap Inc,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Sirius XM,908937,SIRIUS XM HOLDINGS INC.,checked by hand,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Match Group,891103,"Match Group, Inc.",exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Experian,,,no filer with this name,unmatched,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Equifax,33185,EQUIFAX INC,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,TransUnion,1552033,TransUnion,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Apple,320193,Apple Inc.,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Microsoft,789019,MICROSOFT CORP,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-007220,MoneyLion,1807846,2025-03-05,Alphabet,1652044,Alphabet Inc.,exact name,10-K before proxy,KBW,1025-1076
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,Alphatec,1350653,"Alphatec Holdings, Inc.",checked by hand,10-K before proxy,Piper Sandler,992-998
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,Medacta,,,no filer with this name,unmatched,Piper Sandler,992-998
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,Medartis,,,no filer with this name,unmatched,Piper Sandler,992-998
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,OrthoPediatrics,1425450,ORTHOPEDIATRICS CORP,exact name,10-K before proxy,Piper Sandler,992-998
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,SI-BONE,1459839,"SI-BONE, Inc.",exact name,10-K before proxy,Piper Sandler,992-998
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,Treace Medical,1630627,"TREACE MEDICAL CONCEPTS, INC.",checked by hand,10-K before proxy,Piper Sandler,992-998
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,AtriCure,1323885,"AtriCure, Inc.",exact name,10-K before proxy,Piper Sandler,1024-1033
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,AxoGen,805928,"Axogen, Inc.",exact name,10-K before proxy,Piper Sandler,1024-1033
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,Glaukos,1192448,GLAUKOS Corp,exact name,10-K before proxy,Piper Sandler,1024-1033
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,Iradimed,1325618,IRADIMED CORP,exact name,10-K before proxy,Piper Sandler,1024-1033
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,NeuroPace,1528287,NeuroPace Inc,exact name,10-K before proxy,Piper Sandler,1024-1033
+0001140361-25-009097,Paragon 28,1531978,2025-03-18,Pulmonx,1127537,Pulmonx Corp,exact name,10-K before proxy,Piper Sandler,1024-1033
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Alignment Healthcare,1832466,"Alignment Healthcare, Inc.",exact name,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Centene,1071739,CENTENE CORP,exact name,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Clover Health,1801170,"CLOVER HEALTH INVESTMENTS, CORP. /DE",checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Elevance,1156039,"Elevance Health, Inc.",checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Humana,49071,HUMANA INC,exact name,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Molina,1179929,"MOLINA HEALTHCARE, INC.",checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Oscar Health,1568651,"Oscar Health, Inc.",exact name,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Cigna,1739940,Cigna Group,checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,UnitedHealth,731766,UNITEDHEALTH GROUP INC,checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,agilon,1831097,"agilon health, inc.",checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Astrana,1083446,"Astrana Health, Inc.",checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,InnovAge,1834376,InnovAge Holding Corp.,checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,P3 Health,1832511,P3 Health Partners Inc.,checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-013574,NeueHealth,1671284,2025-04-14,Privia,1759655,"Privia Health Group, Inc.",checked by hand,10-K before proxy,Lincoln,648-676
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Blue Bird,1589526,Blue Bird Corp,exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Douglas Dynamics,1287213,"DOUGLAS DYNAMICS, INC",exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Federal Signal,277509,FEDERAL SIGNAL CORP /DE/,exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,NFI Group,,,no filer with this name,unmatched,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Oshkosh,775158,OSHKOSH CORP,exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,REV Group,1687221,"REV Group, Inc.",exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Wabash National,879526,WABASH NATIONAL Corp,exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,LCI Industries,763744,LCI INDUSTRIES,exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Patrick Industries,76605,PATRICK INDUSTRIES INC,exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Thor Industries,730263,THOR INDUSTRIES INC,exact name,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Winnebago,107687,WINNEBAGO INDUSTRIES INC,checked by hand,10-K before proxy,UBS,1343-1362
+0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Core Lithium,,,no filer with this name,unmatched,J.P. Morgan,1737-1748
+0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Liontown,,,no filer with this name,unmatched,J.P. Morgan,1737-1748
+0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Lithium Argentina,1440972,Lithium Argentina AG,checked by hand,no 10-K,J.P. Morgan,1737-1748
+0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Lithium Americas,1966983,LITHIUM AMERICAS CORP.,exact name,10-K before proxy,J.P. Morgan,1737-1748
+0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Sigma Lithium,1848309,Sigma Lithium Corp,checked by hand,no 10-K,J.P. Morgan,1737-1748
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,AdaptHealth,1725255,AdaptHealth Corp.,exact name,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,VieMed,1729149,"VIEMED HEALTHCARE, INC.",checked by hand,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,Infusystem,1337013,"InfuSystem Holdings, Inc",checked by hand,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,CVS Health,64803,CVS HEALTH Corp,exact name,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,Walgreens Boots,1618921,"Walgreens Boots Alliance, Inc.",checked by hand,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,CareRx,,,no filer with this name,unmatched,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,HealthWarehouse,,,no filer with this name,unmatched,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,Cognizant,1058290,COGNIZANT TECHNOLOGY SOLUTIONS CORP,checked by hand,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,DXC Technology,1688568,DXC Technology Co,exact name,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,Evolent Health,1628908,"Evolent Health, Inc.",exact name,10-K before proxy,Lenox,2961-2961
+0001140361-25-023651,SunLink Health Systems,96793,2025-06-25,Omnicell,926326,"OMNICELL, INC.",exact name,10-K before proxy,Lenox,2961-2961
+0001140361-25-029741,Olo,1431695,2025-08-08,Toast,1650164,"Toast, Inc.",exact name,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,PAR Technology,708821,PAR TECHNOLOGY CORP,exact name,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,Shift4,1794669,"Shift4 Payments, Inc.",checked by hand,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,Block,1512673,"Block, Inc.",exact name,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,Bill Holdings,1786352,"BILL Holdings, Inc.",exact name,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,Lightspeed,1823306,Lightspeed Commerce Inc.,checked by hand,no 10-K,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,Fiserv,798354,FISERV INC,exact name,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,PayPal,1633917,"PayPal Holdings, Inc.",checked by hand,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-029741,Olo,1431695,2025-08-08,Global Payments,1123360,GLOBAL PAYMENTS INC,exact name,10-K before proxy,Goldman Sachs,861-870
+0001140361-25-035721,MeridianLink,1834494,2025-09-22,ACI Worldwide,935036,"ACI WORLDWIDE, INC.",exact name,10-K before proxy,Centerview,819-832
+0001140361-25-035721,MeridianLink,1834494,2025-09-22,Alkami,1529274,"ALKAMI TECHNOLOGY, INC.",checked by hand,10-K before proxy,Centerview,819-832
+0001140361-25-035721,MeridianLink,1834494,2025-09-22,Fidelity National Information,1136893,"Fidelity National Information Services, Inc.",checked by hand,10-K before proxy,Centerview,819-832
+0001140361-25-035721,MeridianLink,1834494,2025-09-22,Jack Henry,779152,JACK HENRY & ASSOCIATES INC,checked by hand,10-K before proxy,Centerview,819-832
+0001140361-25-035721,MeridianLink,1834494,2025-09-22,nCino,1902733,"nCino, Inc.",exact name,10-K before proxy,Centerview,819-832
+0001140361-25-035721,MeridianLink,1834494,2025-09-22,Q2 Holdings,1410384,"Q2 Holdings, Inc.",exact name,10-K before proxy,Centerview,819-832
+0001140361-25-035721,MeridianLink,1834494,2025-09-22,Temenos,,,no filer with this name,unmatched,Centerview,819-832
+0001140361-25-036338,CoreCard,320340,2025-09-26,Fiserv,798354,FISERV INC,exact name,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,PayPal,1633917,"PayPal Holdings, Inc.",checked by hand,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Block,1512673,"Block, Inc.",exact name,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Fidelity National Information,1136893,"Fidelity National Information Services, Inc.",checked by hand,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Corpay,1175454,"CORPAY, INC.",exact name,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Global Payments,1123360,GLOBAL PAYMENTS INC,exact name,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Shift4,1794669,"Shift4 Payments, Inc.",checked by hand,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,WEX,1309108,WEX Inc.,exact name,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Marqueta,1522540,"Marqeta, Inc.",checked by hand,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,EVERTEC,1559865,"EVERTEC, Inc.",exact name,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Paysafe,1833835,Paysafe Ltd,checked by hand,no 10-K,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Priority Technology,1653558,"Priority Technology Holdings, Inc.",checked by hand,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Repay,1720592,Repay Holdings Corp,checked by hand,10-K before proxy,KBW,1148-1162
+0001140361-25-036338,CoreCard,320340,2025-09-26,Wise,2099039,Wise Group plc,checked by hand,no 10-K,KBW,1195-1201
+0001140361-25-036338,CoreCard,320340,2025-09-26,Western Union,1365135,Western Union CO,exact name,10-K before proxy,KBW,1195-1201
+0001140361-25-036338,CoreCard,320340,2025-09-26,Remitly,1782170,"Remitly Global, Inc.",checked by hand,10-K before proxy,KBW,1195-1201
+0001140361-25-036338,CoreCard,320340,2025-09-26,Payoneer,1845815,Payoneer Global Inc.,checked by hand,10-K before proxy,KBW,1195-1201
+0001140361-25-036338,CoreCard,320340,2025-09-26,Flywire,1580560,Flywire Corp,exact name,10-K before proxy,KBW,1195-1201
+0001140361-25-036346,Core Scientific,1839341,2025-09-26,Equinix,1101239,EQUINIX INC,exact name,10-K before proxy,Moelis,3155-3159
+0001140361-25-036346,Core Scientific,1839341,2025-09-26,Digital Realty,1297996,"DIGITAL REALTY TRUST, INC.",checked by hand,10-K before proxy,Moelis,3155-3159
+0001140361-25-036346,Core Scientific,1839341,2025-09-26,Keppel DC,,,no filer with this name,unmatched,Moelis,3155-3159
+0001140361-25-036346,Core Scientific,1839341,2025-09-26,Digital Core,,,no filer with this name,unmatched,Moelis,3155-3159
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,Tetra Tech,831641,TETRA TECH INC,exact name,10-K before proxy,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,Jacobs Solutions,52988,JACOBS SOLUTIONS INC.,exact name,10-K before proxy,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,Parsons,275880,PARSONS CORP,exact name,10-K before proxy,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,Willdan,1370450,"Willdan Group, Inc.",checked by hand,10-K before proxy,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,AtkinsR,,,no filer with this name,unmatched,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,Stantec,1131383,STANTEC INC,checked by hand,no 10-K,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,WSP Global,,,no filer with this name,unmatched,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,Arcadis,,,no filer with this name,unmatched,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,AECOM,868857,AECOM,exact name,10-K before proxy,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,Onterris,1643615,"Onterris, Inc.",exact name,10-K before proxy,BofA Securities,1152-1167
+0001140361-26-038492,Bowman Consulting,1847590,2026-10-05,KBR,1357615,"KBR, INC.",exact name,10-K before proxy,BofA Securities,1152-1167
+0001140361-26-039488,Valaris,314808,2026-10-14,Borr Drilling,1715497,Borr Drilling Ltd,checked by hand,no 10-K,Evercore,1932-1938
+0001140361-26-039488,Valaris,314808,2026-10-14,Noble Corporation,1895262,Noble Corp plc,exact name,10-K before proxy,Evercore,1932-1938
+0001140361-26-039488,Valaris,314808,2026-10-14,Odfjell,,,no filer with this name,unmatched,Evercore,1932-1938
+0001140361-26-039488,Valaris,314808,2026-10-14,Seadrill,1737706,SEADRILL Ltd,exact name,10-K before proxy,Evercore,1932-1938
+0001140361-26-039488,Valaris,314808,2026-10-14,Transocean,1451505,Transocean Ltd.,exact name,10-K before proxy,Evercore,1932-1938
+0001140361-26-043760,PTC,857005,2026-11-13,Synopsys,883241,SYNOPSYS INC,exact name,10-K before proxy,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Cadence Design,813672,CADENCE DESIGN SYSTEMS INC,checked by hand,10-K before proxy,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Autodesk,769397,"Autodesk, Inc.",exact name,10-K before proxy,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Dassault,,,no filer with this name,unmatched,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Bentley Systems,1031308,BENTLEY SYSTEMS INC,exact name,10-K before proxy,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Nemetschek,,,no filer with this name,unmatched,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Siemens Aktiengesellschaft,,,no filer with this name,unmatched,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Schneider Electric,,,no filer with this name,unmatched,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Emerson Electric,32604,EMERSON ELECTRIC CO,exact name,10-K before proxy,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Honeywell,773840,HONEYWELL INTERNATIONAL INC,checked by hand,10-K before proxy,Evercore,689-703
+0001140361-26-043760,PTC,857005,2026-11-13,Rockwell Automation,1024478,"ROCKWELL AUTOMATION, INC",exact name,10-K before proxy,Evercore,689-703
+0001193125-24-029921,Alteryx,1689923,2024-02-09,UiPath,1734722,"UiPath, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Okta,1660134,"Okta, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Elastic,1707753,Elastic N.V.,exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Informatica,1868778,Informatica Inc.,exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Tenable,1660280,"Tenable Holdings, Inc.",checked by hand,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Varonis,1361113,VARONIS SYSTEMS INC,checked by hand,10-K before proxy,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Teradata,816761,TERADATA CORP /DE/,exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Pegasystems,1013857,PEGASYSTEMS INC,exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Rapid7,1560327,"Rapid7, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Sprinklr,1569345,"Sprinklr, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Pagerduty,1568100,"PagerDuty, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,PROS Holdings,1392972,"PROS Holdings, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Amplitude,1866692,"Amplitude, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-029921,Alteryx,1689923,2024-02-09,Domo,1505952,"Huckleberry.ai, Inc.",exact name,10-K not yet confirmed,Qatalyst,2143-2170
+0001193125-24-086017,NuStar Energy,1110805,2024-04-03,Plains All American,1070423,PLAINS ALL AMERICAN PIPELINE LP,checked by hand,10-K before proxy,Barclays,2143-2152
+0001193125-24-086017,NuStar Energy,1110805,2024-04-03,Sunoco,1552275,Sunoco LP,exact name,10-K before proxy,Barclays,2143-2152
+0001193125-24-086017,NuStar Energy,1110805,2024-04-03,Gibson Energy,,,no filer with this name,unmatched,Barclays,2143-2152
+0001193125-24-086017,NuStar Energy,1110805,2024-04-03,Delek Logistics,1552797,"Delek Logistics Partners, LP",checked by hand,10-K before proxy,Barclays,2143-2152
+0001193125-24-086017,NuStar Energy,1110805,2024-04-03,Global Partners,1323468,GLOBAL PARTNERS LP,exact name,10-K before proxy,Barclays,2143-2152
+0001193125-24-086017,NuStar Energy,1110805,2024-04-03,Genesis Energy,1022321,GENESIS ENERGY LP,exact name,10-K before proxy,Barclays,2143-2152
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Barnes Group,9984,BARNES GROUP INC,exact name,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Materialise,1091223,MATERIALISE NV,checked by hand,no 10-K,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Mayville,1766368,"Mayville Engineering Company, Inc.",checked by hand,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Proto Labs,1443669,Proto Labs Inc,exact name,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Sanmina,897723,SANMINA CORP,exact name,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,3D Systems,910638,3D SYSTEMS CORP,exact name,10-K not yet confirmed,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Desktop Metal,1754820,"Desktop Metal, Inc.",exact name,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Markforged,1816613,Markforged Holding Corp,checked by hand,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Prodways,,,no filer with this name,unmatched,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Stratasys,1517396,STRATASYS LTD.,checked by hand,no 10-K,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Velo3D,1825079,"Velo3D, Inc.",exact name,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-101740,Fathom Digital,1836176,2024-04-19,Xometry,1657573,"Xometry, Inc.",exact name,10-K before proxy,Duff & Phelps,1596-1622
+0001193125-24-118240,Hess,4447,2024-04-26,Chevron,93410,CHEVRON CORP,exact name,10-K before proxy,Goldman Sachs,1616-1623
+0001193125-24-118240,Hess,4447,2024-04-26,Exxon Mobil,34088,EXXON MOBIL CORP,exact name,10-K before proxy,Goldman Sachs,1616-1623
+0001193125-24-118240,Hess,4447,2024-04-26,ConocoPhillips,1163165,CONOCOPHILLIPS,exact name,10-K before proxy,Goldman Sachs,1616-1623
+0001193125-24-118240,Hess,4447,2024-04-26,EOG Resources,821189,EOG RESOURCES INC,exact name,10-K before proxy,Goldman Sachs,1616-1623
+0001193125-24-118240,Hess,4447,2024-04-26,Occidental Petroleum,797468,OCCIDENTAL PETROLEUM CORP /DE/,exact name,10-K before proxy,Goldman Sachs,1616-1623
+0001193125-24-118240,Hess,4447,2024-04-26,Pioneer Natural,1038357,PIONEER NATURAL RESOURCES CO,checked by hand,10-K before proxy,Goldman Sachs,1616-1623
+0001193125-24-203187,Avangrid,1634997,2024-08-20,American Electric Power,4904,AMERICAN ELECTRIC POWER CO INC,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Entergy,65984,ENTERGY CORP /DE/,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,FirstEnergy,1031296,FIRSTENERGY CORP,exact name,10-K before proxy,Moelis; Morgan Stanley,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Evergy,1711269,"Evergy, Inc.",exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Pinnacle West,764622,PINNACLE WEST CAPITAL CORP,checked by hand,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Portland General,784977,PORTLAND GENERAL ELECTRIC CO /OR/,checked by hand,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,PNM Resources,1108426,TXNM ENERGY INC,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Atmos Energy,731802,ATMOS ENERGY CORP,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,ONE Gas,1587732,"ONE Gas, Inc.",exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Spire,1126956,SPIRE INC,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Northwest Natural,1733998,Northwest Natural Holding Co,checked by hand,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Duke Energy,1326160,Duke Energy CORP,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Exelon,1109357,EXELON CORP,exact name,10-K before proxy,Moelis; Morgan Stanley,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Consolidated Edison,1047862,CONSOLIDATED EDISON INC,exact name,10-K before proxy,Moelis; Morgan Stanley,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Xcel Energy,72903,XCEL ENERGY INC,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,PPL Corporation,922224,PPL Corp,exact name,10-K before proxy,Moelis; Morgan Stanley,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,CenterPoint,1130310,CENTERPOINT ENERGY INC,checked by hand,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Alliant Energy,352541,ALLIANT ENERGY CORP,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,NiSource,1111711,NISOURCE INC.,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Black Hills,1130464,BLACK HILLS CORP /SD/,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,NorthWestern Energy,1993004,"NorthWestern Energy Group, Inc.",checked by hand,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Avista,104918,AVISTA CORP,exact name,10-K before proxy,Moelis,1085-1117
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Brookfield Renewable,1533232,Brookfield Renewable Partners L.P.,checked by hand,no 10-K,Moelis,1123-1132
+0001193125-24-203187,Avangrid,1634997,2024-08-20,NextEra Energy Partners,1603145,"XPLR Infrastructure, LP",exact name,10-K before proxy,Moelis,1123-1132
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Northland Power,,,no filer with this name,unmatched,Moelis,1123-1132
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Clearway Energy,1567683,"Clearway Energy, Inc.",checked by hand,10-K before proxy,Moelis,1123-1132
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Atlantica,1062506,ATLANTICA INC,exact name,10-K before proxy,Moelis,1123-1132
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Boralex,,,no filer with this name,unmatched,Moelis,1123-1132
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Innergex,,,no filer with this name,unmatched,Moelis,1123-1132
+0001193125-24-203187,Avangrid,1634997,2024-08-20,Eversource,72741,EVERSOURCE ENERGY,checked by hand,10-K before proxy,Morgan Stanley,1209-1217
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,AST SpaceMobile,1780312,"AST SpaceMobile, Inc.",exact name,10-K before proxy,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,Rocket Lab,1819994,Rocket Lab Corp,exact name,10-K before proxy,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,MDA Space,,,no filer with this name,unmatched,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,Redwire,1819810,Redwire Corp,exact name,10-K before proxy,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,Intuitive Machines,1844452,"Intuitive Machines, Inc.",exact name,10-K before proxy,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,Planet Labs,1836833,Planet Labs PBC,checked by hand,10-K before proxy,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,Mynaric,1850453,Mynaric AG,checked by hand,no 10-K,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,GomSpace,,,no filer with this name,unmatched,Lincoln,1538-1566
+0001193125-24-232740,Terran Orbital,1835512,2024-10-04,AAC Clyde,,,no filer with this name,unmatched,Lincoln,1538-1566
+0001193125-24-283241,Spirit AeroSystems,1364885,2024-12-20,Melrose,,,no filer with this name,unmatched,Moelis,2493-2499
+0001193125-24-283241,Spirit AeroSystems,1364885,2024-12-20,Triumph Group,1021162,TRIUMPH GROUP INC,exact name,10-K before proxy,Moelis,2493-2499
+0001193125-24-283241,Spirit AeroSystems,1364885,2024-12-20,Ducommun,30305,DUCOMMUN INC /DE/,exact name,10-K before proxy,Moelis,2493-2499
+0001193125-24-283241,Spirit AeroSystems,1364885,2024-12-20,Senior plc,,,foreign company; the similar SEC name is a different one,unmatched,Moelis,2493-2499
+0001193125-24-283241,Spirit AeroSystems,1364885,2024-12-20,Héroux-Devtek,,,no filer with this name,unmatched,Moelis,2493-2499
+0001193125-24-283241,Spirit AeroSystems,1364885,2024-12-20,FACC,,,no filer with this name,unmatched,Moelis,2493-2499
+0001193125-25-217480,American Woodmark,794619,2025-09-25,MasterBrand,1941365,"MasterBrand, Inc.",exact name,10-K before proxy,Rothschild,3076-3084
+0001193125-25-217480,American Woodmark,794619,2025-09-25,Owens Corning,1370946,Owens Corning,exact name,10-K before proxy,Rothschild; Jefferies,3076-3084
+0001193125-25-217480,American Woodmark,794619,2025-09-25,Mohawk,851968,MOHAWK INDUSTRIES INC,checked by hand,10-K before proxy,Rothschild; Jefferies,3076-3084
+0001193125-25-217480,American Woodmark,794619,2025-09-25,HNI,48287,HNI CORP,exact name,10-K before proxy,Rothschild,3076-3084
+0001193125-25-217480,American Woodmark,794619,2025-09-25,Interface,715787,INTERFACE INC,exact name,10-K before proxy,Rothschild; Jefferies,3076-3084
+0001193125-25-217480,American Woodmark,794619,2025-09-25,MillerKnoll,66382,"MILLERKNOLL, INC.",exact name,10-K before proxy,Rothschild,3076-3084
+0001193125-25-217480,American Woodmark,794619,2025-09-25,Quanex,1423221,Quanex Building Products CORP,checked by hand,10-K before proxy,Jefferies,3286-3293
+0001193125-25-276008,Merus,1651311,2025-11-12,Arcellx,1786205,"Arcellx, Inc.",exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,Arcus Biosciences,1724521,"Arcus Biosciences, Inc.",exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,Celcuity,1603454,Celcuity Inc.,exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,CG Oncology,1991792,"CG Oncology, Inc.",exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,IDEAYA,1676725,"IDEAYA Biosciences, Inc.",checked by hand,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,ImmunityBio,1326110,"ImmunityBio, Inc.",exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,Nuvalent,1861560,"Nuvalent, Inc.",exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,Revolution Medicines,1628171,"Revolution Medicines, Inc.",exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-25-276008,Merus,1651311,2025-11-12,Summit Therapeutics,1599298,Summit Therapeutics Inc.,exact name,10-K before proxy,Jefferies,1499-1508
+0001193125-26-067473,ON24,1110611,2026-02-24,ZoomInfo,1794515,ZoomInfo Technologies Inc.,checked by hand,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,Yext,1614178,"Yext, Inc.",exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,Sprinklr,1569345,"Sprinklr, Inc.",exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,Sprout Social,1517375,"Sprout Social, Inc.",exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,TechTarget,2018064,"TechTarget, Inc.",checked by hand,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,Zoom Communications,1585521,"Zoom Communications, Inc.",exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,RingCentral,1384905,"RingCentral, Inc.",exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,Kaltura,1432133,KALTURA INC,exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,Commerce.com,1626450,"Commerce.com, Inc.",exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-067473,ON24,1110611,2026-02-24,8x8,1023731,8X8 INC /DE/,exact name,10-K before proxy,Goldman Sachs,1552-1566
+0001193125-26-163940,Talkspace,1803901,2026-04-20,Hinge Health,1673743,"Hinge Health, Inc.",exact name,10-K before proxy,Wells Fargo,1848-1865
+0001193125-26-163940,Talkspace,1803901,2026-04-20,Lifestance Health,1845257,"LifeStance Health Group, Inc.",checked by hand,10-K before proxy,Wells Fargo,1848-1865
+0001193125-26-163940,Talkspace,1803901,2026-04-20,Progyny,1551306,"Progyny, Inc.",exact name,10-K before proxy,Wells Fargo,1848-1865
+0001193125-26-163940,Talkspace,1803901,2026-04-20,Teladoc Health,1477449,"Teladoc Health, Inc.",exact name,10-K before proxy,Wells Fargo,1848-1865
+0001193125-26-163940,Talkspace,1803901,2026-04-20,Omada Health,1611115,"Omada Health, Inc.",exact name,10-K before proxy,Wells Fargo,1848-1865
+0001193125-26-280277,Axalta,1616862,2026-06-24,PPG Industries,79879,PPG INDUSTRIES INC,exact name,10-K before proxy,Evercore; J.P. Morgan,3623-3627
+0001193125-26-280277,Axalta,1616862,2026-06-24,RPM International,110621,RPM INTERNATIONAL INC/DE/,exact name,10-K before proxy,Evercore; J.P. Morgan,3623-3627
+0001193125-26-280277,Axalta,1616862,2026-06-24,Sherwin-Williams,89800,SHERWIN WILLIAMS CO,exact name,10-K before proxy,Evercore; J.P. Morgan,3623-3627
+0001193125-26-280277,Axalta,1616862,2026-06-24,AkzoNobel,,,no filer with this name,unmatched,Evercore,3623-3627
+0001193125-26-280277,Axalta,1616862,2026-06-24,Eastman Chemical,915389,EASTMAN CHEMICAL CO,exact name,10-K before proxy,J.P. Morgan,3878-3885
+0001193125-26-280277,Axalta,1616862,2026-06-24,Element Solutions,1590714,Element Solutions Inc,exact name,10-K before proxy,J.P. Morgan,3878-3885
+0001193125-26-280277,Axalta,1616862,2026-06-24,Chemours,1627223,Chemours Co,exact name,10-K before proxy,J.P. Morgan,3878-3885
+0001193125-26-280277,Axalta,1616862,2026-06-24,Cabot Corporation,16040,CABOT CORP,exact name,10-K before proxy,J.P. Morgan,3878-3885
+0001193125-26-365696,Caesars Entertainment,1590895,2026-08-26,Boyd Gaming,906553,BOYD GAMING CORP,exact name,10-K before proxy,PJT Partners,1776-1777
+0001193125-26-365696,Caesars Entertainment,1590895,2026-08-26,MGM Resorts,789570,MGM Resorts International,checked by hand,10-K before proxy,PJT Partners,1776-1777
+0001193125-26-365696,Caesars Entertainment,1590895,2026-08-26,PENN Entertainment,921738,"PENN Entertainment, Inc.",exact name,10-K before proxy,PJT Partners,1776-1777
+0001193125-26-365696,Caesars Entertainment,1590895,2026-08-26,Red Rock Resorts,1653653,"Red Rock Resorts, Inc.",exact name,10-K before proxy,PJT Partners,1776-1777
+0001193125-26-365696,Caesars Entertainment,1590895,2026-08-26,Wynn Resorts,1174922,WYNN RESORTS LTD,exact name,10-K before proxy,PJT Partners,1776-1777
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Flywire,1580560,Flywire Corp,exact name,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Green Dot,1386278,GREEN DOT CORP,exact name,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Paysign,1496443,"Paysign, Inc.",exact name,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Dave Inc,1841408,Dave Inc./DE,exact name,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Pagaya,1883085,Pagaya Technologies Ltd.,checked by hand,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Payoneer,1845815,Payoneer Global Inc.,checked by hand,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Euronet,1029199,"EURONET WORLDWIDE, INC.",checked by hand,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,CVB Financial,354647,CVB FINANCIAL CORP,exact name,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Bancorp,1295401,"Bancorp, Inc.",exact name,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,Pathward,907471,"PATHWARD FINANCIAL, INC.",checked by hand,10-K before proxy,Janney,826-826
+0001213900-24-105119,BM Technologies,1725872,2024-12-03,FFB Bancorp,,,no filer with this name,unmatched,Janney,826-826
+0001213900-25-030441,Nordstrom,72333,2025-04-10,Dillard,28917,"DILLARD'S, INC.",checked by hand,10-K before proxy,J.P. Morgan,1324-1327
+0001213900-25-030441,Nordstrom,72333,2025-04-10,Kohl,885639,KOHLS Corp,checked by hand,10-K before proxy,J.P. Morgan,1324-1327
+0001213900-25-030441,Nordstrom,72333,2025-04-10,Macy,794367,"Macy's, Inc.",checked by hand,10-K before proxy,J.P. Morgan,1324-1327
+0001437749-24-030447,SPAR Group,1004989,2024-10-02,Advantage Solutions,1776661,Advantage Solutions Inc.,exact name,10-K before proxy,Lincoln,787-794
+0001437749-24-030447,SPAR Group,1004989,2024-10-02,Harte Hanks,45919,HARTE HANKS INC,exact name,10-K before proxy,Lincoln,787-794
+0001437749-24-030447,SPAR Group,1004989,2024-10-02,Omnicom,29989,OMNICOM GROUP INC.,checked by hand,10-K before proxy,Lincoln,787-794
+0001437749-24-030447,SPAR Group,1004989,2024-10-02,Interpublic,51644,"INTERPUBLIC GROUP OF COMPANIES, INC.",checked by hand,10-K before proxy,Lincoln,787-794
+0001437749-24-030447,SPAR Group,1004989,2024-10-02,Stagwell,876883,Stagwell Inc,exact name,10-K before proxy,Lincoln,787-794
+0001437749-24-030447,SPAR Group,1004989,2024-10-02,Publicis,,,no filer with this name,unmatched,Lincoln,787-794
+0001437749-24-030447,SPAR Group,1004989,2024-10-02,WPP,806968,WPP plc,checked by hand,no 10-K,Lincoln,787-794
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Organon,1821825,Organon & Co.,checked by hand,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Avadel,1012477,AVADEL PHARMACEUTICALS PLC,checked by hand,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Ironwood,1446847,IRONWOOD PHARMACEUTICALS INC,checked by hand,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Emergent BioSolutions,1367644,Emergent BioSolutions Inc.,exact name,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Ocular Therapeutix,1393434,"OCULAR THERAPEUTIX, INC",exact name,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Aquestive,1398733,"Aquestive Therapeutics, Inc.",checked by hand,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Mayne Pharma,,,no filer with this name,unmatched,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Coherus,1512762,"Coherus Oncology, Inc.",checked by hand,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,OptiNose,1494650,"OptiNose, Inc.",exact name,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,scPharmaceuticals,1604950,scPharmaceuticals Inc.,exact name,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Eton,1710340,"Eton Pharmaceuticals, Inc.",checked by hand,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Dare Bioscience,1401914,"Dare Bioscience, Inc.",exact name,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Mithra,,,no filer with this name,unmatched,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Palatin,911216,PALATIN TECHNOLOGIES INC,checked by hand,10-K not yet confirmed,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,TherapeuticsMD,25743,"TherapeuticsMD, Inc.",exact name,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Aspira,926617,Aspira Women's Health Inc.,checked by hand,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,Femasys,1339005,FEMASYS INC,exact name,10-K before proxy,Wainwright,787-807
+0001558370-24-010098,Agile Therapeutics,1261249,2024-07-25,SCYNEXIS,1178253,SCYNEXIS INC,exact name,10-K before proxy,Wainwright,787-807
+0001628280-24-014367,Vista Outdoor,1616318,2024-04-02,Olin,74303,OLIN Corp,exact name,10-K before proxy,Morgan Stanley; Moelis,1671-1677
+0001628280-24-014367,Vista Outdoor,1616318,2024-04-02,Smith & Wesson,1092796,"SMITH & WESSON BRANDS, INC.",checked by hand,10-K not yet confirmed,Morgan Stanley,1671-1677
+0001628280-24-014367,Vista Outdoor,1616318,2024-04-02,Sturm,95029,STURM RUGER & CO INC,checked by hand,10-K before proxy,Morgan Stanley; Moelis,1671-1677
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Baytex,1279495,BAYTEX ENERGY CORP.,checked by hand,no 10-K,Jefferies; BofA Securities; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Crescent Energy,1866175,Crescent Energy Co,exact name,10-K before proxy,Jefferies; BofA Securities; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Gulfport,874499,GULFPORT ENERGY CORP,checked by hand,10-K before proxy,Jefferies; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Magnolia Oil,1698990,Magnolia Oil & Gas Corp,checked by hand,10-K before proxy,Jefferies; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Mach Natural,1980088,MACH NATURAL RESOURCES LP,checked by hand,10-K before proxy,Jefferies,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,SM Energy,893538,SM Energy Co,exact name,10-K before proxy,Jefferies; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Vital Energy,1528129,"Vital Energy, Inc.",exact name,10-K before proxy,Jefferies; BofA Securities; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,CNX Resources,1070412,CNX Resources Corp,exact name,10-K before proxy,Evercore,2142-2149
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Civitas,1509589,"CIVITAS RESOURCES, INC.",checked by hand,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Matador,1520006,Matador Resources Co,checked by hand,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Permian Resources,1658566,Permian Resources Corp,exact name,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Riley Permian,1001614,"Riley Exploration Permian, Inc.",checked by hand,10-K before proxy,Jefferies,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,SM Energy,893538,SM Energy Co,exact name,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,APA Corporation,1841666,APA Corp,exact name,10-K before proxy,Jefferies,1607-1613
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,HighPeak,1792849,"HighPeak Energy, Inc.",checked by hand,10-K before proxy,Jefferies; Houlihan Lokey,1607-1613
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Chord Energy,1486159,Chord Energy Corp,exact name,10-K before proxy,Houlihan Lokey,1898-1908
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Coterra,858470,Coterra Energy Inc.,checked by hand,10-K before proxy,Houlihan Lokey,1898-1908
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Crescent Energy,1866175,Crescent Energy Co,exact name,10-K before proxy,Houlihan Lokey,1898-1908
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Devon Energy,1090012,DEVON ENERGY CORP/DE,exact name,10-K before proxy,Houlihan Lokey,1898-1908
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Diamondback,1539838,"Diamondback Energy, Inc.",checked by hand,10-K before proxy,Houlihan Lokey,1898-1908

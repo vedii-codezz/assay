@@ -1,0 +1,42 @@
+# Peer Finder ranking test: rules and measures
+
+Written before any 10-K was downloaded or any ranking was run.
+
+## Answer key
+- Source: the advisers' "selected companies" lists in the 67 proxies labelled operating company.
+- A list counts when it values the company being acquired or merged, and that company files with the SEC. This includes a list the buyer's adviser drew up for it. Buyer lists and precedent transactions are left out.
+- All lists for one target are combined, including segment lists. 43 targets have a list; the 24 left out are in `peer-key-excluded.csv` with a reason each.
+- Claude picked the lists out of the filings; `peer_key.py --verify` checks that each passage is in its filing and names its peers. It does not check that no list was missed. The adviser column is the bank named closest before the list, not checked by hand.
+- Names are matched to SEC company numbers only on an exact name or a recorded hand decision. Foreign companies without a 10-K stay unmatched or are marked "no 10-K".
+
+## Targets and split
+- Eligible: at least 5 matched peers with a 10-K filed before the proxy (34 on the indexes; a few early-2024 cases are confirmed after the download).
+- Halved at random with seed 20261224 (`peer-split.csv`). Claude saw all the peer lists while extracting them, so the final half is unseen by the method's scores, not by its author.
+
+## Company pool
+- Every target and matched peer, plus at least 300 other companies drawn at random (seed 20261224) from 10-K filers in the 2022 Q4 to 2026 Q4 indexes: US business address, SIC code not financial (6000-6999), not blank-check, not empty.
+- For each target, a company is searched by the latest 10-K it filed before the proxy, no more than 18 months old. 10-K/A is not used. The target is never returned.
+- Every pool company's name, including former names, is removed from every description.
+
+## Rankings
+1. SIC code only (baseline): same 4 digits, then 3, then 2, then the rest.
+2. Word matching on Item 1 (BM25).
+3. Word matching plus SIC code.
+
+## Measures
+- **Main:** for each target, the share of its bankers' peers found in the top 20; then the mean over targets.
+- Also: the pooled share, and the largest share possible (a target with more than 20 peers cannot reach 100%).
+- The peers counted are those with a usable 10-K before the proxy. The unmatched share is reported beside the score.
+- SIC ties are scored as the expected result over random tie orders, never broken by name or number.
+- A 95% paired bootstrap interval over targets for the gain over SIC only.
+- Pool size: the score again with random subsets of the added companies.
+
+## Targets (provisional, on the final-test half)
+- Main measure at least 50%.
+- At least 10 percentage points above SIC only.
+
+The method is tuned on the development half, committed and frozen, then run once on the final half. That result is committed unchanged.
+
+## Limits known now
+- SEC's filing list gives each company's SIC code today, not at the proxy date.
+- The pool is rich in bankers' peers, so scores will be higher than against every listed company.
