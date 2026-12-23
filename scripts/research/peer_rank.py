@@ -25,7 +25,9 @@ from peer_text import item1
 SEED, TOP = 20261224, 20
 MAX_DF = (0.1, 0.25, 0.5)           # words in more than this share of descriptions are ignored
 SIC_WEIGHT = (0.05, 0.1, 0.2, 0.4)  # added to the cosine, times the SIC match (0 to 1)
-FROZEN = None                       # {"max_df", "sic_weight", "primary"}, set from the development half
+# Chosen on the development half: middle of the flat region (max_df 0.1-0.5, weight 0.05-0.1 all
+# score 0.75-0.78 there), not the single best cell. The targets in peer-finder.md apply to "primary".
+FROZEN = {"max_df": 0.25, "sic_weight": 0.1, "primary": "both"}
 RESULT = OUT / "peer-final.json"
 KEY_SHA256 = "d1d0daebbe3fd61c0c8a203d3e29cc22eb7f1fbe30141598df14e338592e1462"
 
@@ -71,7 +73,7 @@ def tokens(text):
 
 def name_words(name):
     words = [w.lower() for w in tokens(re.split(r" ?/", name)[0])]
-    while words and words[-1] in SUFFIX:
+    while words and words[-1] in SUFFIX | {"and"}:  # "Sturm, Ruger & Co" ends in "and"
         words.pop()
     if words and words[0] == "the":
         words.pop(0)
@@ -79,29 +81,30 @@ def name_words(name):
 
 
 def name_list(companies, ordinary):
-    """{first word: [names, longest first]}: each company name, and its first word if that is not ordinary."""
+    """{first word: [names, longest first]}: each company name, and each of its words that is not ordinary,
+    since filings shorten names ("Wesson", "Ruger"). This takes some place names with it."""
     phrases = set()
     for c in companies.values():
         for name in c["names"]:
             words = name_words(name)
             if words:
                 phrases.add(words)
-                if len(words) > 1 and len(words[0]) > 2 and words[0] not in ordinary:
-                    phrases.add(words[:1])
+                phrases.update((w,) for w in words if len(w) > 2 and w not in ordinary)
     by_first = {}
     for p in sorted(phrases, key=len, reverse=True):
         by_first.setdefault(p[0], []).append(p)
     return by_first
 
 
-def words(text, names):
-    """Lowercase words of 3+ letters, without any pool company's name written with a capital."""
+def words(text, names, ordinary=frozenset()):
+    """Lowercase words of 3+ letters, without pool company names. An ordinary word ("block") goes only
+    when capitalised; a name that is not one ("nCino", "agilon") goes however it is written."""
     raw = tokens(text)
     low = [w.lower() for w in raw]
     out, i = [], 0
     while i < len(raw):
         hit = None
-        if not raw[i][0].islower():
+        if not raw[i][0].islower() or low[i] not in ordinary:
             hit = next((p for p in names.get(low[i], ()) if tuple(low[i:i + len(p)]) == p), None)
         if hit:
             i += len(hit)
@@ -122,7 +125,7 @@ def bags(companies):
         lower.update({w for w in tokens(text) if w[0].islower()})
     ordinary = {w for w, n in lower.items() if n > len(raw) * 0.01}
     names = name_list(companies, ordinary)
-    return {acc: Counter(words(text, names)) for acc, text in raw.items()}
+    return {acc: Counter(words(text, names, ordinary)) for acc, text in raw.items()}
 
 
 # ---- ranking
@@ -352,7 +355,10 @@ def self_test():
     assert sic_match("100", "0100") == 1
     names = name_list({1: {"names": ["BLOCK, INC."]}, 2: {"names": ["Flexsteel Industries Inc", "American Widget Co"]}}, {"american"})
     text = "Block and BLOCK sell a block to Flexsteel; FLEXSTEEL INDUSTRIES and American Widget buy American steel."
-    assert words(text, names) == ["and", "sell", "block", "and", "buy", "american", "steel"]
+    assert words(text, names, {"block"}) == ["and", "sell", "block", "and", "buy", "american", "steel"]
+    names = name_list({1: {"names": ["SMITH & WESSON BRANDS, INC.", "STURM RUGER & CO INC"]}}, {"and", "brands"})
+    assert words("Smith and Wesson, Wesson and Ruger make brands", names) == ["and", "and", "make", "brands"]
+    assert words("nCino and agilon grow", name_list({1: {"names": ["nCino, Inc.", "agilon health, inc."]}}, {"health"}), {"health"}) == ["and", "grow"]
     docs = {"x": Counter("cloud software cloud".split()), "y": Counter("oil wells".split())}
     sim = similarity(Counter("cloud software".split()), docs, 1.0)
     assert sim["x"] > 0.9 and sim["y"] == 0

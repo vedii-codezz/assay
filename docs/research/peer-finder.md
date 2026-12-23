@@ -52,3 +52,21 @@ Added after the download and before any ranking was scored. The measures and tar
 - **All banker pairs:** found peers over every pair for the final-half targets, matched or not; and over all 432 pairs, where the 9 targets never searched count as not found.
 - **Failed extraction:** the company stays in the pool with empty text.
 - **"Why this peer" examples (seed 20261224):** Accolade, ON24, Axalta, Agile Therapeutics, PTC.
+
+## Method freeze
+Added 23 December 2026, after tuning on the development half and before the final half was scored.
+
+- **TF-IDF cosine, not BM25** (1 + log term count; IDF from the descriptions searched for that proxy date). Ranking 3 adds `sic_weight` times the SIC match (same 4 digits 1, 3 digits 0.75, 2 digits 0.5, else 0).
+- **Frozen:** words in more than 25% of descriptions ignored; `sic_weight` 0.1; primary ranking is **words plus SIC**. Chosen from the middle of the flat region, not the best cell.
+- **Names:** every pool company's full name and each uncommon word of it are removed ("Wesson", "nCino"). This also removes some place names.
+- **Item 1:** a line saying only "Business" is used when no "Item 1" heading gives any text. 20 random companies were correct before this change and a fresh 20 after it. 31 of 2,923 extractions are empty.
+
+Development grid, mean share found in the top 20 (17 targets). SIC only: 0.464.
+
+| Words ignored above | Words only | + SIC 0.05 | + SIC 0.1 | + SIC 0.2 | + SIC 0.4 |
+| --- | --- | --- | --- | --- | --- |
+| 10% | 0.737 | 0.778 | 0.770 | 0.697 | 0.627 |
+| 25% | 0.755 | 0.766 | 0.764 | 0.695 | 0.632 |
+| 50% | 0.742 | 0.754 | 0.768 | 0.696 | 0.623 |
+
+Before the name fix the best cell was 0.773 and the chosen one 0.764.
