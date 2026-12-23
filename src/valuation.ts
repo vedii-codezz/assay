@@ -56,6 +56,27 @@ export function quantile(values: number[], p: number) {
 }
 
 /**
+ * Null when the average is inside Q1 to Q3. `index` is the value whose removal brings it back inside
+ * (the biggest mover if several do), or null when no single value explains it.
+ */
+export function outsideRange(values: number[], kind: Average) {
+  const multiple = average(values, kind)
+  const q1 = quantile(values, 0.25)
+  const q3 = quantile(values, 0.75)
+  if (multiple >= q1 && multiple <= q3) return null
+  let index: number | null = null
+  let moved = 0
+  values.forEach((_, i) => {
+    const without = average(values.filter((_, j) => j !== i), kind)
+    if (without >= q1 && without <= q3 && Math.abs(multiple - without) > moved) {
+      index = i
+      moved = Math.abs(multiple - without)
+    }
+  })
+  return { side: multiple > q3 ? 'above' : 'below', index: index as number | null }
+}
+
+/**
  * Full precision throughout; round only for display.
  * Range: value at the Q1 and Q3 peer multiples. Sensitivity: leave each peer out in turn.
  */

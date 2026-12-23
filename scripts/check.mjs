@@ -161,6 +161,10 @@ for (const width of [1024, 1440, 1920]) {
     const seen = []
     for (const kind of ['harmonic mean', 'median', 'mean']) {
       await page.locator('#demo label').filter({ hasText: new RegExp(`^${kind}$`) }).click()
+      // the line shows only when the average is outside the range, and names the sample outlier
+      const note = page.getByTestId('outside')
+      if (kind === 'mean' && metric !== 'EV / Revenue') assert.match(await note.innerText(), /Pellucid Arc, pulls the mean above the range/)
+      else assert.equal(await note.count(), 0, `${metric} ${kind}: no line inside the range`)
       seen.push([await page.getByTestId('value').innerText(), await page.getByTestId('range').innerText(), await page.getByTestId('sensitivity').innerText()])
     }
     console.log(metric, seen.map(([v, r]) => `${v} [${r.split(',')[0]}]`).join(' | '))

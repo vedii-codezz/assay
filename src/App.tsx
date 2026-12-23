@@ -196,7 +196,7 @@ function Product() {
 
         <article className={`${panel} screen-r xl:[transform:rotateY(-17deg)]`}>
           <h3 className="sample mb-3">Source filing</h3>
-          <div className="min-h-0 overflow-y-auto [&_blockquote]:!text-base" tabIndex={0} role="region" aria-label={`Source passage for ${peer.name}`}>
+          <div className="mb-4 min-h-0 overflow-y-auto [&_blockquote]:!text-base" tabIndex={0} role="region" aria-label={`Source passage for ${peer.name}`}>
             <FilingPassage source={companySource(peer, 'evEbitda')} />
           </div>
           <button className="box-btn mt-auto !min-h-11 w-full shrink-0" onClick={() => open(companySource(peer, 'evEbitda'))}>

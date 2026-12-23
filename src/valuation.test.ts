@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { peers, subject } from './sampleData.ts'
-import { AVERAGES, METRICS, average, implied, quantile, valuation } from './valuation.ts'
+import { AVERAGES, METRICS, average, implied, outsideRange, quantile, valuation } from './valuation.ts'
 
 test('averages', () => {
   assert.equal(average([10, 12, 50], 'mean'), 24)
@@ -49,4 +49,11 @@ test('sample data: harmonic mean and median sit inside Q1 to Q3, and the outlier
     const v = valuation(peers, subject, id, 'mean')
     assert.ok(v.multiple > v.q3, id)
   }
+})
+
+test('an average outside Q1 to Q3 names the value that pulls it there', () => {
+  assert.equal(outsideRange([10, 12, 14], 'mean'), null)
+  assert.deepEqual(outsideRange([10, 10, 50, 10, 10], 'mean'), { side: 'above', index: 2 })
+  assert.deepEqual(outsideRange([1, 10, 10, 10, 10], 'harmonic'), { side: 'below', index: 0 })
+  assert.deepEqual(outsideRange([10, 10, 10, 10, 10, 10, 10, 50, 50], 'mean'), { side: 'above', index: null })
 })
