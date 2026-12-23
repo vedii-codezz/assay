@@ -1,7 +1,7 @@
 set,accession,company,hand_deal_type,hand_ev_revenue,script_ev_revenue,hand_ev_ebitda,script_ev_ebitda,hand_pe,script_pe
 1,0001193125-25-150745,"HarborOne Bancorp, Inc.",bank,calculable,missing,missing,missing,stated,missing
 1,0001140361-24-041589,"ITERIS, INC.",op,missing,missing,missing,missing,missing,missing
-1,0001104659-24-115597,"Sterling Bancorp, Inc.",bank,missing,missing,missing,missing,missing,missing
+1,0001104659-24-115597,"Sterling Bancorp, Inc.",bank,missing,missing,missing,missing,stated,missing
 1,0001193125-25-276008,Merus N.V.,op,missing,missing,missing,missing,missing,missing
 1,0001140361-25-003462,Focus Impact BH3 Acquisition Co,spac,missing,missing,missing,calculable,missing,missing
 1,0001193125-24-283241,"Spirit AeroSystems Holdings, Inc.",op,missing,missing,missing,missing,missing,missing
@@ -37,5 +37,5 @@ set,accession,company,hand_deal_type,hand_ev_revenue,script_ev_revenue,hand_ev_e
 2,0001096906-26-001289,Hudson Acquisition I Corp.,spac,calculable,calculable,missing,missing,missing,missing
 2,0001104659-25-033044,BROOKLINE BANCORP INC,bank,calculable,missing,missing,missing,calculable,missing
 2,0001140361-25-031532,SUPERIOR INDUSTRIES INTERNATIONAL INC,op,missing,missing,missing,missing,missing,missing
-2,0001104659-24-073975,SL Investment Corp.,other,missing,missing,missing,missing,missing,missing
+2,0001104659-24-073975,SL Investment Corp.,other,calculable,missing,missing,missing,calculable,missing
 2,0001140361-26-047703,"RXO, Inc.",op,calculable,calculable,calculable,calculable,missing,calculable

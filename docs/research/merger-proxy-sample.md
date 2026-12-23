@@ -1,6 +1,6 @@
 # Merger proxy sample: summary
 
-100 DEFM14A filings, 2023-12-22 to 2026-12-21, seed 20261222, one per deal, labelled by the [rules](labelling-rules.md). All 100 downloaded completely. Script labels: [merger-proxy-sample.csv](merger-proxy-sample.csv). Hand labels: [merger-proxy-checks.csv](merger-proxy-checks.csv).
+100 DEFM14A filings, 2023-12-22 to 2026-12-21, seed 20261222, one per deal, labelled by the [rules](labelling-rules.md). All 100 have their end marker and full proxy document. Two (`0001193125-24-203187`, `0001641172-25-022816`) declare 2 and 1 more documents than they hold; the numbering gaps are among the XBRL data files at the end. Script labels: [merger-proxy-sample.csv](merger-proxy-sample.csv). Hand labels: [merger-proxy-checks.csv](merger-proxy-checks.csv).
 
 **Recommendation: build Precedent Deals with a wider scope. Read the target's 10-K and 10-Q as well as the proxy.** A proxy alone is not enough. This is provisional: see "Not yet shown".
 
@@ -10,9 +10,9 @@ The 40 checked filings were drawn at random from the 100. Use these figures, not
 
 | All 40 | stated | calculable | missing |
 | --- | --- | --- | --- |
-| EV/Revenue | 0% | 53% | 47% |
+| EV/Revenue | 0% | 55% | 45% |
 | EV/EBITDA | 0% | 18% | 82% |
-| P/E | 5% | 12% | 83% |
+| P/E | 7.5% | 15% | 77.5% |
 
 | 20 operating-company targets | stated | calculable | missing |
 | --- | --- | --- | --- |
@@ -38,8 +38,8 @@ The bar was at most 2 wrong filings in 20. A filing is wrong if any of its three
 
 | Check | Wrong filings | False positives (values) | Missed (values) |
 | --- | --- | --- | --- |
-| First 20 | 6 | 3 | 6 |
-| After fixes, 20 different filings | **8** | 2 | 7 |
+| First 20 | 7 | 3 | 7 |
+| After fixes, 20 different filings | **9** | 2 | 9 |
 
 - **False positives:** acquirer or blank-check figures read as the target's; "other operating income" read as operating income.
 - **Missed:** the target's column in two-company pro forma tables; implied per-share value in stock mergers; a multiple stated in a banker's table column.
@@ -62,6 +62,9 @@ For reference only, given the error rate. Types: 67 operating company, 16 SPAC, 
 
 ## Limits
 
+- `calculable` follows the written rule (price or deal value plus the denominator). It does not confirm that the filing gives enterprise value or net debt, so the EV shares are upper bounds.
+- The first set's `script_*` columns in the checks CSV come from the script before the fixes, so they differ from the sample CSV.
+- The hand labels have no source passages recorded, although the labelling rules ask for them.
 - Claude did the hand check, not a person, by searching each original and reading the matching passages, not the whole filing.
 - Only the three multiple labels were checked, not reasons, deal type, EBITDA basis or the yes/no columns.
 - Stated multiples are probably undercounted: bank tables put the deal in a column that is easy to miss.
