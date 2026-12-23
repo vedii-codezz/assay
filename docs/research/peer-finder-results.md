@@ -20,8 +20,8 @@ It is an average: 6 of the 17 targets are below 50%.
 | **Words plus SIC (primary)** | **63.9%** | 28.6% | 100% | 59.4% | 17 / 0 / 0 |
 
 - The largest mean possible is 98.6%.
-- Adding SIC to the words changed the mean by less than 0.1 point. It did remove both losses against SIC only.
-- The development half scored 76.4% (SIC 46.4%). The final half is harder for both, so the lower figure is mostly a harder mix of targets; this was not tested further.
+- **SIC added almost nothing to the mean over words alone** (less than 0.1 point). It did remove both losses against SIC only.
+- The development half scored 76.4% (SIC 46.4%). SIC is not tuned and also fell, by about 17 points, which suggests the final half is a harder mix. Tuning may explain part of the 12.5-point drop; this was not tested.
 - One company moves the mean by up to about 6 points (100% / 17).
 
 ### By target
@@ -53,7 +53,14 @@ The score above counts only peers that are SEC 10-K filers. Over every pair the 
 | Final-half targets (226) | 27.0% | 51.3% | **51.8%** |
 | All 432: development, final, and 43 for targets never searched | 28.4% | 50.7% | **51.9%** |
 
-By half, for the primary ranking: development found 107 of 163 pairs, final 117 of 226. About half of what bankers chose is found in a top 20; matching foreign companies is the largest thing missing.
+By half, for the primary ranking: development found 107 of 163 pairs, final 117 of 226. About half of what bankers chose is found in a top 20. What happened to all 432 pairs:
+
+| Outcome | Pairs |
+| --- | --- |
+| Found in the top 20 | 224 |
+| Searched but ranked too low (the largest gap) | 116 |
+| No usable 10-K: foreign, not filing or not matched | 49 |
+| Never searched (targets with under 5 usable peers) | 43 |
 
 ## Peers in both halves
 11 peers are on lists in both halves. With them removed from the counted peers and the candidates, the final-half mean is 65.1% (words only 67.2%, SIC 30.6%). The result holds.
@@ -82,14 +89,14 @@ Every other matched name and SIC code was looked over once and no other wrong co
 | Item 1 came out empty | PTC | Honeywell: no usable heading in any of its 10-Ks |
 
 ## Pool size
-Mean share found by the primary ranking when only some of the 500 random companies are included (5 draws averaged for 100 to 400).
+Mean share found when only some of the 500 randomly drawn companies are included (5 draws averaged for 100 to 400). Every column also includes the targets and bankers' peers, and only companies with a usable 10-K at the proxy date are searched: a typical search covers about 360 companies at 0 and 775 at 500 (382 to 455 of the 500 are usable on a given date).
 
-| Random companies added | 0 | 100 | 200 | 300 | 400 | 500 |
+| Random companies drawn | 0 | 100 | 200 | 300 | 400 | 500 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Words plus SIC | 75.6% | 72.8% | 69.0% | 67.2% | 65.4% | 63.9% |
 | SIC only | 44.3% | 39.4% | 36.3% | 33.3% | 31.3% | 29.8% |
 
-The score is still falling at 500. Against every SEC filer it would likely be lower; how much lower was not measured. The random companies include shells and very small firms, which are probably easier to rank below real peers than a pool of similar-sized companies would be.
+The score is still falling at 500 drawn. Against every SEC filer it would likely be lower; how much lower was not measured. The random companies include shells and very small firms, which are probably easier to rank below real peers than a pool of similar-sized companies would be.
 
 ## Is a paid AI provider worth testing?
 Worth one small test, though both targets are met without it.
@@ -101,6 +108,8 @@ Worth one small test, though both targets are met without it.
 ## Data checks
 - 2,923 10-Ks downloaded, all whole, no 404s. At least 382 usable random companies at every proxy date.
 - Item 1: 20 random companies were correct (right heading, ends at Item 1A). A fallback for a bare "Business" heading was then added and a fresh 20 were correct. 31 extractions are still empty and 19 are under 5,000 characters.
+- Every target and counted peer text (356) was checked for being cut short: none was. Honeywell's is empty. Rollins' runs on into its risk factors, because it numbers them "1.A". Short texts such as Exxon Mobil (7,380 characters) and Rockwell (8,465) are really that short.
+- One of the 20 hand-checked companies, Alabama Power, files jointly: its Item 1 opens with its parent, Southern Company.
 - Freeze commit `9197ea7`, pushed before the final run; result commit `87b98a9`.
 
 ## Limits
