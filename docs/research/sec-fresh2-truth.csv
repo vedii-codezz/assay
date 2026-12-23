@@ -1,0 +1,221 @@
+company,figure,usd,fy,ytd,prior_ytd,unit,note
+TREASURE GLOBAL INC,revenue,7195468,5169784,2208211,182527,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,operating_income,-15984678,-16426327,-1298831,-1740480,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,depreciation_amortization,143123,98600,65885,21362,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,net_income,-7160824,-11085040,1790312,-2133904,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,ebitda,-15841555,-16327727,-1232946,-1719118,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,total_debt,12747,,,,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,cash,1489449,,,,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,net_debt,-1476702,,,,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,finance_lease_liabilities,0,,,,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,preferred_equity,0,,,,1,operating lease right-of-use amortization left out
+TREASURE GLOBAL INC,noncontrolling_interest,-9599,,,,1,operating lease right-of-use amortization left out
+"Riley Exploration Permian, Inc.",revenue,578211000,391980,480934,294703,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",operating_income,263788000,133279,237627,107118,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",depreciation_amortization,110117000,93183,82849,65915,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",net_income,99933000,160840,14536,75443,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",ebitda,373905000,226462,320476,173033,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",total_debt,240316000,,,,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",cash,26833000,,,,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",net_debt,213483000,,,,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",finance_lease_liabilities,,,,,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",preferred_equity,0,,,,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+"Riley Exploration Permian, Inc.",noncontrolling_interest,0,,,,1000,"accretion is inside the D&A line as presented. Senior notes repaid 2026-10-05, after the balance sheet date"
+ON SEMICONDUCTOR CORP,revenue,6369200000,5995.4,4839.1,4465.3,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,operating_income,783600000,84.2,583.5,-115.9,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,depreciation_amortization,777900000,686.0,563.0,471.1,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,net_income,689100000,121.0,507.3,-60.8,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,ebitda,1561500000,770.2,1146.5,355.2,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,total_debt,4463000000,,,,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,cash,4157700000,,,,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,net_debt,305300000,,,,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,finance_lease_liabilities,22900000,,,,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,preferred_equity,0,,,,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+ON SEMICONDUCTOR CORP,noncontrolling_interest,20300000,,,,100000,"financing lease liabilities (0.6 + 22.3) are separate lines, not added"
+"Twin Vee PowerCats, Co.",revenue,12887416,14819130,9865172,11796886,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",operating_income,-10916051,-8781299,-8266347,-6131595,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",depreciation_amortization,1808994,1734230,1361812,1287048,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",net_income,-10592791,-8607273,-8005342,-6019824,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",ebitda,-9107057,-7047069,-6904535,-4844547,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",total_debt,499900,,,,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",cash,1620473,,,,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",net_debt,-1120573,,,,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",finance_lease_liabilities,26359,,,,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",preferred_equity,0,,,,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Twin Vee PowerCats, Co.",noncontrolling_interest,0,,,,1,"judgement: the floorplan lines bear interest, but the company puts the balance (156,658) in accounts payable and its notes do not label it debt, unlike the amounts Cytek and Wayfair hold inside other liabilities. Counting it would make debt 656,558 and net debt -963,915. Restricted cash excluded"
+"Matinas BioPharma Holdings, Inc.",revenue,0,0,0,0,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",operating_income,-6832000,-6960,-5232,-5360,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",depreciation_amortization,3000,32,0,29,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",net_income,-6924000,-10345,-5012,-8433,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",ebitda,-6829000,-6928,-5232,-5331,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",total_debt,0,,,,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",cash,1936000,,,,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",net_debt,-1936000,,,,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",finance_lease_liabilities,4000,,,,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",preferred_equity,0,,,,1000,net loss before preferred dividends
+"Matinas BioPharma Holdings, Inc.",noncontrolling_interest,0,,,,1000,net loss before preferred dividends
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,revenue,12214000000,11167,9249,8202,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,operating_income,2098000000,1793,1742,1437,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,depreciation_amortization,560000000,501,424,365,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,net_income,1368000000,1170,1166,968,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,ebitda,2658000000,2294,2166,1802,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,total_debt,6379000000,,,,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,cash,489000000,,,,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,net_debt,5890000000,,,,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,finance_lease_liabilities,,,,,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,preferred_equity,0,,,,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,noncontrolling_interest,31000000,,,,1000000,below-market intangible amortization (a credit) left out of D&A; the cash line includes restricted cash as printed
+"Paradium.AI, Inc.",revenue,91374000,134828,63133,106587,1000,debt cost amortization left out
+"Paradium.AI, Inc.",operating_income,8568000,40791,1046,33269,1000,debt cost amortization left out
+"Paradium.AI, Inc.",depreciation_amortization,8405000,8887,5994,6476,1000,debt cost amortization left out
+"Paradium.AI, Inc.",net_income,-1265000,124858,-6599,119524,1000,debt cost amortization left out
+"Paradium.AI, Inc.",ebitda,16973000,49678,7040,39745,1000,debt cost amortization left out
+"Paradium.AI, Inc.",total_debt,97418000,,,,1000,debt cost amortization left out
+"Paradium.AI, Inc.",cash,10135000,,,,1000,debt cost amortization left out
+"Paradium.AI, Inc.",net_debt,87283000,,,,1000,debt cost amortization left out
+"Paradium.AI, Inc.",finance_lease_liabilities,,,,,1000,debt cost amortization left out
+"Paradium.AI, Inc.",preferred_equity,0,,,,1000,debt cost amortization left out
+"Paradium.AI, Inc.",noncontrolling_interest,0,,,,1000,debt cost amortization left out
+Summit Therapeutics Inc.,revenue,0,0,0,0,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,operating_income,-855244000,-1094424,-630319,-869499,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,depreciation_amortization,217000,146,175,104,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,net_income,-832681000,-1079586,-613509,-860414,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,ebitda,-855027000,-1094278,-630144,-869395,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,total_debt,0,,,,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,cash,150811000,,,,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,net_debt,-150811000,,,,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,finance_lease_liabilities,,,,,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,preferred_equity,0,,,,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+Summit Therapeutics Inc.,noncontrolling_interest,0,,,,1000,operating income is revenue (none) less total operating expenses; short-term investments are not cash
+"BEYOND MEAT, INC.",revenue,253156000,275496,191567,213907,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",operating_income,-298499000,-333621,-164870,-199992,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",depreciation_amortization,25804000,32773,18074,25043,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",net_income,314057000,219024,-94907,-189940,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",ebitda,-272695000,-300848,-146796,-174949,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",total_debt,313892000,,,,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",cash,154623000,,,,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",net_debt,159269000,,,,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",finance_lease_liabilities,55973000,,,,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",preferred_equity,0,,,,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+"BEYOND MEAT, INC.",noncontrolling_interest,0,,,,1000,"warrant and derivative liabilities are not debt; finance leases (4,422 + 51,551) separate; restricted cash excluded"
+FLEXSTEEL INDUSTRIES INC,revenue,462705000,459178,113966,110439,1000,
+FLEXSTEEL INDUSTRIES INC,operating_income,40457000,42550,6894,8987,1000,
+FLEXSTEEL INDUSTRIES INC,depreciation_amortization,4088000,3827,1097,836,1000,
+FLEXSTEEL INDUSTRIES INC,net_income,31225000,33128,5424,7327,1000,
+FLEXSTEEL INDUSTRIES INC,ebitda,44545000,46377,7991,9823,1000,
+FLEXSTEEL INDUSTRIES INC,total_debt,0,,,,1000,
+FLEXSTEEL INDUSTRIES INC,cash,4407000,,,,1000,
+FLEXSTEEL INDUSTRIES INC,net_debt,-4407000,,,,1000,
+FLEXSTEEL INDUSTRIES INC,finance_lease_liabilities,,,,,1000,
+FLEXSTEEL INDUSTRIES INC,preferred_equity,0,,,,1000,
+FLEXSTEEL INDUSTRIES INC,noncontrolling_interest,0,,,,1000,
+"Unicycive Therapeutics, Inc.",revenue,0,0,0,0,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",operating_income,-34642000,-29517,-27418,-22293,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",depreciation_amortization,31000,34,21,24,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",net_income,-36211000,-26555,-21543,-11887,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",ebitda,-34611000,-29483,-27397,-22269,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",total_debt,0,,,,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",cash,41966000,,,,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",net_debt,-41966000,,,,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",finance_lease_liabilities,,,,,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",preferred_equity,0,,,,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Unicycive Therapeutics, Inc.",noncontrolling_interest,0,,,,1000,10-Q prints the earlier period in the left column; right-of-use amortization left out
+"Versant Media Group, Inc.",revenue,6535000000,6688,4925,5078,1000000,
+"Versant Media Group, Inc.",operating_income,1118000000,1272,919,1073,1000000,
+"Versant Media Group, Inc.",depreciation_amortization,1023000000,1010,757,744,1000000,
+"Versant Media Group, Inc.",net_income,725000000,930,544,749,1000000,
+"Versant Media Group, Inc.",ebitda,2141000000,2282,1676,1817,1000000,
+"Versant Media Group, Inc.",total_debt,2926000000,,,,1000000,
+"Versant Media Group, Inc.",cash,1051000000,,,,1000000,
+"Versant Media Group, Inc.",net_debt,1875000000,,,,1000000,
+"Versant Media Group, Inc.",finance_lease_liabilities,,,,,1000000,
+"Versant Media Group, Inc.",preferred_equity,0,,,,1000000,
+"Versant Media Group, Inc.",noncontrolling_interest,110000000,,,,1000000,
+CERUS CORP,revenue,251793000,233798,187214,169219,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,operating_income,-2470000,-8681,-1829,-8040,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,depreciation_amortization,1722000,1426,1329,1033,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,net_income,-7314000,-15627,-5130,-13443,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,ebitda,-748000,-7255,-500,-7007,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,total_debt,63350000,,,,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,cash,16350000,,,,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,net_debt,47000000,,,,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,finance_lease_liabilities,0,,,,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,preferred_equity,0,,,,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+CERUS CORP,noncontrolling_interest,661000,,,,1000,"judgement: government contract revenue is included, the statement prints no total revenue line"
+Genie Energy Ltd.,revenue,491544000,501971,369955,380382,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,operating_income,25711000,27717,21132,23138,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,depreciation_amortization,1338000,1005,1055,722,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,net_income,29141000,24006,24321,19186,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,ebitda,27049000,28722,22187,23860,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,total_debt,6715000,,,,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,cash,185196000,,,,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,net_debt,-178481000,,,,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,finance_lease_liabilities,0,,,,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,preferred_equity,0,,,,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+Genie Energy Ltd.,noncontrolling_interest,-6445000,,,,1000,"the 10-K restates 2024, 2023 and the 2025 interim quarters; the 10-Q prior-year column matches the restated quarters. Net income includes discontinued operations"
+"SMITH MICRO SOFTWARE, INC.",revenue,17554000,17363,13580,13389,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",operating_income,-11568000,-29011,-7204,-24647,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",depreciation_amortization,5095000,5399,3741,4045,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",net_income,-12797000,-29327,-8244,-24774,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",ebitda,-6473000,-23612,-3463,-20602,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",total_debt,2108000,,,,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",cash,2369000,,,,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",net_debt,-261000,,,,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",finance_lease_liabilities,,,,,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",preferred_equity,0,,,,1000,net loss before the deemed dividend
+"SMITH MICRO SOFTWARE, INC.",noncontrolling_interest,0,,,,1000,net loss before the deemed dividend
+"Cytek Biosciences, Inc.",revenue,207645000,201493,145504,139352,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",operating_income,-43880000,-40384,-38286,-34790,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",depreciation_amortization,7883000,7579,5987,5683,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",net_income,-81197000,-66539,-37121,-22463,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",ebitda,-35997000,-32805,-32299,-29107,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",total_debt,8452000,,,,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",cash,66806000,,,,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",net_debt,-58354000,,,,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",finance_lease_liabilities,,,,,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",preferred_equity,0,,,,1000,right-of-use amortization left out
+"Cytek Biosciences, Inc.",noncontrolling_interest,0,,,,1000,right-of-use amortization left out
+Wayfair Inc.,revenue,13207000000,12457,9870,9120,1000000,
+Wayfair Inc.,operating_income,283000000,17,199,-67,1000000,
+Wayfair Inc.,depreciation_amortization,266000000,305,195,234,1000000,
+Wayfair Inc.,net_income,-160000000,-313,-44,-197,1000000,
+Wayfair Inc.,ebitda,549000000,322,394,167,1000000,
+Wayfair Inc.,total_debt,2799000000,,,,1000000,
+Wayfair Inc.,cash,1038000000,,,,1000000,
+Wayfair Inc.,net_debt,1761000000,,,,1000000,
+Wayfair Inc.,finance_lease_liabilities,,,,,1000000,
+Wayfair Inc.,preferred_equity,0,,,,1000000,
+Wayfair Inc.,noncontrolling_interest,0,,,,1000000,
+"ROCKY BRANDS, INC.",revenue,521299000,481976,381583,342260,1000,
+"ROCKY BRANDS, INC.",operating_income,51078000,37187,41488,27597,1000,
+"ROCKY BRANDS, INC.",depreciation_amortization,9862000,9845,7346,7329,1000,
+"ROCKY BRANDS, INC.",net_income,34500000,22274,27988,15762,1000,
+"ROCKY BRANDS, INC.",ebitda,60940000,47032,48834,34926,1000,
+"ROCKY BRANDS, INC.",total_debt,116028000,,,,1000,
+"ROCKY BRANDS, INC.",cash,2292000,,,,1000,
+"ROCKY BRANDS, INC.",net_debt,113736000,,,,1000,
+"ROCKY BRANDS, INC.",finance_lease_liabilities,,,,,1000,
+"ROCKY BRANDS, INC.",preferred_equity,0,,,,1000,
+"ROCKY BRANDS, INC.",noncontrolling_interest,0,,,,1000,
+"Clearway Energy, Inc.",revenue,1667000000,1429,1357,1119,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",operating_income,234000000,160,271,197,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",depreciation_amortization,756000000,682,576,502,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",net_income,-80000000,169,10,259,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",ebitda,990000000,842,847,699,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",total_debt,9436000000,,,,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",cash,333000000,,,,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",net_debt,9103000000,,,,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",finance_lease_liabilities,,,,,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",preferred_equity,0,,,,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+"Clearway Energy, Inc.",noncontrolling_interest,3853000000,,,,1000000,contract intangible amortization left out of D&A; restricted cash excluded; NCI includes redeemable 123
+Quantum Computing Inc.,revenue,18940000,682,18742,484,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,operating_income,-94364000,-51077,-72148,-28861,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,depreciation_amortization,11021000,4403,9656,3038,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,net_income,-32504000,-18674,-30948,-17118,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,ebitda,-83343000,-46674,-62492,-25823,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,total_debt,0,,,,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,cash,174280000,,,,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,net_debt,-174280000,,,,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,finance_lease_liabilities,,,,,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,preferred_equity,0,,,,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing
+Quantum Computing Inc.,noncontrolling_interest,0,,,,1000,derivative and contingent liabilities are not debt; the other current and non-current liabilities assumed with NHanced are not labelled as borrowing

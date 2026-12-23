@@ -1,0 +1,54 @@
+order,cik,name,sic,picked,reason_skipped
+1,885568,OLD DOMINION ELECTRIC COOPERATIVE,4911,no,not on a US exchange
+2,1905956,TREASURE GLOBAL INC,7389,yes,
+3,1001614,"Riley Exploration Permian, Inc.",1311,yes,
+4,60549,LOUISVILLE GAS & ELECTRIC CO /KY/,4931,no,not on a US exchange
+5,727510,"Viskase Holdings, Inc.",2836,no,not on a US exchange
+6,1578443,FirstEnergy Ohio PIRB Special Purpose Trust 2013,6189,no,not on a US exchange
+7,1097864,ON SEMICONDUCTOR CORP,3674,yes,
+8,1855509,"Twin Vee PowerCats, Co.",3730,yes,
+9,1371128,"NewHydrogen, Inc.",3081,no,not on a US exchange
+10,2077250,Stone Point Credit Income Fund - Select,,no,not on a US exchange
+11,1524358,MARRIOTT VACATIONS WORLDWIDE Corp,6531,no,"financial, shell or no SIC code"
+12,1643550,Wells Fargo Commercial Mortgage Trust 2015-C29,6189,no,not on a US exchange
+13,1603291,"EASTERN ENERGY GAS HOLDINGS, LLC",4923,no,not on a US exchange
+14,1582554,"Matinas BioPharma Holdings, Inc.",2834,yes,
+15,2061839,BMO 2025-C12 Mortgage Trust,6189,no,not on a US exchange
+16,943452,WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,3743,yes,
+17,1789307,BANK 2019-BNK22,6189,no,not on a US exchange
+18,2042460,Harvard Ave Acquisition Corp,6770,no,"financial, shell or no SIC code"
+19,894871,"Paradium.AI, Inc.",4841,yes,
+20,1889106,ALPHATIME ACQUISITION CORP,6770,no,not on a US exchange
+21,1823000,CONX Corp.,6510,no,not on a US exchange
+22,1599298,Summit Therapeutics Inc.,2834,yes,
+23,1655210,"BEYOND MEAT, INC.",2000,yes,
+24,1679788,"Coinbase Global, Inc.",6199,no,"financial, shell or no SIC code"
+25,37472,FLEXSTEEL INDUSTRIES INC,2510,yes,
+26,2047571,Toyota Auto Receivables 2025-A Owner Trust,6189,no,not on a US exchange
+27,1766140,"Unicycive Therapeutics, Inc.",2834,yes,
+28,2067876,"Versant Media Group, Inc.",4833,yes,
+29,1020214,CERUS CORP,3841,yes,
+30,1933877,Toyota Auto Receivables 2022-C Owner Trust,6189,no,not on a US exchange
+31,1582313,Xenon Pharmaceuticals Inc.,2834,no,already 3 from SIC group 28
+32,1528356,Genie Energy Ltd.,4931,yes,
+33,1436975,"Lightstone Value Plus REIT II, Inc.",6798,no,not on a US exchange
+34,1479615,Silence Therapeutics plc,2834,no,already 3 from SIC group 28
+35,1326771,Federal Home Loan Bank of Cincinnati,6111,no,not on a US exchange
+36,886163,LIGAND PHARMACEUTICALS INC,2834,no,already 3 from SIC group 28
+37,1397911,LPL Financial Holdings Inc.,6200,no,"financial, shell or no SIC code"
+38,27879,DELMARVA POWER & LIGHT CO /DE/,4931,no,not on a US exchange
+39,2045872,Bitwise Solana Staking ETF,6221,no,"financial, shell or no SIC code"
+40,948708,"SMITH MICRO SOFTWARE, INC.",7372,yes,
+41,1831915,"Cytek Biosciences, Inc.",3826,yes,
+42,1616707,Wayfair Inc.,5961,yes,
+43,1718500,"Axil Brands, Inc.",2844,no,already 3 from SIC group 28
+44,1313536,SOTHERLY HOTELS LP,7011,no,not on a US exchange
+45,1628171,"Revolution Medicines, Inc.",2836,no,already 3 from SIC group 28
+46,1109262,"BILI Social International, Inc.",5960,no,not on a US exchange
+47,2041841,Lord Abbett Private Credit Fund S,,no,not on a US exchange
+48,895456,"ROCKY BRANDS, INC.",3140,yes,
+49,1405513,"United States 12 Month Natural Gas Fund, LP",6221,no,"financial, shell or no SIC code"
+50,867038,SPINDLETOP OIL & GAS CO,1311,no,not on a US exchange
+51,1918712,ARES STRATEGIC INCOME FUND,,no,not on a US exchange
+52,1567683,"Clearway Energy, Inc.",4911,yes,
+53,1758009,Quantum Computing Inc.,7372,yes,
