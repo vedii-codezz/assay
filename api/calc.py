@@ -1,4 +1,4 @@
-"""LTM revenue, EBITDA, net income, net debt and the other EV items from SEC filings.
+"""LTM revenue, EBITDA, net income, net debt and the other EV items from SEC filings, and the valuation on them.
 
 Revenue, operating income, net income and cash come from company facts. D&A, debt and the other EV items
 come from the filing's own cash flow statement and balance sheet (api/lines.py). Everything is picked
@@ -29,7 +29,14 @@ DEBT_ELSEWHERE = ["LongTermDebt", "LongTermDebtNoncurrent", "LongTermDebtCurrent
                   "NotesPayable", "LineOfCredit", "ConvertibleDebt", "ConvertibleNotesPayable", "SecuredDebt", "UnsecuredDebt",
                   "SeniorNotes", "CommercialPaper", "OtherLongTermDebt", "DebtInstrumentCarryingAmount"]
 FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda", "net_income", "total_debt",
-           "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "net_debt"]
+           "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "net_debt",
+           "shares_outstanding", "options_outstanding", "option_exercise_price", "rsus_outstanding"]
+SHARE_AWARD = "ShareBasedCompensationArrangementByShareBasedPaymentAward"
+DILUTION = {  # name: (tag, unit)
+    "options_outstanding": (SHARE_AWARD + "OptionsOutstandingNumber", "shares"),
+    "option_exercise_price": (SHARE_AWARD + "OptionsOutstandingWeightedAverageExercisePrice", "USD/shares"),
+    "rsus_outstanding": (SHARE_AWARD + "EquityInstrumentsOtherThanOptionsNonvestedNumber", "shares"),
+}
 DAYS = 7  # tolerance for 52/53-week years
 
 
@@ -93,15 +100,19 @@ def ytd(annual, quarterly, tag, fy):
     return (now, prior) if prior else None
 
 
+NOT_MEANINGFUL = {"zero_denominator", "negative_denominator", "negative_numerator"}
+
+
 def figure(value=None, formula=None, inputs=(), na_reason=None, na_detail=None, period=(None, None), flags=(), review=()):
     """na_reason is a code from DATA_MODEL.md; na_detail says what was missing."""
-    return {"value": value, "status": "NA" if value is None else "ok", "na_reason": na_reason, "na_detail": na_detail, "formula": formula,
+    return {"value": value, "status": "ok" if value is not None else "NM" if na_reason in NOT_MEANINGFUL else "NA", "na_reason": na_reason, "na_detail": na_detail, "formula": formula,
             "inputs": list(inputs), "period_start": period[0], "period_end": period[1], "flags": list(flags),
             "review": list(review)}  # lines a flag is about, for a person to read
 
 
-def term(name, value, citation=None):
-    return {"name": name, "value": value, "unit": "currency", "currency": "USD", "citation": citation}
+def term(name, value, citation=None, unit="currency", currency="USD"):
+    return {"name": name, "value": value, "unit": unit, "currency": currency if unit != "shares" else None,
+            "citation": citation}
 
 
 def ltm(name, tags, annual, quarterly):
@@ -383,6 +394,49 @@ def review_debt(result, source, sheet):
         result["review"] += [f"{label or tag}: {v:,}" for tag, label, v in sheet["financing"]]
 
 
+def share_figures(facts, annual, quarterly):
+    """Shares outstanding from the latest filing's cover page, and disclosed options and RSUs.
+
+    Company facts leave out per-class counts, so a company with several classes may show none: NA.
+    """
+    latest = quarterly or annual
+
+    def found(source, taxonomy, tag, unit):
+        rows = facts.get("facts", {}).get(taxonomy, {}).get(tag, {}).get("units", {}).get(unit, [])
+        return [f for f in rows if f["accn"] == source.filing["accessionNumber"]]
+
+    def one(name, source, tag, rows, unit, flags=()):
+        if len({f["val"] for f in rows}) != 1 or rows[0]["val"] < 0:
+            return figure(na_reason="missing_input", na_detail=f"no single {name} in the {source.filing['form']}")
+        f = rows[0]
+        return figure(f["val"], "as reported", [term(name, f["val"], source.cite(tag, f), unit)],
+                      period=(None, f["end"]), flags=flags)
+
+    out, name = {}, "shares_outstanding"
+    cover = found(latest, "dei", "EntityCommonStockSharesOutstanding", "shares")
+    if cover:
+        newest = [f for f in cover if f["end"] == max(c["end"] for c in cover)]
+        out[name] = one(name, latest, "dei:EntityCommonStockSharesOutstanding", newest, "shares")
+    else:
+        sheet = [f for f in found(latest, "us-gaap", "CommonStockSharesOutstanding", "shares")
+                 if f["end"] == latest.filing["reportDate"]]
+        out[name] = one(name, latest, "CommonStockSharesOutstanding", sheet, "shares", ["shares_from_balance_sheet"])
+    if out[name]["value"] == 0:
+        out[name] = figure(na_reason="missing_input", na_detail="the share count is zero")
+
+    def at_period_end(source, tag, unit):
+        return [f for f in found(source, "us-gaap", tag, unit) if "start" not in f and f["end"] == source.filing["reportDate"]]
+
+    # Options and their price come from one filing: the latest that discloses them.
+    for names in (("options_outstanding", "option_exercise_price"), ("rsus_outstanding",)):
+        source = next((s for s in (quarterly, annual) if s and at_period_end(s, *DILUTION[names[0]])), latest)
+        flags = ["dilution_from_annual_report"] if quarterly and source is annual else []
+        for n in names:
+            tag, unit = DILUTION[n]
+            out[n] = one(n, source, tag, at_period_end(source, tag, unit), unit, flags)
+    return out
+
+
 def financials(cik, filings, facts, documents, scope, as_of=None):
     """documents(filing) returns that filing's primary HTML, or None.
 
@@ -442,7 +496,275 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
                    "basis": "calculated"},
         "net_income": flows["net_income"],
         **items,
+        **share_figures(facts, annual, quarterly),
         "cash": cash,
         "net_debt": total("total_debt − cash", [("total_debt", 1, total_debt), ("cash", -1, cash)],
                           flags=total_debt["flags"] + cash["flags"]),
+    }
+
+
+# ---- valuation: enterprise value, multiples, averages and implied value (docs/DATA_MODEL.md)
+
+NEAR_ZERO = 0.02  # EBITDA or net income under this share of revenue is flagged (provisional)
+MIN_FOR_RANGE = 4  # fewer usable multiples give no quartile range (the docs set no minimum)
+MIN_FOR_SENSITIVITY = 2  # leaving one out must leave something
+BRIDGE = ("net_debt", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities")
+METRICS = {"ev_ebitda": "ebitda", "ev_revenue": "revenue", "pe": "net_income"}
+AVERAGE_KEYS = {"harmonic": "harmonic_mean", "median": "median", "mean": "mean"}
+
+
+def entered(value, note, unit="currency", currency="USD"):
+    """A figure a person typed in. Without a note saying where it came from it is not used."""
+    if value is None:
+        return figure(na_reason="missing_input", na_detail="not entered")
+    if not (note or "").strip():
+        return figure(na_reason="missing_input", na_detail="entered without a source note")
+    if unit != "shares" and currency != "USD":
+        return figure(na_reason="currency_mismatch", na_detail=f"entered in {currency}; only USD")
+    return figure(value, "entered", [term("entered", value, {"source_type": "user_input", "note": note}, unit, currency)])
+
+
+def price(value, day, note, currency="USD"):
+    """A share price a person typed in, with its date and source."""
+    if value is None or value <= 0 or not day or not (note or "").strip():
+        return figure(na_reason="no_price", na_detail="a price above zero, its date and a source note are all needed")
+    if currency != "USD":
+        return figure(na_reason="currency_mismatch", na_detail=f"price in {currency}, figures in USD")
+    citation = {"source_type": "user_input", "note": note, "price_date": day}
+    return figure(value, "entered", [term("price", value, citation, "USD/shares")], period=(None, day))
+
+
+def part(company, name):
+    """A company's figure, or NA saying it was not given."""
+    return company.get(name) or figure(na_reason="missing_input", na_detail="not given")
+
+
+def merged(figures, key, extra=()):
+    return list(dict.fromkeys([x for f in figures for x in f[key]] + list(extra)))
+
+
+def derived(formula, named, value=None, na_reason=None, na_detail=None, flags=(), review=(), unit="currency"):
+    """A calculated figure. It carries each input, with its sources and flags, under "inputs"."""
+    figures = [f for _, f in named]
+    inputs = [{**term(name, f["value"], unit=f["inputs"][0]["unit"] if f["inputs"] else unit), "from": f}
+              for name, f in named]
+    return figure(value, formula, inputs, na_reason, na_detail, flags=merged(figures, "flags", flags),
+                  review=merged(figures, "review", review))
+
+
+def combine(formula, named, calculate, flags=(), review=()):
+    """calculate(*values), or NA/NM naming the first input that stops it. Missing comes before not meaningful."""
+    bad = sorted((x for x in named if x[1]["value"] is None), key=lambda x: x[1]["status"] != "NA")
+    if bad:
+        name, f = bad[0]
+        return derived(formula, named, na_reason=f["na_reason"], na_detail=f"{name}: {f['na_detail']}",
+                       flags=flags, review=review)
+    return derived(formula, named, calculate(*(f["value"] for _, f in named)), flags=flags, review=review)
+
+
+def share_count(company, price_):
+    """Shares outstanding plus disclosed dilution: RSUs in full, options by the treasury stock method.
+
+    A subject company may give dilutive_shares instead. Dilution that is not disclosed is flagged, never silent.
+    """
+    named = [("shares_outstanding", part(company, "shares_outstanding"))]
+    if part(company, "dilutive_shares")["value"] is not None:
+        named.append(("dilutive_shares", company["dilutive_shares"]))
+        return combine("shares_outstanding + dilutive_shares", named, lambda s, d: s + d)
+    options, strike, rsus = (part(company, n) for n in ("options_outstanding", "option_exercise_price", "rsus_outstanding"))
+    missing = [f"{n}: not disclosed" for n, f in (("options_outstanding", options), ("rsus_outstanding", rsus))
+               if f["value"] is None]
+    flags = ["dilution_missing"] if missing else []
+    if rsus["value"] is not None:
+        named.append(("rsus_outstanding", rsus))
+    if options["value"]:
+        named += [("options_outstanding", options), ("option_exercise_price", strike), ("price", price_)]
+
+    def count(shares, *_):
+        extra = rsus["value"] or 0
+        if options["value"]:
+            extra += options["value"] * max(price_["value"] - strike["value"], 0) / price_["value"]
+        return shares + extra
+
+    return combine("shares_outstanding + RSUs + options × (price − exercise price) ÷ price", named, count,
+                   flags=flags, review=missing)
+
+
+def bridge(company):
+    """net_debt + preferred + minority interest + finance leases. Any missing part makes it NA."""
+    debt_flags = part(company, "net_debt")["flags"]
+    leases = part(company, "finance_lease_liabilities")
+    # never count a lease twice (operating leases are never added: US GAAP)
+    inside = "includes_finance_leases" in debt_flags or "already_in_total_debt" in leases["flags"]
+    named = [(n, part(company, n)) for n in BRIDGE if not (inside and n == "finance_lease_liabilities")]
+    flags = ["includes_finance_leases"] if inside else []
+    return combine(" + ".join(n for n, _ in named), named, lambda *v: sum(v), flags=flags)
+
+
+def chosen_ebitda(company):
+    """(figure, basis): operating income + D&A, else company-adjusted EBITDA, labelled."""
+    calculated, adjusted = part(company, "ebitda"), part(company, "adjusted_ebitda")
+    if calculated["value"] is None and adjusted["value"] is not None:
+        return adjusted, "company_adjusted"
+    return calculated, "calculated" if calculated["value"] is not None else None
+
+
+def near_zero(name, driver, revenue):
+    if name == "revenue" or driver["value"] is None or driver["value"] <= 0:
+        return []
+    if revenue["value"] is None:
+        return ["near_zero_not_checked"]
+    return ["near_zero_denominator"] if driver["value"] < NEAR_ZERO * revenue["value"] else []
+
+
+def denominator(name, driver):
+    """The driver, turned into NM when it is zero or negative."""
+    if driver["value"] is None or driver["value"] > 0:
+        return driver
+    reason = "zero_denominator" if driver["value"] == 0 else "negative_denominator"
+    return {**driver, "value": None, "status": "NM", "na_reason": reason,
+            "na_detail": f"{name} is {driver['value']:,}"}
+
+
+def ratio(name, top_name, top, bottom_name, bottom, flags):
+    """top ÷ bottom. NA if either is missing, then NM for a zero or negative denominator or numerator."""
+    named = [(top_name, top), (bottom_name, denominator(bottom_name, bottom))]
+    formula = f"{top_name} ÷ {bottom_name}"
+    if top["value"] is not None and top["value"] <= 0 and named[1][1]["value"] is not None:
+        return derived(formula, named, na_reason="negative_numerator", na_detail=f"{top_name} is {top['value']:,}",
+                       flags=flags, unit="ratio")
+    return combine(formula, named, lambda t, b: t / b, flags=flags)
+
+
+def multiples(company, price_=None):
+    """Enterprise value and the three multiples for one company at an entered price."""
+    price_ = price_ or company.get("price") or price(None, None, None)
+    shares = share_count(company, price_)
+    cap = combine("price × share_count", [("price", price_), ("share_count", shares)], lambda p, s: p * s)
+    ev = combine("market_cap + ev_bridge", [("market_cap", cap), ("ev_bridge", bridge(company))], lambda c, b: c + b)
+    ebitda, basis = chosen_ebitda(company)
+    revenue, income = part(company, "revenue"), part(company, "net_income")
+    return {
+        "name": company.get("name"), "ebitda_basis": basis, "share_count": shares, "market_cap": cap,
+        "enterprise_value": ev,
+        "ev_revenue": ratio("ev_revenue", "enterprise_value", ev, "revenue", revenue, []),
+        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue)),
+        "pe": ratio("pe", "market_cap", cap, "net_income", income, near_zero("net_income", income, revenue)),
+    }
+
+
+def quantile(values, p):
+    """Inclusive quantile, as Excel QUARTILE.INC and pandas' default."""
+    s = sorted(values)
+    at = (len(s) - 1) * p
+    low = int(at)
+    return s[low] + (s[min(low + 1, len(s) - 1)] - s[low]) * (at - low)
+
+
+def average(values, method):
+    if method == "harmonic":
+        return len(values) / sum(1 / v for v in values)
+    if method == "mean":
+        return sum(values) / len(values)
+    return quantile(values, 0.5)
+
+
+def statistic(formula, used, needed, calculate, flags=()):
+    """A figure over the usable multiples, or NA too_few_values. used: (name, multiple figure)."""
+    if len(used) < needed:
+        return derived(formula, used, na_reason="too_few_values",
+                       na_detail=f"{len(used)} usable, {needed} needed", flags=flags, unit="ratio")
+    return derived(formula, used, calculate([f["value"] for _, f in used]), flags=flags, unit="ratio")
+
+
+def unverified(figures):
+    return sum(f["value"] is not None and f.get("review_status") != "verified" for f in figures)
+
+
+def valuation(peers, subject, metric, average_method="harmonic"):
+    """Peer multiples, their averages and what the chosen average implies for the subject.
+
+    peers: company dicts (as financials() returns, or entered figures) with "price" and, optionally, "included".
+    Full precision throughout; round only for display.
+    """
+    if metric not in METRICS:
+        raise ValueError(f"metric must be one of {', '.join(METRICS)}, not {metric!r}")
+    if average_method not in AVERAGE_KEYS:
+        raise ValueError(f"average_method must be harmonic, median or mean, not {average_method!r}")
+    driver_name = METRICS[metric]
+    included = [p for p in peers if p.get("included", True)]
+    rows = []
+    for peer in included:
+        m = multiples(peer)
+        rows.append({**m, "multiple": m[metric]})
+    used_pairs = [(p, r) for p, r in zip(included, rows) if r["multiple"]["value"] is not None]
+    used = [(r["name"], r["multiple"]) for _, r in used_pairs]
+
+    driver, basis = chosen_ebitda(subject) if driver_name == "ebitda" else (part(subject, driver_name), None)
+    bases = {r["ebitda_basis"] for _, r in used_pairs} | ({basis} if basis else set())
+    flags = ["mixed_ebitda_basis"] if metric == "ev_ebitda" and len(bases) > 1 else []
+
+    averages = {key: statistic(f"{method} of the usable multiples", used, 1,
+                               lambda v, m=method: average(v, m), flags)
+                for method, key in AVERAGE_KEYS.items()}
+    q1, q3 = (statistic(f"quartile {p} (inclusive)", used, MIN_FOR_RANGE, lambda v, p=p: quantile(v, p), flags)
+              for p in (0.25, 0.75))
+    chosen = averages[AVERAGE_KEYS[average_method]]
+    if q1["value"] is not None and not q1["value"] <= chosen["value"] <= q3["value"]:
+        flags = flags + ["average_outside_range"]
+
+    owed, shares = bridge(subject), share_count(subject, subject.get("price") or price(None, None, None))
+    driven = denominator(driver_name, driver)
+    near = near_zero(driver_name, driver, part(subject, "revenue"))
+
+    def implied(multiple):
+        """(enterprise value, equity value, value per share) at this multiple."""
+        named = [("multiple", multiple), (driver_name, driven)]
+        value = combine(f"multiple × {driver_name}", named, lambda m, d: m * d, flags=near)
+        if metric == "pe":
+            equity = value
+            ev = combine("implied_equity_value + ev_bridge", [("implied_equity_value", equity), ("ev_bridge", owed)],
+                         lambda e, b: e + b)
+        else:
+            ev = value
+            equity = combine("implied_enterprise_value − ev_bridge",
+                             [("implied_enterprise_value", ev), ("ev_bridge", owed)], lambda e, b: e - b)
+        if equity["value"] is not None and equity["value"] < 0:
+            equity["flags"].append("negative_equity")
+        per_share = combine("implied_equity_value ÷ share_count",
+                            [("implied_equity_value", equity), ("share_count", shares)], lambda e, s: e / s)
+        return ev, equity, per_share
+
+    ev, equity, per_share = implied(chosen)
+
+    def at_each(name, figures):
+        return [(name, f) for f in figures]
+
+    loo = []
+    if len(used) >= MIN_FOR_SENSITIVITY:
+        for i, (name, _) in enumerate(used):
+            rest = used[:i] + used[i + 1:]
+            without = statistic(f"{average_method} without {name}", rest, 1,
+                                lambda v: average(v, average_method), flags)
+            loo.append(implied(without)[2])
+    ends = {}
+    for key, pick in (("sensitivity_low", min), ("sensitivity_high", max)):
+        if not loo:
+            ends[key] = derived("leave one peer out", used, na_reason="too_few_values",
+                                na_detail=f"{len(used)} usable, {MIN_FOR_SENSITIVITY} needed", unit="ratio")
+            continue
+        stopped = next((f for f in loo if f["value"] is None), None)
+        ends[key] = stopped or derived(f"{pick.__name__} value per share, leaving one peer out",
+                                       at_each("value_per_share_without_one", loo), pick(f["value"] for f in loo))
+
+    # The figures behind this result that no person has checked. P/E multiples use neither.
+    subjects_debt = [part(subject, "net_debt")]
+    peer_debt = [part(p, "net_debt") for p, _ in used_pairs] if metric != "pe" else []
+    ebitdas = [chosen_ebitda(p)[0] for p, _ in used_pairs] + [driver] if metric == "ev_ebitda" else []
+    return {
+        "metric": metric, "average_method": average_method, "currency": "USD",
+        "rows": rows, "n_used": len(used), "n_total": len(rows), "flags": flags, **averages, "q1": q1, "q3": q3,
+        "implied_enterprise_value": ev, "implied_equity_value": equity, "implied_value_per_share": per_share,
+        "range_low": implied(q1)[2], "range_high": implied(q3)[2], **ends,
+        "needs_review": {"ebitda": unverified(ebitdas), "net_debt": unverified(peer_debt + subjects_debt)},
     }

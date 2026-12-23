@@ -124,6 +124,13 @@ class Multiples(Check):
         self.value(out["enterprise_value"], 1450)
         self.assertIn("may_be_in_total_debt", out["ev_ebitda"]["flags"])
 
+    def test_an_unreported_preferred_stock_flag_reaches_the_multiple(self):
+        none = entered(0, "test")
+        none["flags"] = ["ev_item_not_reported"]
+        out = multiples(company(preferred_equity=none), at(10))
+        self.value(out["enterprise_value"], 1420)  # 1450 - 30
+        self.assertIn("ev_item_not_reported", out["ev_ebitda"]["flags"])
+
     def test_zero_and_negative_denominators_are_nm(self):
         out = multiples(company(ebitda=0, revenue=0, net_income=-4), at(10))
         self.missing(out["ev_ebitda"], "NM", "zero_denominator")
@@ -160,15 +167,16 @@ class Multiples(Check):
         self.missing(multiples(company(net_debt=entered(200, "")), at(10))["enterprise_value"], "NA", "missing_input")
 
     def test_every_input_has_a_source(self):
-        def leaves(f):
+        names, leaves = set(), []
+
+        def walk(f):
             for i in f["inputs"]:
-                if "from" in i:
-                    yield from leaves(i["from"])
-                else:
-                    yield i
-        found = list(leaves(multiples(company(), at(10))["ev_ebitda"]))
-        self.assertTrue(found and all(i["citation"] for i in found))
-        self.assertLessEqual({"price", "shares_outstanding", "net_debt", "ebitda"}, {i["name"] for i in found})
+                names.add(i["name"])
+                walk(i["from"]) if "from" in i else leaves.append(i)
+
+        walk(multiples(company(), at(10))["ev_ebitda"])
+        self.assertTrue(leaves and all(i["citation"] for i in leaves))
+        self.assertLessEqual({"price", "shares_outstanding", "net_debt", "ebitda"}, names)
 
 
 class Averages(Check):

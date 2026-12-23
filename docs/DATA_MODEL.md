@@ -242,7 +242,13 @@ Planned (no database yet):
 
 ## Calculated values
 
-Computed in Python at full precision, rounded only for display.
+Computed in Python at full precision, rounded only for display (`api/calc.py`: `multiples()` and `valuation()`, for companies; deals are not built).
+
+- **Shares:** the latest filing's cover-page count, never an older filing's; else its balance sheet count, flagged. Several different counts, or none (usual with several share classes), give NA.
+- **Dilution:** options and their exercise price come from one filing. Options disclosed without a price give NA. Dilution not disclosed at all is flagged `dilution_missing`, naming what is missing.
+- **Finance leases** are not added when the debt lines say they include them. Otherwise a missing amount makes enterprise value NA.
+- **Entered values** (price, subject figures) need a source note, and are not used without one.
+- **Too few:** an average needs 1 usable multiple, sensitivity 2, the Q1 to Q3 range 4 (provisional).
 
 | Field | Formula |
 | --- | --- |
@@ -278,6 +284,7 @@ Computed in Python at full precision, rounded only for display.
 | `not_extracted` | Text exists but no value could be extracted and cited |
 | `zero_denominator` | Denominator is zero |
 | `negative_denominator` | Denominator below zero |
+| `negative_numerator` | Enterprise value is zero or negative: the multiple means nothing |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
 | `segment_only` | The target is part of a company, or that is not yet known: the parent's figures are not used |
@@ -285,7 +292,7 @@ Computed in Python at full precision, rounded only for display.
 | `too_few_values` | Not enough usable multiples for an average or range |
 
 - NA and NM multiples are left out of averages, and `n_used` shows it.
-- `zero_denominator` and `negative_denominator` give status `NM`; every other reason gives `NA`.
+- `zero_denominator`, `negative_denominator` and `negative_numerator` give status `NM`; every other reason gives `NA`. A missing input is reported before a meaningless one.
 
 ## Flags
 
@@ -314,6 +321,11 @@ A flagged figure still has a value and stays in averages.
 | `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |
 | `cash_includes_restricted_cash` | The only cash line on the balance sheet includes restricted cash |
 | `operating_income_calculated` | No operating income line: worked out from the statement's lines, which add up to pretax income |
+| `shares_from_balance_sheet` | No cover-page share count: the balance sheet's is used |
+| `dilution_from_annual_report` | Options or RSUs are from the 10-K, not the later 10-Q |
+| `near_zero_not_checked` | Revenue is missing, so the near-zero test could not run |
+| `negative_equity` | Implied equity value is below zero |
+| `average_outside_range` | The chosen average is outside Q1 to Q3 |
 
 A calculated figure also carries `review`: the label and amount of each line that the last few flags are about.
 
