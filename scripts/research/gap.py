@@ -56,8 +56,11 @@ def score(v):
     return out
 
 
-def load():
-    with open(RESEARCH / "sec-gap-inputs.csv", newline="") as f:
+PRIVATE = {"0001213900-24-092761", "0001641172-25-022816"}  # no SEC filings of their own
+
+
+def load(name="sec-gap-inputs.csv"):
+    with open(RESEARCH / name, newline="") as f:
         return list(csv.DictReader(f))
 
 
@@ -70,15 +73,15 @@ def results(rows):
     return {k: score(v) for k, v in companies.items()}
 
 
-def before():
-    """Proxy-only counts: the earlier hand labels, then the same with net debt required."""
+def full_year_labels():
+    """The earlier proxy-only figure: full-year denominator accepted, net debt not required."""
     with open(RESEARCH / "merger-proxy-checks.csv", newline="") as f:
         op = [r for r in csv.DictReader(f) if r["hand_deal_type"] == "op"]
-    # Sharecare's proxy has only a summary balance sheet with no debt line, so net debt is not found.
-    no_net_debt = {"0001104659-24-100688"}
-    for m in MULTIPLES:
-        had = [r for r in op if r["hand_" + m] in ("stated", "calculable")]
-        yield m, len(had), len([r for r in had if m == "pe" or r["accession"] not in no_net_debt]), len(op)
+    return {m: sum(r["hand_" + m] in ("stated", "calculable") for r in op) for m in MULTIPLES}
+
+
+def count(res, m, companies, private_missing=True):
+    return sum(res.get(k, {}).get(m) is not None for k in companies if not (private_missing and k[0] in PRIVATE))
 
 
 def verify(rows):
@@ -118,18 +121,24 @@ def report():
         for (acc, name), r in res.items():
             w.writerow([acc, name] + [fmt(r[k]) for k in money]
                        + [c for m in MULTIPLES for c in ("NA" if r[m] is None else f"{r[m]:.2f}", r[m + "_gap"], r[m + "_flag"])])
-    for m, labels, strict, op in before():
-        got = sum(r[m] is not None for r in res.values())
+    proxy, earlier = results(load("sec-gap-before.csv")), full_year_labels()
+    for m in MULTIPLES:
         need = f", target {TARGET[m]:.0%}" if m in TARGET else ""
-        print(f"{m}: proxy labels {labels}/{op} ({labels / op:.0%}), proxy strict {strict}/{op} ({strict / op:.0%}), "
-              f"with SEC data {got}/{n} ({got / n:.0%}){need}")
-        flagged = [name for (_, name), r in res.items() if r[m] is not None and r[m + "_flag"]]
+        print(f"{m}{need}")
+        for label, r in (("proxy only", proxy), ("with SEC data", res)):
+            got = count(r, m, res)
+            print(f"  {label}: {got}/{n} ({got / n:.0%}), {got}/{n - len(PRIVATE)} ({got / (n - len(PRIVATE)):.0%})")
+        print(f"  if private targets count from the proxy (rules file): proxy {count(proxy, m, res, False)}/{n}, "
+              f"SEC {count(res, m, res, False)}/{n}")
+        print(f"  earlier full-year labels: {earlier[m]}/{n}")
+        flagged = [k[1] for k in res if k[0] not in PRIVATE and res[k][m] is not None and res[k][m + "_flag"]]
         if flagged:
-            print(f"    flagged, under 2% of revenue: {', '.join(flagged)}")
+            print(f"  flagged, under 2% of revenue: {', '.join(flagged)}")
         gaps = {}
-        for (_, name), r in res.items():
-            if r[m] is None:
-                gaps.setdefault(r[m + "_gap"], []).append(name.split()[0].strip(","))
+        for (acc, name), r in res.items():
+            gap = "private company" if acc in PRIVATE else r[m + "_gap"]
+            if acc in PRIVATE or r[m] is None:
+                gaps.setdefault(gap, []).append(name.split()[0].strip(","))
         for gap, names in sorted(gaps.items(), key=lambda g: -len(g[1])):
             print(f"    {len(names)}  {gap}: {', '.join(names)}")
 
@@ -145,6 +154,8 @@ def self_test():
     assert r["equity_value"] == 12 and r["pe_flag"] == "under 2% of revenue"
     assert score({"price": 10, "shares": 5, "options": 2, "strike": 5})["equity_value"] == 60
     assert score({"equity_value": 5, "revenue": 1})["ev_revenue_gap"] == "not found: net debt"
+    k = ("0001641172-25-022816", "x")
+    assert count({k: {"pe": 1}}, "pe", [k]) == 0 and count({k: {"pe": 1}}, "pe", [k], False) == 1
     print("ok")
 
 
@@ -152,6 +163,6 @@ if __name__ == "__main__":
     if "--self-test" in sys.argv:
         self_test()
     elif "--verify" in sys.argv:
-        sys.exit(1 if verify(load()) else 0)
+        sys.exit(1 if verify(load() + load("sec-gap-before.csv")) else 0)
     else:
         report()
