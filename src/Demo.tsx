@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { peers, subject } from './sampleData.ts'
-import { AVERAGES, METRICS, average, companyMultiple, usd, usdm, valuation, x, type Average, type Metric } from './valuation.ts'
+import { AVERAGES, METRICS, average, companyMultiple, outsideRange, usd, usdm, valuation, x, type Average, type Metric } from './valuation.ts'
 import { companySource, subjectLine, useSource } from './ui.tsx'
 
 function Choice<T extends string>({ legend, name, options, value, onChange }: { legend: string; name: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
@@ -37,6 +37,8 @@ export function Demo() {
   const multiples = peers.map((p) => companyMultiple(p, metric))
   const top = Math.max(...multiples)
   const cutoff = 2 * average(multiples, 'median')
+  const outside = outsideRange(multiples, kind)
+  const kindLabel = AVERAGES.find((a) => a.id === kind)!.label
 
   return (
     <section className="px-4 py-32 text-center sm:px-10">
@@ -56,6 +58,13 @@ export function Demo() {
           <p className="sample" data-testid="subject">Sample data · {subject.name}</p>
           <p className="sample mt-3">Implied value per share</p>
           <p className="mt-3 font-serif text-[clamp(4.5rem,11vw,7.5rem)] leading-none" data-testid="value">{usd(v.perShare)}</p>
+          {outside && (
+            <p className="mt-3 text-sm text-amber" data-testid="outside">
+              {outside.index === null
+                ? `the ${kindLabel} sits ${outside.side} the range; no single peer explains it.`
+                : `one outlier, ${peers[outside.index].name}, pulls the ${kindLabel} ${outside.side} the range.`}
+            </p>
+          )}
           <p className="mt-4 text-sm text-soft">
             {x(v.multiple, 2)} {label} · equity {usdm(v.equity, 1)} · enterprise value {usdm(v.ev, 1)}
           </p>
