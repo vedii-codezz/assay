@@ -41,7 +41,7 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 
 - EBITDA and net debt Figures also carry `review_status` (`needs_review` or `verified`) and `lines`, the signed lines that sum to the value, each with its source ([DATA_MODEL.md](DATA_MODEL.md#review-of-ebitda-and-net-debt)). No endpoint to set `verified` for company figures is defined yet (TODO).
 - `flags` lists warnings (see [DATA_MODEL.md](DATA_MODEL.md#flags)); it may be empty.
-- `status` is `ok`, `NM` (zero or negative denominator) or `NA` (data missing). `citation_ids` lists the citations of all raw inputs, including indirect ones.
+- `status` is `ok`, `NM` (zero or negative denominator or enterprise value) or `NA` (data missing). `citation_ids` lists the citations of all raw inputs, including indirect ones.
 - `formula` and `inputs` are null and empty for a raw value. An input with `citation_id: null` is itself calculated.
 - Examples below leave out `formula`, `inputs` and empty `flags`, and shorten `citation_ids`, to save space. Real responses always include them in full.
 
@@ -191,6 +191,7 @@ Verify or reject a value after checking it.
   "q1": { "value": 10.64, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "q3": { "value": 14.21, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "n_used": 10, "n_total": 10, "flags": [],
+  "needs_review": { "ebitda": 11, "net_debt": 11 },
   "implied_enterprise_value": { "value": 993200000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "implied_equity_value": { "value": 928200000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
   "implied_value_per_share": { "value": 37.13, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
@@ -203,6 +204,7 @@ Verify or reject a value after checking it.
 
 - Everything from `rows[].multiple` down is `calc`. Example numbers are illustrative.
 - `range_low`/`range_high` are at Q1 and Q3; the chosen average can fall outside them.
+- `needs_review` counts the EBITDA and net debt figures behind this result (peers used and the subject) that no person has verified.
 - The top-level `flags` holds set-wide warnings such as `mixed_ebitda_basis`.
 - `rows[].name` is `companies.name` or `deals.target_name`.
 - Errors: 400, 404, 422.

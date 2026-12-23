@@ -111,7 +111,7 @@ def figure(value=None, formula=None, inputs=(), na_reason=None, na_detail=None, 
 
 
 def term(name, value, citation=None, unit="currency", currency="USD"):
-    return {"name": name, "value": value, "unit": unit, "currency": currency if unit != "shares" else None,
+    return {"name": name, "value": value, "unit": unit, "currency": currency if unit not in ("shares", "ratio") else None,
             "citation": citation}
 
 
@@ -546,20 +546,21 @@ def merged(figures, key, extra=()):
 def derived(formula, named, value=None, na_reason=None, na_detail=None, flags=(), review=(), unit="currency"):
     """A calculated figure. It carries each input, with its sources and flags, under "inputs"."""
     figures = [f for _, f in named]
-    inputs = [{**term(name, f["value"], unit=f["inputs"][0]["unit"] if f["inputs"] else unit), "from": f}
-              for name, f in named]
-    return figure(value, formula, inputs, na_reason, na_detail, flags=merged(figures, "flags", flags),
-                  review=merged(figures, "review", review))
+    # a calculated input says its own unit; a raw one has its source term's
+    inputs = [{**term(name, f["value"], unit=f.get("unit") or (f["inputs"][0]["unit"] if f["inputs"] else "currency")),
+               "from": f} for name, f in named]
+    return {**figure(value, formula, inputs, na_reason, na_detail, flags=merged(figures, "flags", flags),
+                     review=merged(figures, "review", review)), "unit": unit}
 
 
-def combine(formula, named, calculate, flags=(), review=()):
+def combine(formula, named, calculate, flags=(), review=(), unit="currency"):
     """calculate(*values), or NA/NM naming the first input that stops it. Missing comes before not meaningful."""
     bad = sorted((x for x in named if x[1]["value"] is None), key=lambda x: x[1]["status"] != "NA")
     if bad:
         name, f = bad[0]
         return derived(formula, named, na_reason=f["na_reason"], na_detail=f"{name}: {f['na_detail']}",
-                       flags=flags, review=review)
-    return derived(formula, named, calculate(*(f["value"] for _, f in named)), flags=flags, review=review)
+                       flags=flags, review=review, unit=unit)
+    return derived(formula, named, calculate(*(f["value"] for _, f in named)), flags=flags, review=review, unit=unit)
 
 
 def share_count(company, price_):
@@ -570,7 +571,7 @@ def share_count(company, price_):
     named = [("shares_outstanding", part(company, "shares_outstanding"))]
     if part(company, "dilutive_shares")["value"] is not None:
         named.append(("dilutive_shares", company["dilutive_shares"]))
-        return combine("shares_outstanding + dilutive_shares", named, lambda s, d: s + d)
+        return combine("shares_outstanding + dilutive_shares", named, lambda s, d: s + d, unit="shares")
     options, strike, rsus = (part(company, n) for n in ("options_outstanding", "option_exercise_price", "rsus_outstanding"))
     missing = [f"{n}: not disclosed" for n, f in (("options_outstanding", options), ("rsus_outstanding", rsus))
                if f["value"] is None]
@@ -587,7 +588,7 @@ def share_count(company, price_):
         return shares + extra
 
     return combine("shares_outstanding + RSUs + options × (price − exercise price) ÷ price", named, count,
-                   flags=flags, review=missing)
+                   flags=flags, review=missing, unit="shares")
 
 
 def bridge(company):
@@ -633,7 +634,7 @@ def ratio(name, top_name, top, bottom_name, bottom, flags):
     if top["value"] is not None and top["value"] <= 0 and named[1][1]["value"] is not None:
         return derived(formula, named, na_reason="negative_numerator", na_detail=f"{top_name} is {top['value']:,}",
                        flags=flags, unit="ratio")
-    return combine(formula, named, lambda t, b: t / b, flags=flags)
+    return combine(formula, named, lambda t, b: t / b, flags=flags, unit="ratio")
 
 
 def multiples(company, price_=None):
@@ -732,7 +733,7 @@ def valuation(peers, subject, metric, average_method="harmonic"):
         if equity["value"] is not None and equity["value"] < 0:
             equity["flags"].append("negative_equity")
         per_share = combine("implied_equity_value ÷ share_count",
-                            [("implied_equity_value", equity), ("share_count", shares)], lambda e, s: e / s)
+                            [("implied_equity_value", equity), ("share_count", shares)], lambda e, s: e / s, unit="USD/shares")
         return ev, equity, per_share
 
     ev, equity, per_share = implied(chosen)
@@ -751,11 +752,12 @@ def valuation(peers, subject, metric, average_method="harmonic"):
     for key, pick in (("sensitivity_low", min), ("sensitivity_high", max)):
         if not loo:
             ends[key] = derived("leave one peer out", used, na_reason="too_few_values",
-                                na_detail=f"{len(used)} usable, {MIN_FOR_SENSITIVITY} needed", unit="ratio")
+                                na_detail=f"{len(used)} usable, {MIN_FOR_SENSITIVITY} needed", unit="USD/shares")
             continue
         stopped = next((f for f in loo if f["value"] is None), None)
         ends[key] = stopped or derived(f"{pick.__name__} value per share, leaving one peer out",
-                                       at_each("value_per_share_without_one", loo), pick(f["value"] for f in loo))
+                                       at_each("value_per_share_without_one", loo), pick(f["value"] for f in loo),
+                                       unit="USD/shares")
 
     # The figures behind this result that no person has checked. P/E multiples use neither.
     subjects_debt = [part(subject, "net_debt")]

@@ -276,7 +276,7 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 
 ## NA and NM reasons
 
-`NM` (not meaningful): the denominator is zero or negative. `NA`: data is missing. Both carry one of the codes below in `na_reason`; `api/` adds what was missing in `na_detail`.
+`NM` (not meaningful): the denominator, or enterprise value, is zero or negative. `NA`: data is missing. Both carry one of the codes below in `na_reason`; `api/` adds what was missing in `na_detail`.
 
 | `na_reason` | When |
 | --- | --- |

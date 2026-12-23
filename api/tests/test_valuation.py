@@ -299,6 +299,25 @@ class Averages(Check):
         checked["ebitda"]["review_status"] = "verified"  # set by a person, never by code
         self.assertEqual(count("ev_ebitda", [checked] + FOUR[1:]), {"ebitda": 4, "net_debt": 5})
 
+    def test_every_input_says_its_unit(self):
+        units = {"price": "USD/shares", "value_per_share_without_one": "USD/shares", "shares_outstanding": "shares",
+                 "dilutive_shares": "shares", "share_count": "shares", "multiple": "ratio", "options_outstanding": "shares",
+                 "rsus_outstanding": "shares", "option_exercise_price": "USD/shares"}
+
+        def walk(f):
+            for i in f["inputs"]:
+                if "from" in i:
+                    peer_multiple = i["name"] in "ABCD"  # the averages' inputs are named after the peers
+                    self.assertEqual(i["unit"], "ratio" if peer_multiple else units.get(i["name"], "currency"), i["name"])
+                    self.assertEqual(i["currency"] is None, i["unit"] in ("shares", "ratio"), i["name"])
+                    walk(i["from"])
+
+        for metric in ("ev_ebitda", "pe"):
+            out = valuation(FOUR, subject(), metric)
+            for key in ("implied_value_per_share", "range_low", "sensitivity_high", "implied_enterprise_value"):
+                walk(out[key])
+        walk(multiples(company(), at(10))["ev_ebitda"])
+
     def test_average_outside_the_range_is_flagged(self):
         peers = [peer(n, 10) for n in "ABCD"] + [peer("E", 100)]  # q1 = q3 = 10, mean 28
         self.assertIn("average_outside_range", valuation(peers, subject(), "ev_ebitda", "mean")["flags"])
