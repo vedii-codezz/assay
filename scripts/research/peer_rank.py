@@ -115,8 +115,8 @@ def words(text, names, ordinary=frozenset()):
     return out
 
 
-def bags(companies):
-    """{accession: Counter of words}. An empty Item 1 stays, as an empty bag."""
+def corpus(companies):
+    """(Item 1 texts by accession, company names to remove, ordinary words)."""
     folder = texts_folder()
     raw = {f["accessionNumber"]: gzip.decompress((folder / f"{f['accessionNumber']}.txt.gz").read_bytes()).decode()
            for c in companies.values() for f in c["filings"]}
@@ -124,7 +124,12 @@ def bags(companies):
     for text in raw.values():
         lower.update({w for w in tokens(text) if w[0].islower()})
     ordinary = {w for w, n in lower.items() if n > len(raw) * 0.01}
-    names = name_list(companies, ordinary)
+    return raw, name_list(companies, ordinary), ordinary
+
+
+def bags(companies):
+    """{accession: Counter of words}. An empty Item 1 stays, as an empty bag."""
+    raw, names, ordinary = corpus(companies)
     return {acc: Counter(words(text, names, ordinary)) for acc, text in raw.items()}
 
 
