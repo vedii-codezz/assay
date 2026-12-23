@@ -21,7 +21,7 @@ Reproduce (needs the cache, no network): check out `916d49c` for `api/`, then `p
 | --- | --- | --- | --- | --- | --- |
 | Westinghouse | EBITDA | unflagged wrong | 2,658m | 2,697m | "Below market intangible amortization", a non-cash credit, is added to D&A as an expense |
 | Cytek | net debt | unflagged wrong | -58.4m | -66.7m | The 8.4m current portion of loan and line of credit sits inside "Other current liabilities". The safety check did not fire |
-| Wayfair | net debt | flagged wrong | 1,761m | 1,534m | 227m of short-term notes sits inside "Other current liabilities" (`debt_note_exceeds_balance_sheet`) |
+| Wayfair | net debt | flagged wrong | 1,761m | 1,534m | 227m of short-term notes sits inside "Other current liabilities" (`debt_note_exceeds_balance_sheet`; flagged, but the line is not named) |
 | TREASURE GLOBAL | net debt | flagged wrong | -1.48m | -1.49m | "Insurance loan" is not recognised as debt (`uncounted_borrowing_line`) |
 | Twin Vee | net debt | flagged wrong | -1.12m | -1.33m | The tagged cash amount includes 0.2m of restricted cash (`not_on_statement`) |
 | Clearway | EBITDA | flagged wrong | 990m | 1,320m | Contract amortization and a derivative changes line are added to D&A (`da_lines_differ`) |
@@ -42,13 +42,13 @@ All four companies with a finance lease amount recorded match. NA includes compa
 ## Read with care
 
 - One model wrote the code and read the statements. Both were committed in order, but they are not independent.
-- Judgement calls are listed per company in the lines document. None of the misses above turns into a correct value under the other reading.
+- Judgement calls are listed per company in the lines document. Twin Vee's net debt would match if restricted cash were counted, but the rule fixed before the download uses the cash line as printed, so it stays a miss. The floorplan reading does not change its result.
 - Each of the two unflagged errors is a general gap: an amortization credit read as expense, and borrowing held inside an "other liabilities" line that the debt note table does not surface.
 - Apple was not rerun here; its round 1 check stands.
 
 ## Suggested fixes, not made
 
-1. Leave out amortization of liabilities or below-market contracts from D&A, or flag any such line.
+1. Use the sign printed on the cash flow statement for D&A lines, and leave out contract, liability and derivative lines. Westinghouse prints (44) and Clearway (126); the code added both as positive amounts.
 2. Read the breakdown tables of "other liabilities" notes for loan, note and line of credit rows; count or flag them.
 3. Flag when tagged cash differs from the balance sheet cash line, and use the printed line.
 
