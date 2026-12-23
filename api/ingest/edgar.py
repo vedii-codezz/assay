@@ -22,7 +22,7 @@ class Edgar:
         self._agent, self._open, self._clock, self._sleep = agent, opener, clock, sleep
         self._last = None
 
-    def get(self, url):
+    def get(self, url, read=json.load):
         if self._last is not None:
             wait = self._last + MIN_INTERVAL - self._clock()
             if wait > 0:
@@ -30,11 +30,16 @@ class Edgar:
         self._last = self._clock()
         try:
             with self._open(urllib.request.Request(url, headers={"User-Agent": self._agent}), timeout=60) as r:
-                return json.load(r)
+                return read(r)
         except urllib.error.HTTPError as e:
             raise EdgarError(f"SEC returned HTTP {e.code} for {url}") from None
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
             raise EdgarError(f"could not read {url}: {type(e).__name__}") from None
+
+    def document(self, cik, filing):
+        """A filing's primary HTML document."""
+        url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{filing['accessionNumber'].replace('-', '')}/{filing['primaryDocument']}"
+        return self.get(url, lambda r: r.read().decode("utf-8", "replace"))
 
     def cik(self, ticker_or_cik):
         text = str(ticker_or_cik).strip()

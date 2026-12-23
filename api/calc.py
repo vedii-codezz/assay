@@ -1,11 +1,15 @@
-"""LTM revenue, EBITDA, net income and net debt from SEC company facts.
+"""LTM revenue, EBITDA, net income, net debt and the other EV items from SEC filings.
 
-Pure functions over two things EDGAR returns: the filing list and company facts. Facts are picked by
-the accession number of one 10-K and one 10-Q and matched by period dates, never by `fy` or `fp`.
-Values are whole USD, never rounded. A missing input is NA with a reason, never zero.
+Revenue, operating income, net income and cash come from company facts. D&A, debt and the other EV items
+come from the filing's own cash flow statement and balance sheet (api/lines.py). Everything is picked
+by the accession number of one 10-K and one 10-Q and matched by period dates, never by `fy` or `fp`.
+Values are whole USD, never rounded. A missing input is NA with a reason.
+Rules: docs/research/sec-financials-rules.md.
 """
 from datetime import date
 
+from . import lines
+from .ingest import statements
 from .ingest.edgar import latest_reports
 
 # First tag present wins. Totals come before narrower tags.
@@ -16,14 +20,14 @@ FLOWS = {
     "net_income": ["NetIncomeLoss", "ProfitLoss"],
 }
 DA_COMBINED = ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"]
-DA_PARTS = ["Depreciation", "AmortizationOfIntangibleAssets"]  # both or neither
 CASH = ["CashAndCashEquivalentsAtCarryingValue", "Cash"]
 DEBT_TOTAL = ["DebtLongtermAndShorttermCombinedAmount"]
-DEBT_NONCURRENT = ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "ConvertibleDebtNoncurrent"]
-DEBT_CURRENT = ["DebtCurrent", "LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent", "ConvertibleDebtCurrent"]
-# Debt tags the rules do not add, because each may or may not sit inside a tag that is added. Their presence is flagged.
-DEBT_OTHER = ["CommercialPaper", "NotesPayable", "SecuredDebt", "UnsecuredDebt", "OtherLongTermDebt", "OtherShortTermBorrowings",
-              "LineOfCredit", "ConvertibleNotesPayable", "SeniorNotes"]
+# Debt balances that rule out "no debt" if tagged anywhere in the filing.
+DEBT_ELSEWHERE = ["LongTermDebt", "LongTermDebtNoncurrent", "LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings",
+                  "NotesPayable", "LineOfCredit", "ConvertibleDebt", "ConvertibleNotesPayable", "SecuredDebt", "UnsecuredDebt",
+                  "SeniorNotes", "CommercialPaper", "OtherLongTermDebt", "DebtInstrumentCarryingAmount"]
+FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda", "net_income", "total_debt",
+           "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "net_debt"]
 DAYS = 7  # tolerance for 52/53-week years
 
 
@@ -38,25 +42,31 @@ def length(f):
 class Source:
     """Facts from one filing."""
 
-    def __init__(self, facts, filing, cik):
+    def __init__(self, facts, filing, cik, document=None):
         self.gaap = facts.get("facts", {}).get("us-gaap", {})
         self.filing, self.cik = filing, cik
+        tables = statements.parse(document) if document else []
+        self.sheet = statements.balance_sheet(tables)
+        self.flow = statements.cash_flow(tables)
+        self.made = {}  # facts built from statement lines, keyed by a made-up tag
 
     def all(self, tag):
+        if tag in self.made:
+            return self.made[tag]
         return [f for f in self.gaap.get(tag, {}).get("units", {}).get("USD", []) if f["accn"] == self.filing["accessionNumber"]]
 
-    def cite(self, tag, fact):
+    def cite(self, tag, fact, label=None):
         accession = self.filing["accessionNumber"]
         return {"accession_number": accession, "form": self.filing["form"], "filed_date": self.filing["filingDate"],
-                "xbrl_tag": f"us-gaap:{tag}", "period_start": fact.get("start"), "period_end": fact["end"],
+                "xbrl_tag": tag if ":" in tag else f"us-gaap:{tag}", "label": label, "period_start": fact.get("start"), "period_end": fact["end"],
                 "document_url": f"https://www.sec.gov/Archives/edgar/data/{self.cik}/{accession.replace('-', '')}/{self.filing['primaryDocument']}",
                 "passage": None}  # TODO: find the passage (DATA_MODEL citations)
 
-    def instant(self, tags):
+    def instant(self, tags, above=None):
         """(tag, fact) at the balance sheet date, or None."""
         for tag in tags:
             for f in self.all(tag):
-                if "start" not in f and f["end"] == self.filing["reportDate"]:
+                if "start" not in f and f["end"] == self.filing["reportDate"] and (above is None or f["val"] > above):
                     return tag, f
         return None
 
@@ -119,11 +129,31 @@ def total(formula, named, flags=()):
 
 
 def depreciation(annual, quarterly):
-    found = [ltm("depreciation_amortization", [tag], annual, quarterly) for tag in DA_COMBINED]
-    if usable := [f for f in found if f["value"] is not None]:
-        return max(usable, key=lambda f: f["value"])  # a filer with several uses the narrower ones for part of the total
-    parts = [(tag, 1, ltm(tag, [tag], annual, quarterly)) for tag in DA_PARTS]
-    return total(" + ".join(DA_PARTS), parts, flags=["da_summed_from_two_tags"])  # one tag may already hold both
+    """The cash flow statement's D&A line, or its separate D&A lines added together."""
+    counts = []
+    for source in filter(None, (annual, quarterly)):
+        found = lines.da_lines(source.flow)
+        if found is None:
+            return figure(na_reason="not_extracted", na_detail=f"no cash flow statement read from the {source.filing['form']}")
+        source.made["cash_flow_da"] = lines.by_period(found)
+        counts.append(len(found))
+    result = ltm("depreciation_amortization", ["cash_flow_da"], annual, quarterly)
+    if result["value"] is None:
+        result["na_detail"] = "no depreciation or amortization line for every period on the cash flow statement"
+        return result
+    for term_ in result["inputs"]:  # cite the lines, not the made-up tag
+        source = annual if term_["citation"]["form"] == annual.filing["form"] else quarterly
+        fact = next(f for f in source.made["cash_flow_da"] if f["end"] == term_["citation"]["period_end"]
+                    and f["start"] == term_["citation"]["period_start"])
+        term_["citation"].update(xbrl_tag=" + ".join(fact["tags"]), label=" + ".join(fact["labels"]))
+    if len(set(counts)) > 1:
+        result["flags"].append("da_lines_differ")  # the 10-K and 10-Q split D&A differently
+    for tag in DA_COMBINED:  # a bigger tagged total means a line may have been missed
+        tagged = ltm("check", [tag], annual, quarterly)["value"]
+        if tagged is not None and tagged > result["value"] * 1.01:
+            result["flags"].append("da_tags_exceed_cash_flow")
+            break
+    return result
 
 
 def balance(name, source, found):
@@ -133,49 +163,86 @@ def balance(name, source, found):
     return figure(f["val"], "as reported", [term(name, f["val"], source.cite(tag, f))], period=(None, f["end"]))
 
 
-def debt(source):
-    """A total tag, or noncurrent plus current. A missing tag does not prove zero."""
-    if found := source.instant(DEBT_TOTAL):
-        return balance("total_debt", source, found)
-    parts, flags = [], []
-    if noncurrent := source.instant(DEBT_NONCURRENT):
-        parts.append(noncurrent)
-        if current := source.instant(DEBT_CURRENT):
-            parts.append(current)
+def summed(name, source, found, flags):
+    """A figure from balance sheet lines: (tag, label, value) each with its citation."""
+    end = source.filing["reportDate"]
+    return figure(sum(v for _, _, v in found), " + ".join(label or tag for tag, label, _ in found),
+                  [term(name, v, source.cite(tag, {"end": end}, label)) for tag, label, v in found], period=(None, end), flags=flags)
+
+
+def zero(source, flag):
+    """Nothing on a balance sheet that adds up. No line to cite, so it is always flagged."""
+    return figure(0, "no line on the balance sheet", period=(None, source.filing["reportDate"]), flags=[flag])
+
+
+def balance_sheet_items(source):
+    """total_debt, finance_lease_liabilities, preferred_equity, noncontrolling_interest."""
+    names = ("total_debt", "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest")
+    sheet = lines.read_balance_sheet(source.sheet, source.filing["reportDate"])
+    problem = None
+    if sheet is None:
+        problem = f"no balance sheet read from the {source.filing['form']}"
+    elif not sheet["complete"]:
+        problem = "the liability lines read do not add up to total liabilities"
+    if problem:
+        out = {n: figure(na_reason="not_extracted", na_detail=problem) for n in names}
+    else:
+        out = {}
+        flags = ["includes_finance_leases"] if sheet["debt_includes_leases"] else []
+        if found := source.instant(DEBT_TOTAL):  # the filer's own total
+            out["total_debt"] = balance("total_debt", source, found)
+            if sheet["debt"] and abs(sum(v for _, _, v in sheet["debt"]) - out["total_debt"]["value"]) > sheet["tolerance"]:
+                out["total_debt"]["flags"].append("balance_sheet_debt_lines_differ")
+        elif sheet["debt"]:
+            out["total_debt"] = summed("total_debt", source, sheet["debt"], flags)
+            if (note := source.instant(["LongTermDebt"])) and note[1]["val"] > out["total_debt"]["value"] * 1.05:
+                out["total_debt"]["flags"].append("debt_note_exceeds_balance_sheet")
+        elif (other := source.instant(DEBT_ELSEWHERE, above=0)):
+            out["total_debt"] = figure(na_reason="not_extracted", na_detail=f"no debt line, but {other[0]} is tagged elsewhere")
         else:
-            flags.append("current_debt_not_reported")
-    elif whole := source.instant(["LongTermDebt"]):  # already includes the current portion
-        parts.append(whole)
-    if not any(tag == "DebtCurrent" for tag, _ in parts) and (short := source.instant(["ShortTermBorrowings"])):
-        if not any(tag in DEBT_CURRENT and f["val"] == short[1]["val"] for tag, f in parts):  # else one line, tagged twice
-            parts.append(short)
-    if parts and parts[0][0] == "LongTermDebt" and (other := source.instant(["DebtCurrent", "ConvertibleDebtCurrent"])):
-        # It may or may not be inside LongTermDebt, and guessing either way can be wrong.
-        return figure(na_reason="not_extracted", na_detail=f"cannot tell whether {other[0]} is inside LongTermDebt")
-    if not any(tag in DEBT_NONCURRENT or tag == "LongTermDebt" for tag, _ in parts):
-        detail = "only current debt is tagged" if parts or source.instant(DEBT_CURRENT) else "no debt tag on the balance sheet"
-        return figure(na_reason="missing_input", na_detail=detail)
-    if any(source.instant([tag]) for tag in DEBT_OTHER):
-        flags.append("other_debt_tag_present")
-    if any("CapitalLease" in tag for tag, _ in parts):
-        flags.append("includes_finance_leases")
-    return figure(sum(f["val"] for _, f in parts), " + ".join(tag for tag, _ in parts),
-                  [term(tag, f["val"], source.cite(tag, f)) for tag, f in parts], period=(None, parts[0][1]["end"]), flags=flags)
+            out["total_debt"] = zero(source, "no_debt_reported")
+        for name, key in (("preferred_equity", "preferred"), ("noncontrolling_interest", "noncontrolling")):
+            out[name] = summed(name, source, sheet[key], []) if sheet[key] else zero(source, "ev_item_not_reported")
+    # Finance leases are often only in the notes, so their absence from the balance sheet proves nothing.
+    held = ["already_in_total_debt"] if sheet and sheet["debt_includes_leases"] else []
+    if sheet and sheet["leases"]:
+        out["finance_lease_liabilities"] = summed("finance_lease_liabilities", source, sheet["leases"], held)
+    else:
+        parts = [source.instant([t]) for t in ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent")]
+        found = [source.instant(["FinanceLeaseLiability", "CapitalLeaseObligations"])]
+        found = found if found[0] else parts if all(parts) else []
+        out["finance_lease_liabilities"] = (
+            summed("finance_lease_liabilities", source, [(tag, None, f["val"]) for tag, f in found], held) if found
+            else figure(na_reason="missing_input", na_detail="no finance lease amount tagged at the balance sheet date"))
+    return out
 
 
-def financials(cik, filings, facts, as_of=None):
+def financials(cik, filings, facts, documents, scope, as_of=None):
+    """documents(filing) returns that filing's primary HTML, or None.
+
+    scope says what is being valued: "company", "part" (a segment or a set of assets) or "unknown".
+    The filer's figures are used only for "company"; there is no default, so a deal cannot inherit them.
+    """
+    if scope not in ("company", "part", "unknown"):
+        raise ValueError(f"scope must be company, part or unknown, not {scope!r}")
     annual_filing, quarterly_filing = latest_reports(filings, as_of)
     if not annual_filing:
         raise ValueError(f"CIK {cik} has no 10-K" + (f" filed before {as_of}" if as_of else ""))
-    annual = Source(facts, annual_filing, cik)
-    quarterly = Source(facts, quarterly_filing, cik) if quarterly_filing else None
+    head = {"cik": cik, "name": facts.get("entityName"), "currency": "USD", "as_of": as_of, "scope": scope,
+            "filings": [f["accessionNumber"] for f in (annual_filing, quarterly_filing) if f]}
+    if scope != "company":
+        detail = ("the target is part of this company" if scope == "part"
+                  else "not known whether the target is the whole company") + "; the parent's figures are not used"
+        return {**head, **{n: figure(na_reason="segment_only", na_detail=detail) for n in FIGURES}}
+    annual = Source(facts, annual_filing, cik, documents(annual_filing))
+    quarterly = Source(facts, quarterly_filing, cik, documents(quarterly_filing)) if quarterly_filing else None
     flows = {name: ltm(name, tags, annual, quarterly) for name, tags in FLOWS.items()}
     da = depreciation(annual, quarterly)
     sheet = quarterly or annual
-    total_debt, cash = debt(sheet), balance("cash", sheet, sheet.instant(CASH))
+    items = balance_sheet_items(sheet)
+    total_debt, cash = items["total_debt"], balance("cash", sheet, sheet.instant(CASH))
     return {
-        "cik": cik, "name": facts.get("entityName"), "currency": "USD", "as_of": as_of,
-        "filings": [f["accessionNumber"] for f in (annual_filing, quarterly_filing) if f],
+        **head,
         "revenue": flows["revenue"],
         "operating_income": flows["operating_income"],
         "depreciation_amortization": da,
@@ -183,7 +250,7 @@ def financials(cik, filings, facts, as_of=None):
                            [("operating_income", 1, flows["operating_income"]), ("depreciation_amortization", 1, da)], flags=da["flags"]),
                    "basis": "calculated"},
         "net_income": flows["net_income"],
-        "total_debt": total_debt,
+        **items,
         "cash": cash,
         "net_debt": total("total_debt − cash", [("total_debt", 1, total_debt), ("cash", -1, cash)], flags=total_debt["flags"]),
     }

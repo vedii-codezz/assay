@@ -16,7 +16,8 @@ def main():
     try:
         edgar = Edgar()
         cik = edgar.cik(a.company)
-        result = financials(cik, edgar.filings(cik, a.as_of), edgar.facts(cik), a.as_of)
+        result = financials(cik, edgar.filings(cik, a.as_of), edgar.facts(cik),
+                            lambda filing: edgar.document(cik, filing), "company", a.as_of)
     except (EdgarError, ValueError) as e:
         sys.exit(str(e))
     print(json.dumps(result, indent=2, ensure_ascii=False))

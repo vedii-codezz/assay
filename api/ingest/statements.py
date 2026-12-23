@@ -1,0 +1,123 @@
+"""Read the balance sheet and cash flow statement out of an inline XBRL 10-K or 10-Q.
+
+Company facts say what was tagged, not which statement it sits on or what the line is called.
+"""
+import re
+from html.parser import HTMLParser
+
+
+class _Parser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.contexts, self.tables, self.stack = {}, [], []  # stack: open tables
+        self.units, self.unit = {}, None
+        self.context = self.field = None
+        self.open = []  # open ix:nonFraction elements
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "xbrli:context":
+            self.context = self.contexts[a["id"]] = {"start": None, "end": None, "dims": False}
+        elif tag in ("xbrli:startdate", "xbrli:enddate", "xbrli:instant"):
+            self.field = "start" if tag == "xbrli:startdate" else "end"
+        elif tag in ("xbrldi:explicitmember", "xbrldi:typedmember") and self.context:
+            self.context["dims"] = True
+        elif tag == "xbrli:unit":
+            self.unit = a["id"]
+            self.units[self.unit] = []
+        elif tag == "xbrli:measure" and self.unit:
+            self.field = "measure"
+        elif tag == "table":
+            self.stack.append([])
+            self.tables.append(self.stack[-1])
+        elif tag == "tr" and self.stack:
+            self.stack[-1].append({"cells": [], "facts": []})
+        elif tag in ("td", "th") and self.stack and self.stack[-1]:
+            self.stack[-1][-1]["cells"].append("")
+        elif tag == "ix:nonfraction":
+            fact = {**a, "text": ""}
+            self.open.append(fact)
+            if self.stack and self.stack[-1]:
+                row = self.stack[-1][-1]
+                if len(row["cells"]) > 1:  # facts in the label cell are parentheticals
+                    row["facts"].append(fact)
+
+    def handle_endtag(self, tag):
+        if tag == "xbrli:context":
+            self.context = None
+        elif tag == "xbrli:unit":
+            self.unit = None
+        elif tag == "table" and self.stack:
+            self.stack.pop()
+        elif tag == "ix:nonfraction" and self.open:
+            self.open.pop()
+
+    def handle_data(self, data):
+        if self.field == "measure" and self.unit and data.strip():
+            self.units[self.unit].append(data.strip())
+            self.field = None
+        if self.field and self.context and data.strip():
+            self.context[self.field] = data.strip()
+            self.field = None
+        for fact in self.open:
+            fact["text"] += data
+        if self.stack and self.stack[-1] and self.stack[-1][-1]["cells"]:
+            self.stack[-1][-1]["cells"][-1] += data
+
+
+def _number(fact):
+    """Whole units, or None if the element is not a plain number."""
+    text, fmt = fact["text"].strip().replace(",", "").replace("\xa0", ""), fact.get("format", "")
+    if "zero" in fmt or text in ("-", "—", "–"):
+        return 0
+    if not re.fullmatch(r"\d+(\.\d+)?", text):
+        return None
+    value = round(float(text) * 10 ** int(fact.get("scale", 0)), 4)
+    value = int(value) if value == int(value) else value
+    return -value if fact.get("sign") == "-" else value
+
+
+def parse(document):
+    """Tables as lists of rows: {"label", "facts": [{tag, value, unit, start, end, dims}]}. USD amounts only."""
+    p = _Parser()
+    p.feed(document)
+    tables = []
+    for table in p.tables:
+        rows = []
+        for row in table:
+            facts = []
+            for f in row["facts"]:
+                value, context = _number(f), p.contexts.get(f.get("contextref"))
+                if value is not None and context and p.units.get(f.get("unitref")) == ["iso4217:USD"]:
+                    facts.append({"tag": f["name"], "value": value, "unit": 10 ** int(f.get("scale", 0)), **context})
+            label = next((" ".join(c.split()) for c in row["cells"] if c.strip()), "")
+            rows.append({"label": label, "facts": facts})
+        tables.append(rows)
+    return tables
+
+
+def _has(table, *names):
+    return any(f["tag"] in names for row in table for f in row["facts"])
+
+
+def _span(tables, last, first, reach):
+    """Rows from the nearest table holding one of `first` through the first table holding one of `last`."""
+    for j, table in enumerate(tables):
+        if not _has(table, *last):
+            continue
+        for i in range(j, max(-1, j - reach - 1), -1):
+            if _has(tables[i], *first):
+                return [row for t in tables[i:j + 1] for row in t]
+    return None
+
+
+def balance_sheet(tables):
+    return _span(tables, ["us-gaap:LiabilitiesAndStockholdersEquity"], ["us-gaap:Assets"], 2)
+
+
+def cash_flow(tables):
+    ends = ["us-gaap:NetCashProvidedByUsedInFinancingActivities",
+            "us-gaap:NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"]
+    starts = ["us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss", "us-gaap:IncomeLossFromContinuingOperations",
+              "us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest"]
+    return _span(tables, ends, starts, 3)

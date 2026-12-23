@@ -61,13 +61,18 @@ def compare():
         folder = CACHE / "companies" / str(cik)
         read = lambda name: json.loads((folder / name).read_text())
         filings = merge_pages(read("submissions.json"), read, proxy["date"])
-        ours = financials(cik, filings, read("facts.json"), proxy["date"])
+        def document(filing):
+            found = next(folder.glob(f"*_{filing['accessionNumber']}.htm"), None)
+            return found.read_text(errors="replace") if found else None
+
+        scope = "part" if acc == SEGMENT else "company"
+        ours = financials(cik, filings, read("facts.json"), document, scope, proxy["date"])
         for name in PARTS:
             want, tol, sources = checked(rows, name)
             f = ours[name]
             got = f["value"]
             if acc == SEGMENT:
-                result = "mismatch"
+                result = "segment"  # not a company figure; reported apart
             elif want is None and got is None:
                 result = "both missing"
             elif want is None or got is None or abs(got - want) > tol:
@@ -88,14 +93,15 @@ def main():
         w = csv.DictWriter(f, out[0].keys(), lineterminator="\n")
         w.writeheader()
         w.writerows(out)
-    n = len({r["accession"] for r in out})
+    n = len({r["accession"] for r in out} - {SEGMENT})
     for name in PARTS:
         c = Counter(r["result"] for r in out if r["figure"] == name)
-        bad = [r for r in out if r["figure"] == name and r["result"] != "match"]
+        bad = [r for r in out if r["figure"] == name and r["result"] not in ("match", "both missing", "segment")]
         na = sum(not r["ours_usd"] for r in bad)
+        c["match"] += 0
         print(f"{'*' if name in FIGURES else ' '} {name:26} match {c['match']:2}/{n}  NA {na:2}  wrong value {len(bad) - na:2}")
-    summed = [r for r in out if r["figure"] == "ebitda" and "da_summed_from_two_tags" in r["flags"]]
-    print(f"EBITDA summed from two D&A tags: {len(summed)}, of which wrong: {sum(r['result'] != 'match' for r in summed)}")
+    parent = [r for r in out if r["result"] == "segment" and r["ours_usd"]]
+    print(f"segment deal: {len(parent)} figures taken from the parent (must be 0)")
     other = [r for r in out if r["result"] == "match" and r["our_filings"] != r["checked_filings"]]
     print(f"equal values citing different filings: {len(other)}", *[f"  {r['company']} {r['figure']}" for r in other], sep="\n")
 
