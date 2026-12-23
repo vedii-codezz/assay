@@ -41,3 +41,14 @@ The method is tuned on the development half, committed and frozen, then run once
 - The 33 proxies not labelled operating company, including 5 asset sales, were not rechecked by hand.
 - SEC's filing list gives each company's SIC code today, not at the proxy date.
 - The pool is rich in bankers' peers, so scores will be higher than against every listed company.
+
+## Added before scoring
+Added after the download and before any ranking was scored. The measures and targets above are unchanged.
+
+- **Locked key:** `peer-key-locked.csv`, settled from the filing lists. 362 of 432 pairs have a usable 10-K, 52 are unmatched and 18 are companies with no 10-K. A later error is reported with results under both keys.
+- **Primary ranking:** one of "word matching" or "word matching plus SIC", named from the development half before the final run. The two targets apply to it alone.
+- Also reported: the lowest and highest target score; how many targets beat, tie and lose to SIC only.
+- **Peers in both halves:** the number, and the final score with them removed from both the counted peers and the candidates.
+- **All banker pairs:** found peers over every pair for the final-half targets, matched or not; and over all 432 pairs, where the 9 targets never searched count as not found.
+- **Failed extraction:** the company stays in the pool with empty text.
+- **"Why this peer" examples (seed 20261224):** Accolade, ON24, Axalta, Agile Therapeutics, PTC.

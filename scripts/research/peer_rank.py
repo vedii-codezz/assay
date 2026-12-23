@@ -27,6 +27,7 @@ MAX_DF = (0.1, 0.25, 0.5)           # words in more than this share of descripti
 SIC_WEIGHT = (0.05, 0.1, 0.2, 0.4)  # added to the cosine, times the SIC match (0 to 1)
 FROZEN = None                       # {"max_df", "sic_weight", "primary"}, set from the development half
 RESULT = OUT / "peer-final.json"
+KEY_SHA256 = "d1d0daebbe3fd61c0c8a203d3e29cc22eb7f1fbe30141598df14e338592e1462"
 
 
 # ---- data
@@ -53,6 +54,13 @@ def texts_folder():
 def usable(company, day):
     found = versions(company["filings"], [day])
     return found[0]["accessionNumber"] if found else None
+
+
+def locked_key():
+    data = (OUT / "peer-key-locked.csv").read_bytes()
+    if hashlib.sha256(data).hexdigest() != KEY_SHA256:
+        sys.exit("peer-key-locked.csv has changed since it was locked. Show results with both keys.")
+    return read("peer-key-locked.csv")
 
 
 # ---- words
@@ -231,7 +239,8 @@ def check():
         except (OSError, EOFError) as e:
             bad.append(f"{path}: {type(e).__name__}")
             continue
-        if len(data) < 20000 or not re.search(rb"(?i)</(html|body|xbrl|ix:\w+)>", data[-4000:]) or b"Request Rate Threshold" in data[:5000]:
+        end = re.sub(rb"(?s)<!--.*?-->", b"", data[-100000:])[-4000:]  # some filers append long comments
+        if len(data) < 20000 or not re.search(rb"(?i)</(html|body|xbrl|document|ix:\w+)>", end) or b"Request Rate Threshold" in data[:5000]:
             bad.append(f"{path}: {len(data)} bytes, ends {data[-60:]!r}")
     print(f"{len(companies)} companies, {len(todo)} 10-Ks, {len(bad)} bad")
     print("\n".join(bad))
@@ -281,7 +290,7 @@ def sample(count):
 
 
 def develop():
-    companies, key = pool(), read("peer-key-locked.csv")
+    companies, key = pool(), locked_key()
     bag, these = bags(companies), targets(key, "dev")
     for max_df in MAX_DF:
         for weight in SIC_WEIGHT:
@@ -297,7 +306,7 @@ def final():
     if subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, cwd=HERE).stdout.strip():
         sys.exit("Commit everything first.")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=HERE).stdout.strip()
-    companies, key = pool(), read("peer-key-locked.csv")
+    companies, key = pool(), locked_key()
     bag = bags(companies)
     settings = FROZEN["max_df"], FROZEN["sic_weight"]
     these = targets(key, "test")
@@ -322,7 +331,7 @@ def final():
     found = {half: {m: sum(sum(r["peers"][m].values()) for r in res) for m in scores} for half, res in (("dev", dev), ("test", results))}
     out = {
         "commit": commit, "settings": FROZEN,
-        "key_sha256": hashlib.sha256((OUT / "peer-key-locked.csv").read_bytes()).hexdigest(),
+        "key_sha256": KEY_SHA256,
         "scores": scores,
         "against_sic": {m: {"gain": sum(g) / len(g), "interval95": interval(g), "wins": sum(x > 1e-9 for x in g),
                             "ties": sum(abs(x) <= 1e-9 for x in g), "losses": sum(x < -1e-9 for x in g)} for m, g in gains.items()},

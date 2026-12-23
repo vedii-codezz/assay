@@ -1,0 +1,884 @@
+cik,role,name,former_names,sic
+4281,peer,Howmet Aerospace Inc.,Arconic Inc.; ALCOA INC.; ALCOA INC; ALUMINUM CO OF AMERICA,3350
+4447,target,HESS CORP,AMERADA HESS CORP,2911
+4904,peer,AMERICAN ELECTRIC POWER CO INC,AMERICAN ELECTRIC POWER COMPANY INC,4911
+9984,peer,BARNES GROUP INC,,3490
+16040,peer,CABOT CORP,CABOT CORP,2890
+18926,peer,"Lumen Technologies, Inc.","CENTURYLINK, INC; CENTURYTEL INC; CENTURY TELEPHONE ENTERPRISES INC",4813
+19584,peer,CHEMED CORP,ROTO-ROOTER INC,8082
+21344,peer,COCA COLA CO,,2080
+25743,peer,"TherapeuticsMD, Inc.","AMHN, Inc.; CROFF ENTERPRISES INC; CROFF OIL CO",2834
+28917,peer,"DILLARD'S, INC.",DILLARDS INC; DILLARD DEPARTMENT STORES INC,5311
+29989,peer,OMNICOM GROUP INC.,OMNICOM GROUP INC,7311
+30305,peer,DUCOMMUN INC /DE/,,3728
+32604,peer,EMERSON ELECTRIC CO,,3600
+33185,peer,EQUIFAX INC,EQUIFAX INC,7320
+34088,peer,EXXON MOBIL CORP,EXXON CORP,2911
+39899,target,TEGNA INC,GANNETT CO INC /DE/,4833
+43196,peer,"GRAY MEDIA, INC","GRAY MEDIA, INC; GRAY TELEVISION INC; GRAY COMMUNICATIONS SYSTEMS INC /GA/",4833
+45919,peer,HARTE HANKS INC,HARTE HANKS COMMUNICATIONS INC,7331
+46619,peer,HEICO CORP,,3724
+48287,peer,HNI CORP,HON INDUSTRIES INC,2522
+49071,peer,HUMANA INC,,6324
+51644,peer,"INTERPUBLIC GROUP OF COMPANIES, INC.",INTERPUBLIC GROUP OF COMPANIES INC,7311
+52988,peer,JACOBS SOLUTIONS INC.,JACOBS ENGINEERING GROUP INC /DE/,1600
+54381,target,KAMAN Corp,,3760
+64803,peer,CVS HEALTH Corp,CVS CAREMARK CORP; CVS/CAREMARK CORP; CVS CORP; MELVILLE CORP,5912
+65984,peer,ENTERGY CORP /DE/,ENTERGY CORP/FL,4911
+66382,peer,"MILLERKNOLL, INC.",HERMAN MILLER INC; MILLER HERMAN INC,2520
+69891,peer,NATIONAL BEVERAGE CORP,,2086
+72333,target,NORDSTROM INC,,5651
+72741,peer,EVERSOURCE ENERGY,NORTHEAST UTILITIES; NORTHEAST UTILITIES SYSTEM,4911
+72903,peer,XCEL ENERGY INC,NORTHERN STATES POWER CO /MN/,4931
+74303,peer,OLIN Corp,,2800
+76605,peer,PATRICK INDUSTRIES INC,,3714
+77476,peer,PEPSICO INC,,2080
+78890,peer,BRINKS CO,PITTSTON CO,4731
+79879,peer,PPG INDUSTRIES INC,,2851
+82811,peer,REGAL REXNORD CORP,REGAL BELOIT CORP,3569
+84839,peer,ROLLINS INC,,7340
+89800,peer,SHERWIN WILLIAMS CO,,5200
+93410,peer,CHEVRON CORP,CHEVRONTEXACO CORP,2911
+95029,peer,STURM RUGER & CO INC,,3480
+96021,peer,SYSCO CORP,,5140
+96793,target,SUNLINK HEALTH SYSTEMS INC,KRUG INTERNATIONAL CORP,8062
+104918,peer,AVISTA CORP,WASHINGTON WATER POWER CO,4931
+107687,peer,WINNEBAGO INDUSTRIES INC,,3716
+110621,peer,RPM INTERNATIONAL INC/DE/,RPM INC/OH/,2851
+275880,peer,PARSONS CORP,PARSON CORP,7373
+277509,peer,FEDERAL SIGNAL CORP /DE/,,3711
+314808,target,Valaris Ltd,Valaris plc; Ensco Rowan plc; Ensco plc; Ensco International plc; ENSCO INTERNATIONAL INC; ENERGY SERVICE COMPANY INC,1381
+320193,peer,Apple Inc.,APPLE INC; APPLE COMPUTER INC; APPLE COMPUTER INC/ FA,3571
+320340,target,CoreCard Corp,INTELLIGENT SYSTEMS CORP,7372
+350868,target,"ITERIS, INC.",ITERIS HOLDINGS  INC; ODETICS INC,3669
+351817,target,"SILVERBOW RESOURCES, INC.",SWIFT ENERGY CO,1311
+352541,peer,ALLIANT ENERGY CORP,ALLIANT ENERGY CORP; INTERSTATE ENERGY CORP; WPL HOLDINGS INC,4931
+352915,peer,UNIVERSAL HEALTH SERVICES INC,,8062
+354647,peer,CVB FINANCIAL CORP,CVB FINANCIAL CORP,6022
+354963,peer,SHENANDOAH TELECOMMUNICATIONS CO/VA/,,4813
+708821,peer,PAR TECHNOLOGY CORP,,3578
+715787,peer,INTERFACE INC,,2273
+717423,peer,MURPHY OIL CORP,MURPHY OIL CORP /DE,1311
+717605,peer,HEXCEL CORP /DE/,,2821
+717954,peer,UNIFIRST CORP,,7200
+723254,peer,CINTAS CORP,,2320
+730263,peer,THOR INDUSTRIES INC,,3716
+731766,peer,UNITEDHEALTH GROUP INC,UNITED HEALTHCARE CORP,6324
+731802,peer,ATMOS ENERGY CORP,,4924
+743238,target,"SHYFT GROUP, INC.",SPARTAN MOTORS INC,3531
+763744,peer,LCI INDUSTRIES,DREW INDUSTRIES Inc; DREW INDUSTRIES INC; DREW INDUSTRIES INCORPORATED,3714
+764622,peer,PINNACLE WEST CAPITAL CORP,,4911
+769397,peer,"Autodesk, Inc.",AUTODESK INC,7372
+773840,peer,HONEYWELL INTERNATIONAL INC,ALLIEDSIGNAL INC; ALLIED SIGNAL INC,3724
+775158,peer,OSHKOSH CORP,OSHKOSH TRUCK CORP,3711
+779152,peer,JACK HENRY & ASSOCIATES INC,HENRY JACK & ASSOCIATES INC,7373
+784977,peer,PORTLAND GENERAL ELECTRIC CO /OR/,,4911
+785161,peer,Encompass Health Corp,HEALTHSOUTH CORP; HEALTHSOUTH REHABILITATION CORP,8060
+789019,peer,MICROSOFT CORP,,7372
+789570,peer,MGM Resorts International,MGM MIRAGE; MGM GRAND INC,7011
+790526,peer,"RadNet, Inc.","RadNet, Inc.; PRIMEDEX HEALTH SYSTEMS INC",8071
+794367,peer,"Macy's, Inc.",FEDERATED DEPARTMENT STORES INC /DE/,5311
+794619,target,AMERICAN WOODMARK CORP,,2430
+797468,peer,OCCIDENTAL PETROLEUM CORP /DE/,,1311
+798354,peer,FISERV INC,,7389
+805928,peer,"Axogen, Inc.",LECTEC CORP /MN/,3845
+806968,peer,WPP plc,WPP GROUP PLC,7311
+813672,peer,CADENCE DESIGN SYSTEMS INC,,7372
+816761,peer,TERADATA CORP /DE/,TERADATA CORP /DE/,7372
+819793,peer,"ALBANY INNOVATIVE MATERIALS, INC. /DE/",ALBANY INTERNATIONAL CORP /DE/,2221
+821189,peer,EOG RESOURCES INC,ENRON OIL & GAS CO,1311
+831641,peer,TETRA TECH INC,,8711
+832428,peer,E.W. SCRIPPS Co,SCRIPPS E W CO /DE,4833
+851968,peer,MOHAWK INDUSTRIES INC,MOHAWK INDUSTRIES INC.,2273
+857005,target,PTC INC.,PARAMETRIC TECHNOLOGY CORP,7372
+858470,peer,Coterra Energy Inc.,CABOT OIL & GAS CORP,1311
+861878,peer,STERICYCLE INC,,4955
+868857,peer,AECOM,AECOM TECHNOLOGY CORP,8711
+874499,peer,GULFPORT ENERGY CORP,WRT ENERGY CORP,1311
+876883,peer,Stagwell Inc,MDC Stagwell Holdings Inc; MDC PARTNERS INC; MDC CORP INC; MDC COMMUNICATIONS CORP,7311
+879526,peer,WABASH NATIONAL Corp,WABASH NATIONAL CORP /DE,3715
+883241,peer,SYNOPSYS INC,,7372
+884624,peer,Orthofix Medical Inc.,ORTHOFIX INTERNATIONAL N V,3841
+884713,target,Primo Water Corp /CN/,COTT CORP /CN/,2086
+885639,peer,KOHLS Corp,KOHLS CORPORATION,5311
+885978,peer,U S PHYSICAL THERAPY INC /NV,,8000
+891103,peer,"Match Group, Inc.",IAC/INTERACTIVECORP; INTERACTIVECORP; USA INTERACTIVE; USA NETWORKS INC; HSN INC; SILVER KING COMMUNICATIONS INC,7370
+893538,peer,SM Energy Co,ST MARY LAND & EXPLORATION CO,1311
+893949,peer,"Pediatrix Medical Group, Inc.","MEDNAX, INC.; PEDIATRIX MEDICAL GROUP INC",8060
+897723,peer,SANMINA CORP,SANMINA-SCI CORP; SANMINA CORP/DE,3672
+906553,peer,BOYD GAMING CORP,,7011
+907471,peer,"PATHWARD FINANCIAL, INC.",META FINANCIAL GROUP INC; FIRST MIDWEST FINANCIAL INC,6021
+908937,peer,SIRIUS XM HOLDINGS INC.,SIRIUS XM HOLDINGS INC.; SIRIUS XM RADIO INC.; SIRIUS SATELLITE RADIO INC; CD RADIO INC,4832
+910638,peer,3D SYSTEMS CORP,3D SYSTEMS CORP; 3 D SYSTEMS CORP,7372
+911216,peer,PALATIN TECHNOLOGIES INC,INTERFILM INC,2834
+915389,peer,EASTMAN CHEMICAL CO,,2821
+917520,peer,INTEGRA LIFESCIENCES HOLDINGS CORP,INTEGRA LIFESCIENCES CORP,3841
+921738,peer,"PENN Entertainment, Inc.",PENN NATIONAL GAMING INC,7011
+922224,peer,PPL Corp,PP&L RESOURCES INC,4911
+926326,peer,"OMNICELL, INC.","OMNICELL, Inc; OMNICELL INC /CA/; OMNICELL COM /CA/",3571
+926617,peer,Aspira Women's Health Inc.,"VERMILLION, INC.; CIPHERGEN BIOSYSTEMS INC",2835
+930157,peer,RENTOKIL INITIAL PLC /FI,RENTOKIL INITIAL PLC                                    /FI,8741
+935036,peer,"ACI WORLDWIDE, INC.",TRANSACTION SYSTEMS ARCHITECTS INC,7372
+1001614,peer,"Riley Exploration Permian, Inc.",TENGASCO INC,1311
+1004989,target,"SPAR Group, Inc.",SPAR GROUP INC; PIA MERCHANDISING SERVICES INC,7389
+1012477,peer,AVADEL PHARMACEUTICALS PLC,FLAMEL TECHNOLOGIES SA,2834
+1013857,peer,PEGASYSTEMS INC,,7374
+1014739,peer,"Option Care Health, Inc.","BioScrip, Inc.; MIM CORP",8082
+1021162,peer,TRIUMPH GROUP INC,TRIUMPH GROUP INC /,3720
+1022321,peer,GENESIS ENERGY LP,,4610
+1023731,peer,8X8 INC /DE/,NETERGY NETWORKS INC; 8X8 INC,7374
+1024478,peer,"ROCKWELL AUTOMATION, INC",ROCKWELL AUTOMATION INC; ROCKWELL  AUTOMATION INC; ROCKWELL INTERNATIONAL CORP; NEW ROCKWELL INTERNATIONAL CORP,3829
+1029199,peer,"EURONET WORLDWIDE, INC.",EURONET WORLDWIDE INC; EURONET SERVICES INC,6099
+1031296,peer,FIRSTENERGY CORP,,4911
+1031308,peer,BENTLEY SYSTEMS INC,,7372
+1038357,peer,PIONEER NATURAL RESOURCES CO,,1311
+1039065,peer,OSI SYSTEMS INC,OSI SYSTEMS INC,3674
+1047862,peer,CONSOLIDATED EDISON INC,,4931
+1058290,peer,COGNIZANT TECHNOLOGY SOLUTIONS CORP,,7371
+1062506,peer,ATLANTICA INC,,6770
+1065280,peer,NETFLIX INC,NETFLIX COM INC,7841
+1070412,peer,CNX Resources Corp,CONSOL ENERGY INC; CONSOL Energy Inc,1311
+1070423,peer,PLAINS ALL AMERICAN PIPELINE LP,,4610
+1071739,peer,CENTENE CORP,,6324
+1083446,peer,"Astrana Health, Inc.","Apollo Medical Holdings, Inc.; SICLONE INDUSTRIES INC",8742
+1090012,peer,DEVON ENERGY CORP/DE,DEVON ENERGY CORP; DEVON DELAWARE CORP,1311
+1091223,peer,MATERIALISE NV,,7372
+1091667,peer,"CHARTER COMMUNICATIONS, INC. /MO/",CHARTER COMMUNICATIONS INC /MO/,4841
+1092796,peer,"SMITH & WESSON BRANDS, INC.",AMERICAN OUTDOOR BRANDS CORP; AMERICAN OUTDOOR BRANDS CORPORATON; SMITH & WESSON HOLDING CORP; SAF T HAMMER CORP/NV; LOST COAST VENTURES INC,3480
+1094285,peer,TELEDYNE TECHNOLOGIES INC,,3812
+1095565,peer,HEALTHSTREAM INC,,7370
+1101239,peer,EQUINIX INC,,6798
+1108426,peer,TXNM ENERGY INC,PNM RESOURCES INC; PNM RESOURCES; MANZANO CORP,4911
+1109357,peer,EXELON CORP,,4931
+1110611,target,ON24 INC.,ON24 INC,7372
+1110805,target,NuStar Energy L.P.,VALERO L P; SHAMROCK LOGISTICS LP,4610
+1111711,peer,NISOURCE INC.,NISOURCE INC/DE; NEW NISOURCE INC,4931
+1123360,peer,GLOBAL PAYMENTS INC,,7389
+1126956,peer,SPIRE INC,LACLEDE GROUP INC,4924
+1127537,peer,Pulmonx Corp,PULMONX,3841
+1130310,peer,CENTERPOINT ENERGY INC,CENTERPOINT ENERGY INC; RELIANT ENERGY REGCO INC,4911
+1130464,peer,Bright Horizon Energy Corp,BLACK HILLS CORP /SD/; BLACK HILLS HOLDING CORP,4911
+1131383,peer,STANTEC INC,,8711
+1136893,peer,"Fidelity National Information Services, Inc.",CERTEGY INC; EQUIFAX PS INC,7389
+1142417,peer,"NEXSTAR MEDIA GROUP, INC.",NEXSTAR BROADCASTING GROUP INC,4833
+1156039,peer,"Elevance Health, Inc.","Anthem, Inc.; WELLPOINT, INC; WELLPOINT INC; ANTHEM INC",6324
+1163165,peer,CONOCOPHILLIPS,CORVETTEPORSCHE CORP,2911
+1166691,peer,COMCAST CORP,AT&T COMCAST CORP,4841
+1174922,peer,WYNN RESORTS LTD,,7011
+1175454,peer,"CORPAY, INC.",FLEETCOR TECHNOLOGIES INC,7389
+1178253,peer,SCYNEXIS INC,,2834
+1179929,peer,"MOLINA HEALTHCARE, INC.",MOLINA HEALTHCARE INC,6324
+1192448,peer,GLAUKOS Corp,,3841
+1260221,peer,TransDigm Group INC,TD HOLDING CORP,3728
+1261249,target,AGILE THERAPEUTICS INC,,2834
+1279495,peer,BAYTEX ENERGY CORP.,BAYTEX ENERGY TRUST,1381
+1287213,peer,"DOUGLAS DYNAMICS, INC",DOUGLAS DYNAMICS HOLDINGS INC,3531
+1295401,peer,"Bancorp, Inc.",,6021
+1297996,peer,"DIGITAL REALTY TRUST, INC.","Digital Realty Trust, Inc.",6798
+1309108,peer,WEX Inc.,Wright Express CORP,7389
+1323468,peer,GLOBAL PARTNERS LP,Global Partners LP,5171
+1323885,peer,"AtriCure, Inc.",,3841
+1324948,peer,RBC Bearings INC,,3562
+1325618,peer,IRADIMED CORP,,3841
+1326110,peer,"ImmunityBio, Inc.","NantKwest, Inc.; Conkwest, Inc.; ZelleRx Corp",2836
+1326160,peer,Duke Energy CORP,Duke Energy Holding Corp.; Deer Holding Corp.,4931
+1332349,peer,Brookdale Senior Living Inc.,,8050
+1337013,peer,"InfuSystem Holdings, Inc","HAPC, Inc.; Healthcare Acquisition Partners Corp.",3841
+1339005,peer,FEMASYS INC,,3841
+1350653,peer,"Alphatec Holdings, Inc.","Alphatec Holdings, Inc.",3841
+1357615,peer,"KBR, INC.",,1600
+1361113,peer,VARONIS SYSTEMS INC,,7372
+1364885,target,"Spirit AeroSystems Holdings, Inc.",,3728
+1365135,peer,Western Union CO,,7389
+1367644,peer,Emergent BioSolutions Inc.,,2834
+1370450,peer,"Willdan Group, Inc.",,8711
+1370946,peer,Owens Corning,Owens Corning (Reorganized) Inc.,3290
+1384905,peer,"RingCentral, Inc.",RingCentral Inc,7374
+1386278,peer,GREEN DOT CORP,GREEN DOT CORP,6199
+1392972,peer,"PROS Holdings, Inc.",,7371
+1393434,peer,"OCULAR THERAPEUTIX, INC",I-THERAPEUTIX INC,2834
+1393584,peer,American Well Corp,,7389
+1398733,peer,"Aquestive Therapeutics, Inc.","MonoSol Rx, Inc.",2834
+1401914,peer,"Dare Bioscience, Inc.",Cerulean Pharma Inc.; Tempo Pharmaceuticals Inc,2834
+1410384,peer,"Q2 Holdings, Inc.","CBG Holdings, Inc.; CBG Holdings Inc",7372
+1412408,peer,"Phreesia, Inc.",Phreesia Inc,7389
+1418135,peer,Keurig Dr Pepper Inc.,"Dr Pepper Snapple Group, Inc.; CSAB Inc.",2080
+1420800,peer,Enovis CORP,Colfax CORP,3842
+1423221,peer,Quanex Building Products CORP,,3350
+1425450,peer,ORTHOPEDIATRICS CORP,,3841
+1428336,peer,"HEALTHEQUITY, INC.",HEALTHEQUITY INC,7389
+1431695,target,Olo Inc.,"MOBO SYSTEMS, INC; MOBO SYSTEMS INC",7389
+1432133,peer,KALTURA INC,,7372
+1434621,peer,"LendingTree, Inc.","Tree.com, Inc.",6163
+1440972,peer,Lithium Argentina AG,Lithium Americas (Argentina) Corp.; LITHIUM AMERICAS CORP.; Western Lithium USA Corp; WESTERN LITHIUM CANADA CORP,1000
+1443669,peer,Proto Labs Inc,,3440
+1446847,peer,IRONWOOD PHARMACEUTICALS INC,,2834
+1448431,peer,OptimizeRx Corp,,7389
+1451505,peer,Transocean Ltd.,,1381
+1459839,peer,"SI-BONE, Inc.",SI-Bone Inc.,3841
+1477449,peer,"Teladoc Health, Inc.","Teladoc, Inc.",8011
+1481646,target,"Accolade, Inc.",Accolade LLC,7389
+1486159,peer,Chord Energy Corp,Oasis Petroleum Inc.,1311
+1494650,peer,"OptiNose, Inc.",,2834
+1496443,peer,"Paysign, Inc.","3PEA INTERNATIONAL, INC.",7389
+1505952,peer,"Huckleberry.ai, Inc.","DOMO, INC.; SHACHO, INC.",7372
+1509589,peer,"CIVITAS RESOURCES, INC.","Bonanza Creek Energy, Inc.",1311
+1512673,peer,"Block, Inc.","Square, Inc.",7372
+1512762,peer,"Coherus Oncology, Inc.","Coherus BioSciences, Inc.; BioGenerics, Inc.",2836
+1517375,peer,"Sprout Social, Inc.",,7372
+1517396,peer,STRATASYS LTD.,OBJET LTD,3577
+1520006,peer,Matador Resources Co,,1311
+1520697,peer,"Acadia Healthcare Company, Inc.",,8093
+1522540,peer,"Marqeta, Inc.",,7372
+1528129,target,"Vital Energy, Inc.","Laredo Petroleum, Inc.; Laredo Petroleum Holdings, Inc.",1311
+1528287,peer,NeuroPace Inc,,3841
+1529274,peer,"ALKAMI TECHNOLOGY, INC.","ALKAMI TECHNOLOGY, INC,",7372
+1529864,peer,"Enova International, Inc.","Enova International, Inc.",6141
+1531978,target,"Paragon 28, Inc.",,3841
+1533232,peer,Brookfield Renewable Partners L.P.,Brookfield Renewable Energy Partners L.P.,4911
+1538716,peer,Oportun Financial Corp,"Progreso Financiero Holdings, Inc.",6199
+1539838,peer,"Diamondback Energy, Inc.","Diamondback Energy, Inc.",1311
+1551306,peer,"Progyny, Inc.","Auxogyn, Inc.; Auxogyn Inc",8090
+1552033,peer,TransUnion,"TransUnion Holding Company, Inc.",7320
+1552275,peer,Sunoco LP,Susser Petroleum Partners LP,2911
+1552797,peer,"Delek Logistics Partners, LP",,4610
+1559865,peer,"EVERTEC, Inc.",,7374
+1560327,peer,"Rapid7, Inc.",Rapid7 Inc,7372
+1564408,peer,Snap Inc,Snap Inc; Snapchat Inc,7370
+1567683,peer,"Clearway Energy, Inc.","NRG Yield, Inc.; NRG Yieldco, Inc.",4911
+1568100,peer,"PagerDuty, Inc.",,7372
+1568651,peer,"Oscar Health, Inc.","Oscar Health, Inc.; Mulberry Health Inc.",6324
+1569345,peer,"Sprinklr, Inc.","Sprinklr, Inc.",7372
+1580560,peer,Flywire Corp,peerTransfer Corp,7389
+1584509,peer,Aramark,ARAMARK Holdings Corp,5812
+1585521,peer,"Zoom Communications, Inc.","Zoom Video Communications, Inc.",7370
+1587732,peer,"ONE Gas, Inc.",,4924
+1589526,peer,Blue Bird Corp,Hennessy Capital Acquisition Corp.,3713
+1590714,peer,Element Solutions Inc,Platform Specialty Products Corp,2890
+1590895,target,"Caesars Entertainment, Inc.","Eldorado Resorts, Inc.; Eclair Holdings Co",7011
+1599298,peer,Summit Therapeutics Inc.,Summit Therapeutics plc; Summit Corp plc,2834
+1603145,peer,"XPLR Infrastructure, LP","NextEra Energy Partners, LP; NEXTERA ENERGY PARTNERS, LP",4911
+1603454,peer,Celcuity Inc.,Celcuity LLC,8071
+1604950,peer,scPharmaceuticals Inc.,,2834
+1611115,peer,"Omada Health, Inc.",,8000
+1612630,peer,JOINT Corp,,6794
+1614178,peer,"Yext, Inc.",,7374
+1616318,target,Vista Outdoor Inc.,,3480
+1616862,target,Axalta Coating Systems Ltd.,,2851
+1618673,peer,Performance Food Group Co,,5141
+1618921,peer,"Walgreens Boots Alliance, Inc.",,5912
+1625278,peer,"NERDWALLET, INC.",,7374
+1625791,peer,Kornit Digital Ltd.,,3555
+1626450,peer,"Commerce.com, Inc.","BigCommerce Holdings, Inc.",7372
+1627223,peer,Chemours Co,"Chemours Company, LLC",2800
+1628171,peer,"Revolution Medicines, Inc.",,2836
+1628908,peer,"Evolent Health, Inc.",,8741
+1630627,peer,"TREACE MEDICAL CONCEPTS, INC.",,3841
+1632127,peer,"Cable One, Inc.",,4841
+1633917,peer,"PayPal Holdings, Inc.",,7389
+1634997,target,"Avangrid, Inc.","Iberdrola USA, Inc.",4911
+1636422,peer,"Health Catalyst, Inc.","HQC Holdings, Inc.",7370
+1638833,peer,"Surgery Partners, Inc.",,8062
+1639920,peer,Spotify Technology S.A.,,4832
+1640428,peer,"EverQuote, Inc.","EverQuote, Inc.",7370
+1643615,peer,"Onterris, Inc.","Montrose Environmental Group, Inc.",8742
+1650107,peer,COCA-COLA EUROPACIFIC PARTNERS plc,COCA-COLA EUROPEAN PARTNERS plc; COCA-COLA EUROPEAN PARTNERS LTD; Spark Orange Ltd,2086
+1650164,peer,"Toast, Inc.",,7374
+1651311,target,Merus N.V.,Merus B.V.,2834
+1652044,peer,Alphabet Inc.,,7370
+1653558,peer,"Priority Technology Holdings, Inc.","M I Acquisitions, Inc.",7389
+1653653,peer,"Red Rock Resorts, Inc.","Red Rock Resorts, Inc.; Station Casinos Corp.",7011
+1657573,peer,"Xometry, Inc.",,7389
+1658566,peer,Permian Resources Corp,"Centennial Resource Development, Inc.; Silver Run Acquisition Corp",1311
+1660134,peer,"Okta, Inc.",,7372
+1660280,peer,"Tenable Holdings, Inc.",,7372
+1662991,peer,Sezzle Inc.,Sezzle Inc.,7389
+1671284,target,"NeueHealth, Inc.",Bright Health Group Inc.; Bright Health Inc.,6324
+1673743,peer,"Hinge Health, Inc.",,7374
+1676725,peer,"IDEAYA Biosciences, Inc.",,2834
+1681622,target,Varex Imaging Corp,Varex Imaging Corp,3679
+1682745,peer,VERRA MOBILITY Corp,"Gores Holdings II, Inc.",4700
+1687221,peer,"REV Group, Inc.",,3711
+1688568,peer,DXC Technology Co,"Everett SpinCo, Inc.",7374
+1689923,target,"Alteryx, Inc.",,7372
+1698990,peer,Magnolia Oil & Gas Corp,TPG Pace Energy Holdings Corp.,1311
+1701051,target,"WideOpenWest, Inc.",,4841
+1707753,peer,Elastic N.V.,Elasticsearch Global BV,7372
+1710340,peer,"Eton Pharmaceuticals, Inc.",,2834
+1711269,peer,"Evergy, Inc.","Monarch Energy Holding, Inc.",4931
+1715497,peer,Borr Drilling Ltd,,1381
+1720592,peer,Repay Holdings Corp,Thunder Bridge Acquisition Ltd,7389
+1724521,peer,"Arcus Biosciences, Inc.",,2834
+1725255,peer,AdaptHealth Corp.,DFB Healthcare Acquisitions Corp.,8082
+1725872,target,"BM Technologies, Inc.",Megalith Financial Acquisition Corp,6022
+1728205,target,Piedmont Lithium Inc.,Piedmont Lithium Ltd,1400
+1729149,peer,"VIEMED HEALTHCARE, INC.",,8090
+1733998,peer,Northwest Natural Holding Co,,4924
+1734722,peer,"UiPath, Inc.",,7372
+1735948,target,Greenbrook TMS Inc.,,8090
+1737706,peer,SEADRILL Ltd,NEW SDRL LTD.,1381
+1739940,peer,Cigna Group,"Cigna Corp; Halfmoon Parent, Inc.",6324
+1754820,target,"Desktop Metal, Inc.",Trine Acquisition Corp.,3559
+1759655,peer,"Privia Health Group, Inc.",PH Group Parent Corp.,8000
+1766368,peer,"Mayville Engineering Company, Inc.",,3460
+1776661,peer,Advantage Solutions Inc.,Advantage Solutions Inc.; Conyers Park II Acquisition Corp.,7389
+1780312,peer,"AST SpaceMobile, Inc.","AST SpaceMobile, Inc.; New Providence Acquisition Corp.",4899
+1782170,peer,"Remitly Global, Inc.",,7389
+1786205,peer,"Arcellx, Inc.",,2836
+1786352,peer,"BILL Holdings, Inc.","BILL Holdings, Inc.; Bill.com Holdings, Inc.",7372
+1792849,peer,"HighPeak Energy, Inc.",,1381
+1794515,peer,ZoomInfo Technologies Inc.,,7372
+1794669,peer,"Shift4 Payments, Inc.","Shift4 Payments, Inc.",7389
+1799191,peer,"Starling Oncology, Inc.","Oncology Institute, Inc.; DFP HEALTHCARE ACQUISITIONS CORP.",8011
+1801170,peer,"CLOVER HEALTH INVESTMENTS, CORP. /DE",Social Capital Hedosophia Holdings Corp. III,6324
+1803901,target,"Talkspace, Inc.",Hudson Executive Investment Corp.,8000
+1807846,target,MONEYLION INC.,Fusion Acquisition Corp.,6199
+1809104,peer,"Alight, Inc. / Delaware","Alight Group, Inc.; Foley Trasimene Acquisition Corp.",7389
+1809519,peer,"GoodRx Holdings, Inc.",,7374
+1815849,peer,"ATI Physical Therapy, Inc.",Fortress Value Acquisition Corp. II,8050
+1816233,target,"Sharecare, Inc.",Falcon Capital Acquisition Corp.,8000
+1816613,peer,Markforged Holding Corp,one,3577
+1818502,peer,OppFi Inc.,FG New America Acquisition Corp.,6199
+1819810,peer,Redwire Corp,Genesis Park Acquisition Corp.,3760
+1819994,peer,Rocket Lab Corp,"Rocket Lab USA, Inc.; Vector Acquisition Corp",3760
+1821825,peer,Organon & Co.,,2834
+1823306,peer,Lightspeed Commerce Inc.,Lightspeed POS Inc.,7372
+1825079,peer,"Velo3D, Inc.",JAWS Spitfire Acquisition Corp,3559
+1831097,peer,"agilon health, inc.","Agilon Health Topco, Inc.",8090
+1832466,peer,"Alignment Healthcare, Inc.",,6324
+1832511,peer,P3 Health Partners Inc.,Foresight Acquisition Corp.,8000
+1833835,peer,Paysafe Ltd,,7389
+1834376,peer,InnovAge Holding Corp.,"TCO GROUP HOLDINGS, INC.",8000
+1834494,target,"MeridianLink, Inc.","Project Angel Parent, LLC",7372
+1835512,target,Terran Orbital Corp,Tailwind Two Acquisition Corp.,3760
+1836176,target,Fathom Digital Manufacturing Corp,Fathom Digital Manufacturing; Altimar Acquisition Corp. II,3440
+1836833,peer,Planet Labs PBC,"dMY Technology Group, Inc. IV",3663
+1839341,target,"Core Scientific, Inc./tx",Power & Digital Infrastructure Acquisition Corp.,6199
+1841408,peer,Dave Inc./DE,"VPC Impact Acquisition Holdings III, Inc.",6199
+1841666,peer,APA Corp,,1311
+1844452,peer,"Intuitive Machines, Inc.",Inflection Point Acquisition Corp.,3812
+1845257,peer,"LifeStance Health Group, Inc.",,8000
+1845815,peer,Payoneer Global Inc.,"New Starship Parent, Inc.",7389
+1847590,target,Bowman Consulting Group Ltd.,,8742
+1848309,peer,Sigma Lithium Corp,Sigma Lithium Resources Corp,1000
+1850453,peer,Mynaric AG,,4899
+1861560,peer,"Nuvalent, Inc.",,2834
+1861795,peer,Definitive Healthcare Corp.,,7372
+1866175,peer,Crescent Energy Co,IE PubCo Inc.,1311
+1866692,peer,"Amplitude, Inc.",,7372
+1868778,peer,Informatica Inc.,,7372
+1883085,peer,Pagaya Technologies Ltd.,,6199
+1895262,peer,Noble Corp plc,Noble Finco Ltd,1381
+1902733,peer,"nCino, Inc.",,7372
+1910851,peer,R1 RCM Inc. /DE,PROJECT ROADRUNNER PARENT INC.,8741
+1922335,peer,Syra Health Corp,,7361
+1932393,peer,GE HealthCare Technologies Inc.,GE Healthcare Holding LLC,3844
+1941365,peer,"MasterBrand, Inc.",,2511
+1966983,peer,LITHIUM AMERICAS CORP.,1397468 B.C. Ltd.,1000
+1967649,peer,Vestis Corp,"Epic NewCo, Inc.",5190
+1971213,peer,"Sinclair, Inc.",,4833
+1980088,peer,MACH NATURAL RESOURCES LP,,1311
+1991792,peer,"CG Oncology, Inc.",,2836
+1993004,peer,"NorthWestern Energy Group, Inc.",,4931
+2018064,peer,"TechTarget, Inc.","Toro CombineCo, Inc.",4822
+2099039,peer,Wise Group plc,,7389
+1555279,random,908 Devices Inc.,,3826
+946454,random,FG Group Holdings Inc.,"BALLANTYNE STRONG, INC.; BALLANTYNE OF OMAHA INC",3861
+912615,random,URBAN OUTFITTERS INC,,5651
+1470129,random,VisitIQ Corp.,"Capstone Technologies Group Inc.; China Bilingual Technology & Education Group Inc.; DESIGNER EXPORT, INC",7372
+1907730,random,Yotta Acquisition Corp,,5500
+1637880,random,"Tri-State Generation & Transmission Association, Inc.",,4911
+1506251,random,"Citius Pharmaceuticals, Inc.","Trail One, Inc.; TrailOne, Inc.",2834
+1354866,random,Byrna Technologies Inc.,Security Devices International Inc.,3690
+1504461,random,NGL Energy Partners LP,Silverthorne Energy Partners LP,4922
+1844862,random,"Solid Power, Inc.",Decarbonization Plus Acquisition Corp III,3690
+1807166,random,Amesite Inc.,Amesite Operating Co,7372
+927355,random,TESSCO TECHNOLOGIES INC,,5065
+906709,random,NEKTAR THERAPEUTICS,INHALE THERAPEUTIC SYSTEMS INC; INHALE THERAPEUTIC SYSTEMS,2834
+277948,random,CSX CORP,,4011
+1296445,random,"ORMAT TECHNOLOGIES, INC.",,4911
+1958140,random,"Atlanta Braves Holdings, Inc.",,7900
+1891856,random,"GEN Restaurant Group, Inc.",,5812
+357294,random,HOVNANIAN ENTERPRISES INC,,1531
+1385849,random,ENERGY FUELS INC,,1400
+850209,random,"FOOT LOCKER, INC.",FOOT LOCKER INC; VENATOR GROUP INC; WOOLWORTH CORPORATION,5661
+1576885,random,"Acumen Pharmaceuticals, Inc.",,2836
+868082,random,EVERFLOW EASTERN PARTNERS LP,,1311
+8146,random,"AstroNova, Inc.",ASTRO MED INC /NEW/,3577
+1952853,random,Massimo Group,,3790
+1615063,random,"Inspired Entertainment, Inc.",Hydra Industries Acquisition Corp.,7372
+1032220,random,"MAXIMUS, INC.",MAXIMUS INC,7389
+1060391,random,"REPUBLIC SERVICES, INC.",REPUBLIC SERVICES INC,4953
+1482554,random,"Hartford Creative Group, Inc.","Hartford Great Health Corp.; Photoamigo, Inc.",7374
+1874218,random,Revelstone Capital Acquisition Corp.,,4522
+1839530,random,"XBP Global Holdings, Inc.","XBP Europe Holdings, Inc.; CF Acquisition Corp. VIII",7389
+949858,random,"ACHIEVE LIFE SCIENCES, INC.","ONCOGENEX PHARMACEUTICALS, INC.; SONUS PHARMACEUTICALS INC",2835
+1401667,random,"PUMA BIOTECHNOLOGY, INC.",INNOVATIVE ACQUISITIONS CORP,2834
+1692427,random,"NCS Multistage Holdings, Inc.",,1389
+916540,random,DARLING INGREDIENTS INC.,DARLING INTERNATIONAL INC,2070
+1069533,random,RGC RESOURCES INC,,4923
+896622,random,"APTARGROUP, INC.",APTARGROUP INC,3089
+1072379,random,NORTHWEST BIOTHERAPEUTICS INC,,2834
+1546417,random,"Bloomin' Brands, Inc.","Bloomin' Brands, Inc.",5812
+1966494,random,"CARGO Therapeutics, Inc.",,2836
+835011,random,"SEMPREON, INC",MGP INGREDIENTS INC; MIDWEST GRAIN PRODUCTS INC,5180
+1827899,random,Crown PropTech Acquisitions,,5072
+912728,random,FORWARD AIR CORP,LANDAIR SERVICES INC,4731
+912544,random,NovelStem International Corp.,NovelStem International Corp; HOLLYWOOD MEDIA CORP; HOLLYWOOD COM INC; BIG ENTERTAINMENT INC,5990
+1524025,random,"TILLY'S, INC.",,5600
+1985554,random,ALPHA DIGITAL VOLTZ INC.,Londax Corp.,7371
+1836875,random,Nuvve Holding Corp.,NB Merger Corp.,3690
+1722684,random,"WYNDHAM HOTELS & RESORTS, INC.",,7011
+1342936,random,"Rivulet Entertainment, Inc.","Advanced Voice Recognition Systems, Inc; SAMOYED ENERGY CORP",1311
+2062583,random,"MiniMed Group, Inc.","MDT Sub Holdings, Inc.",3841
+1402829,random,Orion Group Holdings Inc,Orion Marine Group Inc,1600
+1396814,random,"Pacira BioSciences, Inc.","Pacira Pharmaceuticals, Inc.; PACIRA INC; Blue Acquisition Corp",2834
+2024218,random,Summit Midstream Corp,,4922
+3153,random,ALABAMA POWER CO,,4911
+1010086,random,SIGA TECHNOLOGIES INC,SIGA PHARMACEUTICALS INC,2834
+728387,random,"Perspective Therapeutics, Inc.","IsoRay, Inc.; Isoray, Inc.; CENTURY PARK PICTURES CORP",2834
+1972234,random,"VenHub Global, Inc.","Autonomous Solutions, Inc.",3590
+1872292,random,Rainmaker Worldwide Inc.,,2086
+1078075,random,NETSCOUT SYSTEMS INC,NETSCOUT SYSTEMS INC,7373
+1455684,random,"TPI COMPOSITES, INC",TPI COMPOSITES INC,3510
+810136,random,PHOTRONICS INC,,3674
+1591698,random,Paylocity Holding Corp,,7372
+884650,random,INFINITE GROUP INC,INFINITE MACHINE CORP; INFINITE MACHINES CORP,7372
+102752,random,VSE CORP,,8711
+1610250,random,"Boot Barn Holdings, Inc.",,5661
+1811109,random,"Applied UV, Inc.",,3640
+1437578,random,BRIGHT HORIZONS FAMILY SOLUTIONS INC.,BRIGHT HORIZONS SOLUTIONS CORP,8351
+1802768,random,Royalty Pharma plc,,2834
+722313,random,NORTECH SYSTEMS INC,,3679
+1389067,random,"ARtelligence Holdings, Inc.","TAUTACHROME INC.; ROADSHIPS HOLDINGS, INC.; CADDYSTATS, INC.",7372
+1673475,random,"GPO Plus, Inc.",GLOBAL HOUSE HOLDINGS LTD.; KOLDECK INC.,8900
+1156174,random,LAKE AREA CORN PROCESSORS LLC,LAKE AREA ETHANOL LLC; LAKE AREA ETHANOL INC,2860
+1823794,random,ARKO Corp.,,5412
+1688476,random,NEXTIER OILFIELD SOLUTIONS INC.,"Keane Group, Inc.",1389
+1693736,random,EquipmentShare.com Inc,EquipmentShare.com Inc.,7359
+1337298,random,FutureFuel Corp.,Viceroy Acquisition CORP,2860
+1876588,random,ZimVie Inc.,"ZB SpinCo Holdings, Inc.",3843
+1749704,random,"AGILITI, INC. \DE",,7350
+862651,random,"Investview, Inc.","Global Investor Services, Inc.; TheRetirementSolution.com, Inc.; Voxpath Holdings, Inc.; UINTAH MOUNTAIN COPPER COMPANY",7389
+1781405,random,"Odyssey Semiconductor Technologies, Inc.",,3674
+1897245,random,EnerSyn Global Inc.,HWH International Inc.; Alset Capital Acquisition Corp.,5122
+93314,random,VOLITIONRX LTD,VOLITIONRX LTD; STANDARD CAPITAL CORP,2835
+1433660,random,JBT MAREL Corp,John Bean Technologies CORP,3550
+103595,random,VILLAGE SUPER MARKET INC,,5411
+1938570,random,"Blue Laser Fusion, Inc.",Unite Acquisition 2 Corp.,8731
+1625288,random,"NEXIEN BIOPHARMA, INC.",Intiva BioPharma Inc.; Kinder Holding Corp.,2834
+1546296,random,"Professional Diversity Network, Inc.","Professional Diversity Network, LLC",7370
+1711933,random,"Akoya Biosciences, Inc.",,3826
+1828739,random,"Arculus System Co., Ltd.",Azzurro Solutions Corp.,5099
+2033383,random,Fusemachines Inc.,CSLM Holdings Inc.,7373
+1530950,random,"Post Holdings, Inc.",,2040
+1804591,random,Chrome Holding Co.,23andMe Holding Co.; VG Acquisition Corp.; Bleecker Street Acquisition Corp.,2834
+893691,random,MASONITE INTERNATIONAL CORP,PREMDOR INC,2430
+1642365,random,Alpine Auto Brokers Inc.,"Balincan International Inc.; Alpine Auto Brokers, Inc.",5990
+884363,random,"EVOLUTIONARY GENOMICS, INC.","Fona, Inc.",8731
+1704795,random,"Bantec, Inc.",Bantek Inc.; Drone USA Inc.,3721
+1530804,random,Tronox Holdings plc,Tronox Ltd,2810
+1802665,random,"Harmony Biosciences Holdings, Inc.",,2834
+1136294,random,"NOS4-1, Inc.",Williams Industrial Services Group Inc.; GLOBAL POWER EQUIPMENT GROUP INC.; GLOBAL POWER EQUIPMENT GROUP INC/,1600
+1039280,random,NETSOL TECHNOLOGIES INC,NETSOL INTERNATIONAL INC; MIRAGE HOLDINGS INC,7372
+1468978,random,"SOUTHERN ITS INTERNATIONAL, INC.",ALCO ADVANCED TECHNOLOGIES INC,7372
+80420,random,POWELL INDUSTRIES INC,,3613
+1704287,random,"Bluejay Diagnostics, Inc.",,3841
+897077,random,ALAMO GROUP INC,,3523
+1424768,random,VYCOR MEDICAL INC,,3841
+1786318,random,INTERNATIONAL BATTERY METALS LTD.,,1400
+1851657,random,"Vaxxinity, Inc.",,2834
+1557376,random,"Zeo ScientifiX, Inc.","Organicell Regenerative Medicine, Inc.; Biotech Products Services & Research, Inc.; BESPOKE TRICYCLES INC",2836
+1159167,random,IROBOT CORP,,3630
+931015,random,Polaris Inc.,POLARIS INDUSTRIES INC/MN,3790
+1858007,random,Chi Special Acquisition Corp.,Goldenstone Acquisition Ltd.,3620
+1952073,random,Madison Square Garden Entertainment Corp.,"Madison Square Garden Entertainment Corp.; MSGE Spinco, Inc.",7990
+886346,random,KADANT INC,THERMO FIBERTEK INC,3550
+1098296,random,MIDAMERICAN FUNDING LLC,,4911
+1321655,random,Palantir Technologies Inc.,Palantir Technologies Inc,7372
+1317833,random,"Golden Ally Lifetech Group, Inc.","SIGNET INTERNATIONAL HOLDINGS, INC.; 51142 INC.",3590
+846475,random,ZYNEX INC,ZYNEX MEDICAL HOLDINGS INC; ZYNEX MEDICAL HOLDINGS   INC; FOX RIVER HOLDINGS  INC; ARIZONA VENTURES INC; CHINA GLOBAL DEVELOPMENT INC; IBONZAI COM INC; LIFE MEDICAL TECHNOLOGIES INC /UT/,3845
+96699,random,TECHNICAL COMMUNICATIONS CORP,,3663
+880984,random,"ACORN ENERGY, INC.","ACORN FACTOR, INC.; DATA SYSTEMS & SOFTWARE INC",8711
+1399352,random,"COOL TECHNOLOGIES, INC.","HPEV, INC.; Z3 ENTERPRISES, INC.; BIBB CORP",8200
+1798270,random,Assure Holdings Corp.,,3841
+714256,random,Sanara MedTech Inc.,"WOUND MANAGEMENT TECHNOLOGIES, INC.; MB SOFTWARE CORP; INAV TRAVEL CORPORATION",3842
+1094084,random,TELKONET INC,COMSTOCK COAL CO INC,3822
+1994702,random,"Kyverna Therapeutics, Inc.","Kyverna Therapeutics, Inc.",2836
+1863990,random,"MultiSensor AI Holdings, Inc.","Infrared Cameras Holdings, Inc.; Sportsmap Tech Acquisition Corp.",3827
+51143,random,INTERNATIONAL BUSINESS MACHINES CORP,,3570
+1418100,random,Avaya Holdings Corp.,Sierra Holdings Corp,7372
+1396033,random,"LL Flooring Holdings, Inc.","Lumber Liquidators Holdings, Inc.; Lumber Liquidators, Inc.",5211
+930245,random,Agassi Sports Entertainment Corp.,GLOBAL ACQUISITIONS Corp; ALL AMERICAN SPORTPARK INC; SAINT ANDREWS GOLF CORP,5900
+1798749,random,"Jade Biosciences, Inc.","Aerovate Therapeutics, Inc.",2834
+2038564,random,Alphega Innovations Corp,,7374
+2109869,random,Exascale Labs Holdings Inc.,D. Boral ARC Merger Corp,7372
+1156388,random,BIG 5 SPORTING GOODS Corp,BIG 5 HOLDINGS CORP,5940
+82020,random,UNITED STATES LIME & MINERALS INC,SCOTTISH HERITABLE INC,1400
+899923,random,MYRIAD GENETICS INC,MYRIAD GENETICS INC,2835
+1392449,random,Green Planet Bio Engineering Co. Ltd.,"Mondo Acquisition II, Inc.",2836
+1877557,random,Integrated Wellness Acquisition Corp,,5960
+1984060,random,Atlas Energy Solutions Inc.,New Atlas HoldCo Inc.,1311
+1336920,random,"Leidos Holdings, Inc.","SAIC, Inc.",7373
+1576942,random,"Stitch Fix, Inc.",,5961
+863436,random,BENCHMARK ELECTRONICS INC,,3672
+356309,random,NEW JERSEY RESOURCES CORP,,4924
+1437402,random,"ARDELYX, INC.",NTERYX INC,2834
+1042642,random,DISH DBS CORP,ECHOSTAR DBS CORP,4899
+1997296,random,Medicus Pharma Ltd.,,2834
+768216,random,"Logicquest Technology, Inc","Coyni, Inc.; Logicquest Technology, Inc.; BLUEGATE CORP; CRESCENT COMMUNICATIONS  INC; BERENS INDUSTRIES INC; NATIONAL AIR CORP",7389
+889900,random,PATTERSON UTI ENERGY INC,PATTERSON ENERGY INC,1381
+1674365,random,Aptinyx Inc.,,2834
+1412126,random,RemSleep Holdings Inc.,"OBICOM, INC.; Kat Gold Holdings Corp.; Bella Viaggio, Inc.",7200
+1867096,random,"Xeris Biopharma Holdings, Inc.",,2834
+1728688,random,"i3 Verticals, Inc.",,7372
+12208,random,"BIO-RAD LABORATORIES, INC.",BIO RAD LABORATORIES INC,3826
+2009684,random,Seaport Entertainment Group Inc.,,7990
+1814114,random,"Orchestra BioMed Holdings, Inc.",Health Sciences Acquisitions Corp 2,3841
+1366868,random,"Globalstar, Inc.",,4899
+1721781,random,AEP Texas Inc.,,4911
+1823239,random,"MARAVAI LIFESCIENCES HOLDINGS, INC.",,2834
+1602078,random,Nemaura Medical Inc.,,3841
+93389,random,"STANDARD MOTOR PRODUCTS, INC.",STANDARD MOTOR PRODUCTS INC,3714
+1803599,random,Concentrix Corp,,7389
+1948455,random,Ispire Technology Inc.,,2111
+1707502,random,Solid Biosciences Inc.,"Solid Biosciences, LLC",2836
+865752,random,Monster Beverage Corp,HANSEN NATURAL CORP,2086
+1664710,random,"Keros Therapeutics, Inc.",,2834
+1872525,random,"Stran & Company, Inc.",,7311
+1172178,random,LIBERTY STAR URANIUM & METALS CORP.,LIBERTY STAR GOLD CORP; TITANIUM INTELLIGENCE INC,1000
+1008653,random,"Ecomax, Inc",ECOMAT INC,7200
+1048268,random,"IES Holdings, Inc.","Integrated Electrical Services, Inc.; INTEGRATED ELECTRICAL SERVICES INC",1731
+871763,random,ManpowerGroup Inc.,MANPOWER INC /WI/,7363
+844856,random,Healthier Choices Management Corp.,VAPOR CORP.; MILLER DIVERSIFIED CORP,2100
+1857816,random,GigaCloud Technology Inc,,5961
+1576197,random,"Strategic Environmental & Energy Resources, Inc.",,4955
+1434728,random,"Global Water Resources, Inc.",,4941
+793952,random,"HARLEY-DAVIDSON, INC.",HARLEY DAVIDSON INC,3751
+1793229,random,Claritev Corp,MultiPlan Corp; Churchill Capital Corp III; Butler Acquisition Corp,7389
+1483510,random,"EXP OldCo Winddown, Inc.","EXPRESS, INC.; EXPRESS PARENT LLC",5600
+1035354,random,"Eloxx Pharmaceuticals, Inc.","Sevion Therapeutics, Inc.; SENESCO TECHNOLOGIES INC; NAVA LEISURE USA INC",2836
+1775625,random,"SmileDirectClub, Inc.",,3843
+1952670,random,TV Channels Network Inc.,,4899
+1687065,random,"China WuYi Mountain, Ltd.",Kokos Group Inc.,2086
+1753373,random,"M2i Global, Inc.",INKY INC.,5050
+2081300,random,SPACSphere Acquisition Corp.,,7372
+879407,random,"ARROWHEAD PHARMACEUTICALS, INC.",ARROWHEAD RESEARCH CORP; INTERACTIVE GROUP INC; INTERACTIVE INC,2834
+1340122,random,"Calumet Specialty Products Partners, L.P.",,2911
+939930,random,"PYXUS INTERNATIONAL, INC.","ALLIANCE ONE INTERNATIONAL, INC.; DIMON INC",5150
+802257,random,"Mitesco, Inc.","True Nature Holding, Inc.; Trunity Holdings, Inc.; BRAIN TREE INTERNATIONAL INC",7370
+1996810,random,GE Vernova Inc.,GE Vernova LLC,3600
+764401,random,INSTEEL INDUSTRIES INC,,3310
+1849902,random,SEP Acquisition Corp.,Mercury Ecommerce Acquisition Corp,3841
+1393781,random,Quality Industrial Corp.,WIKISOFT CORP.; POWER PLAY DEVELOPMENT CORP,3590
+1832038,random,"Invivyd, Inc.","Adagio Therapeutics, Inc.",2836
+1561550,random,"Datadog, Inc.",,7372
+921114,random,"Armata Pharmaceuticals, Inc.",AmpliPhi Biosciences Corp; TARGETED GENETICS CORP /WA/,2836
+1877184,random,"KESTRA MEDICAL TECHNOLOGIES, LTD.",,3841
+1811210,random,"Lucid Group, Inc.",Churchill Capital Corp IV; Annetta Acquisition Corp,3711
+1998768,random,"Proficient Auto Logistics, Inc",,4700
+1883788,random,"DIH HOLDING US, INC.",Aurora Technology Acquisition Corp.,3841
+1821146,random,Better World Acquisition Corp.,,2080
+1838163,random,Brand Engagement Network Inc.,DHC Acquisition Corp.,7373
+815097,random,Carnival Corp Ltd.,CARNIVAL CORP; CARNIVAL CRUISE LINES INC,4400
+850460,random,ENCORE WIRE CORP,ENCORE WIRE CORP /DE/,3350
+1638290,random,"MasterCraft Boat Holdings, Inc.","MCBC Holdings, Inc.",3730
+14930,random,BRUNSWICK CORP,,3510
+2033770,random,"CID Holdco, Inc.",,7373
+1404804,random,Omnitek Engineering Corp,,3714
+1823575,random,"ZeroFox Holdings, Inc.",L&F Acquisition Corp.,7389
+914475,random,NEUROCRINE BIOSCIENCES INC,,2836
+1471727,random,SRX Global Inc.,"SRx Health Solutions, Inc.; Better Choice Co Inc.; Sport Endurance, Inc.",2080
+1437491,random,"RiskOn International, Inc.","BitNile Metaverse, Inc.; Ecoark Holdings, Inc.; Magnolia Solar Corp; Mobilis Relocation Services Inc.",7374
+88941,random,SEMTECH CORP,,3674
+1575142,random,"BIOADAPTIVES, INC.",APEX 8 Inc.,2834
+1875444,random,"Arhaus, Inc.",,5712
+1374690,random,"Larimar Therapeutics, Inc.","ZAFGEN, INC.; ZAFGEN INC",2834
+824416,random,QUEST PATENT RESEARCH CORP,QUEST PRODUCTS CORP; PHASE OUT OF AMERICA INC,5190
+84748,random,ROGERS CORP,,2821
+830616,random,"SCI Engineered Materials, Inc.",SUPERCONDUCTIVE COMPONENTS INC,3620
+1318641,random,"Statera Biopharma, Inc.","Cytocom, Inc.; CLEVELAND BIOLABS INC",2834
+1762239,random,"Kaival Brands Innovations Group, Inc.","Quick Start Holdings, Inc.",5960
+1626878,random,XBiotech Inc.,,2834
+1816906,random,"Gaming Technologies, Inc.","Dito, Inc.",7372
+829224,random,STARBUCKS CORP,,5810
+1832161,random,"VIP Play, Inc.",KeyStar Corp.,5900
+1813814,random,"Definium Therapeutics, Inc.",Mind Medicine (MindMed) Inc.,2833
+1866226,random,Evolution Metals & Technologies Corp.,Welsbach Technology Metals Acquisition Corp.,3690
+1564902,random,United Parks & Resorts Inc.,"United Parks & Resorts Inc.; SeaWorld Entertainment, Inc.",7990
+1267813,random,"MARINUS PHARMACEUTICALS, INC.",MARINUS PHARMACEUTICALS INC,2834
+1501134,random,Invitae Corp,Locus Development Inc,8071
+1043277,random,"C. H. ROBINSON WORLDWIDE, INC.",C H ROBINSON WORLDWIDE INC,4731
+1109262,random,"BILI Social International, Inc.","Allied Energy, Inc.; TECHNOL FUEL CONDITIONERS INC; BRAZILIAN SERVICES COM INC",5960
+827054,random,MICROCHIP TECHNOLOGY INC,,3674
+1118417,random,"MODEL N, INC.",MODEL N INC,7370
+1019671,random,SEACHANGE INTERNATIONAL INC,,7372
+1841387,random,"Candel Therapeutics, Inc.",,2836
+1662574,random,"Grom Social Enterprises, Inc.","Illumination America, Inc.",7370
+1751143,random,"ATLAS TECHNICAL CONSULTANTS, INC.",Boxwood Merger Corp.,8742
+1135185,random,ATLAS AIR WORLDWIDE HOLDINGS INC,,4522
+1691082,random,LB PHARMACEUTICALS INC,LB PHARMACEUTICALS INC.,2834
+1109486,random,Endexx Corp,PANAMED CORP; MICRON SOLUTIONS INC,7389
+1000753,random,"INSPERITY, INC.",ADMINISTAFF INC \DE\,7363
+37472,random,FLEXSTEEL INDUSTRIES INC,,2510
+101594,random,BIG SKY INDUSTRIAL INC.,US ENERGY CORP,1311
+1785279,random,"Metagenomi Therapeutics, Inc.","Metagenomi, Inc.; Metagenomi Technologies, LLC",2836
+1434647,random,"ZEVRA THERAPEUTICS, INC.","KEMPHARM, INC; KEMPHARM INC",2834
+80424,random,PROCTER & GAMBLE Co,,2840
+912752,random,"Sinclair Broadcast Group, LLC",SINCLAIR BROADCAST GROUP INC,4833
+55135,random,KELLY SERVICES INC,,7363
+945764,random,DENBURY INC,DENBURY RESOURCES INC,1311
+1559432,random,"TXO Partners, L.P.","TXO Energy Partners, L.P.; MorningStar Partners, L.P.",1311
+1691936,random,"STRYVE FOODS, INC.",Andina Acquisition Corp. III,2000
+1164727,random,NEWMONT Corp /DE/,NEWMONT GOLDCORP CORP /DE/; NEWMONT MINING CORP /DE/; DELTA HOLDCO CORP,1040
+1407704,random,"LINGERIE FIGHTING CHAMPIONSHIPS, INC.","CALA ENERGY CORP.; XODTEC LED, INC.; Xodtec Group USA, Inc.; Sparking Events, Inc.",7900
+1696556,random,"Once Upon a Farm, PBC","Once Upon a Farm, LLC",2000
+1756390,random,"Ascend Wellness Holdings, Inc.","Ascend Wellness Holdings, Inc; Ascend Wellness Holdings, LLC",2833
+1819395,random,Sonder Holdings Inc.,"Sonder Holdings, Inc.; Gores Metropoulos II, Inc.",7000
+831547,random,SPECTRUM PHARMACEUTICALS INC,NEOTHERAPEUTICS INC,2834
+843006,random,ACCESS Newswire Inc.,ISSUER DIRECT CORP; DOCUCON INC; DOCUCON INCORPORATED,8742
+1136869,random,"ZIMMER BIOMET HOLDINGS, INC.",ZIMMER HOLDINGS INC,3842
+43920,random,"GREIF, INC",GREIF INC; GREIF BROTHERS CORP,3412
+1835378,random,Innovid Corp.,ION Acquisition Corp 2 Ltd.,7372
+57515,random,MARZETTI CO,LANCASTER COLONY CORP,2030
+1760717,random,SciPlay Corp,SG Social Games Corp,7374
+315213,random,ROBERT HALF INC.,ROBERT HALF INTERNATIONAL INC.; HALF ROBERT INTERNATIONAL INC /DE/,7363
+1923891,random,Nano Nuclear Energy Inc.,,4911
+1000228,random,HENRY SCHEIN INC,SCHEIN HENRY INC,5047
+1285785,random,MOSAIC CO,GLOBAL NUTRITION SOLUTIONS INC,2870
+1805087,random,"GELESIS HOLDINGS, INC.",CAPSTAR SPECIAL PURPOSE ACQUISITION CORP.,2834
+319687,random,"UNITED AIRLINES, INC.","CONTINENTAL AIRLINES, INC.; CONTINENTAL AIRLINES INC /DE/",4512
+1690820,random,CARVANA CO.,,5500
+65759,random,MICROPAC INDUSTRIES INC,,3674
+933974,random,"Azenta, Inc.","Brooks Automation, Inc.; BROOKS AUTOMATION INC; BROOKS-PRI AUTOMATION INC",3559
+1872789,random,Embecta Corp.,"Berra Newco, Inc.",3841
+100517,random,"United Airlines Holdings, Inc.","United Continental Holdings, Inc.; UAL CORP /DE/",4512
+1829966,random,"EBET, Inc.","eSports Technologies, Inc.; Esports Technologies, Inc.",7900
+1005229,random,COLUMBUS MCKINNON CORP,,3531
+1583648,random,"PALVELLA THERAPEUTICS, INC.","PIERIS PHARMACEUTICALS, INC.; Marika Inc.",2834
+1870404,random,"CERO THERAPEUTICS HOLDINGS, INC.","CERO THERAPEUTICS HOLDINGS, INC.; PHOENIX BIOTECH ACQUISITION CORP.",2836
+1603756,random,"Axonics, Inc.","Axonics Modulation Technologies, Inc.",3841
+1607678,random,"Viking Therapeutics, Inc.",,2834
+1236275,random,"QXO, Inc.","SilverSun Technologies, Inc.; TREY RESOURCES INC; TREY INDUSTRIES INC",5030
+1943896,random,"Rubrik, Inc.","Rubrik, Inc.",7372
+1407878,random,"Digital Locations, Inc.","Carbon Sciences, Inc.",4953
+1530185,random,"Globaltek Ventures, Inc.","Ameritek Ventures, Inc.; AMERITEK VENTURES; ATVROCKN",3714
+1795091,random,OS Therapies Inc,,2834
+1750777,random,"Hawkeye Digital, Inc.","Hawkeye Systems, Inc.",3861
+1841425,random,"Verde Clean Fuels, Inc.",CENAQ Energy Corp.,2860
+1821323,random,"Sigilon Therapeutics, Inc.",,2834
+1182731,random,ConneXionONE Corp.,"Alternative Fuel Technologies, Inc.; CRESSET PRECIOUS METALS INC",7370
+2042694,random,Primo Brands Corp,,2080
+1625641,random,"CS Disco, Inc.",,7372
+1757073,random,Envista Holdings Corp,,3843
+1178879,random,"AMICUS THERAPEUTICS, INC.",AMICUS THERAPEUTICS INC,2834
+929351,random,STARZ ENTERTAINMENT CORP /CN/,LIONS GATE ENTERTAINMENT CORP /CN/,7812
+927066,random,DAVITA INC.,DAVITA HEALTHCARE PARTNERS INC.; DAVITA INC; TOTAL RENAL CARE HOLDINGS INC,8090
+1538495,random,"Earth Science Tech, Inc.",Ultimate Novelty Sports Inc.,2834
+1838987,random,SunPower Inc.,"Complete Solaria, Inc.; Freedom Acquisition I Corp.",1700
+59860,random,GOLDRICH MINING CO,LITTLE SQUAW GOLD MINING CO,1000
+354950,random,"HOME DEPOT, INC.",HOME DEPOT INC,5211
+1682265,random,Onar Holding Corp,"Reliant Holdings, Inc.",7310
+1056358,random,MANNATECH INC,,2833
+1113148,random,"INFINITY PHARMACEUTICALS, INC.",DISCOVERY PARTNERS INTERNATIONAL INC,2834
+833079,random,Meritage Homes CORP,MERITAGE CORP; MONTEREY HOMES CORP; HOMEPLEX MORTGAGE INVESTMENTS CORP,1531
+1420720,random,"iBio, Inc.","iBio, Inc.; iBioPharma, Inc.; InB:Biotechnologies, Inc.",2834
+1086600,random,ALLIANCE RESOURCE PARTNERS LP,,1221
+16058,random,CACI INTERNATIONAL INC /DE/,CACI INTERNATIONAL INC /DE/,7373
+1289850,random,"NeuroMetrix, Inc.",,3841
+1672572,random,Landbay Inc,,1040
+1718405,random,HYCROFT MINING HOLDING CORP,HYCROFT MINING HOLDING CORP; Mudrick Capital Acquisition Corp,1040
+1011060,random,Nordicus Partners Corp,EKIMAS Corp; AdvanSource Biomaterials Corp; CARDIOTECH INTERNATIONAL INC,2836
+1031203,random,GROUP 1 AUTOMOTIVE INC,,5500
+1694426,random,"Delek US Holdings, Inc.","Delek Holdco, Inc.",2911
+1128353,random,ENERTECK CORP,ENERTECK CHEMICAL CORP; ENERTEK CHEMICAL CORP; GOLD BOND RESOURCES INC,2890
+1692830,random,"Satsuma Pharmaceuticals, Inc.",,2834
+1084554,random,LIGHTBRIDGE Corp,"Thorium Power, Ltd; NOVASTAR RESOURCES LTD.; NOVASTAR RESOURCES LTD; CUSTOM BRANDED NETWORKS INC; AQUISTAR VENTURES USA INC",2810
+1593548,random,"PlayAGS, Inc.","AP Gaming Holdco, Inc.",3990
+882291,random,AETHLON MEDICAL INC,BISHOP EQUITIES INC,2834
+1736946,random,"Arlo Technologies, Inc.",,7381
+1020214,random,CERUS CORP,,3841
+837852,random,"IDEANOMICS, INC.","Seven Stars Cloud Group, Inc.; WECAST NETWORK, INC.; YOU ON DEMAND HOLDINGS, INC.; CHINA BROADBAND INC; ALPHA NUTRA INC; ALPHA  NUTRACEUTICALS INC; SIERRA ROCKIES CORP; GALLERY RODEO INTERNATIONAL",3711
+924168,random,"ENERGY FOCUS, INC/DE",FIBERSTARS INC /CA/,3640
+1831096,random,"Great Elm Group, Inc.",,7372
+1781983,random,"Aprea Therapeutics, Inc.",,2834
+1558740,random,Winvest Group Ltd,ZYROX MINING INTERNATIONAL INC,7812
+87347,random,SLB LIMITED/NV,SCHLUMBERGER LIMITED/NV; SCHLUMBERGER LTD /NV/; SCHLUMBERGER LTD /NY/,1389
+1424657,random,Cuentas Inc.,"NEXT GROUP HOLDINGS, INC.; Pleasant Kids, Inc.; NYBD Holding, Inc.; LEAGUE NOW HOLDINGS CORP",5140
+1976663,random,"Nexscient, Inc.",,7372
+1170010,random,CARMAX INC,,5500
+1402436,random,SS&C Technologies Holdings Inc,,7372
+1610618,random,"Cidara Therapeutics, Inc.","K2 THERAPEUTICS, INC.",2836
+12659,random,H&R BLOCK INC,,7200
+1275014,random,"Ultra Clean Holdings, Inc.",ULTRA CLEAN HOLDINGS INC,3674
+1141103,random,CROSS COUNTRY HEALTHCARE INC,CROSS COUNTRY INC,7363
+1049502,random,MKS INC,MKS INSTRUMENTS INC,3823
+2022626,random,"Upstream Bio, Inc.",,2834
+1764974,random,Turnstone Biologics Corp.,,2836
+861838,random,"Aceragen, Inc.","IDERA PHARMACEUTICALS, INC.; HYBRIDON INC",2836
+1811623,random,"Kuvatris Therapeutics, Inc.","PaxMedica, Inc.",2834
+2010788,random,EXOZYMES INC.,Invizyne Technologies Inc,2836
+50725,random,GRIFFON CORP,GRIFFON CORP; INSTRUMENT SYSTEMS CORP /DE/,3442
+1078207,random,BOWFLEX INC.,"NAUTILUS, INC.; NAUTILUS GROUP INC; DIRECT FOCUS INC",3949
+1104506,random,INSMED Inc,,2834
+1326200,random,GENCO SHIPPING & TRADING LTD,,4412
+1996210,random,"BLUM HOLDINGS, INC.",,5900
+1866581,random,Dutch Bros Inc.,,5810
+1065837,random,SKECHERS USA INC,,3140
+1007587,random,KVH INDUSTRIES INC \DE\,,4899
+1603207,random,"Notable Labs, Ltd.",Vascular Biogenics Ltd.,2834
+1735092,random,"Gofba, Inc.",,7374
+1468328,random,Addus HomeCare Corp,,8082
+1122020,random,"PCS Edventures!, Inc.",PCS EDVENTURES COM INC,8200
+1110607,random,"Koil Energy Solutions, Inc.","Deep Down, Inc.; MediQuip Holdings, INC; TRUE HEALTH INC",3533
+1698991,random,"Accel Entertainment, Inc.",TPG Pace Holdings Corp.,7900
+1746466,random,"Equillium, Inc.",,2834
+720500,random,AMTECH SYSTEMS INC,,3559
+1729427,random,"CNS Pharmaceuticals, Inc.",,2834
+1527753,random,"Personalis, Inc.",,8071
+8504,random,AgEagle Aerial Systems Inc.,"EnerJex Resources, Inc.; MILLENNIUM PLASTICS CORP; MILLENIUM PLASTICS CORP; AURORA CORP",3721
+1375195,random,CORETEC GROUP INC.,3DICON CORP,3669
+712034,random,ACCO BRANDS Corp,ACCO WORLD CORP,2780
+1675149,random,Alcoa Corp,Alcoa Upstream Corp,3334
+1525221,random,Bristow Group Inc.,ERA GROUP INC.,4522
+1547459,random,"Natural Grocers by Vitamin Cottage, Inc.",,5411
+721371,random,CARDINAL HEALTH INC,CARDINAL HEALTH INC; CARDINAL DISTRIBUTION INC,5122
+1874138,random,"Sparx Holdings Group, Inc.","Prime Time Holdings, Inc.",3585
+849145,random,Heritage Global Inc.,Counsel RB Capital Inc.; C2 Global Technologies Inc; ACCERIS COMMUNICATIONS INC; I LINK INC; MEDCROSS INC,7389
+20290,random,"Duke Energy Ohio, Inc.",CINCINNATI GAS & ELECTRIC CO,4931
+315189,random,DEERE & CO,,3523
+1335105,random,"NOMAD POWER SOLUTIONS, INC.","LIXTE BIOTECHNOLOGY HOLDINGS, INC.; SRKP 7 INC",2834
+1782303,random,"Serapha Bio, Inc.","Boundless Bio, Inc.",2834
+1662382,random,BRAIN SCIENTIFIC INC.,All Soft Gels Inc,3841
+78749,random,AGILYSYS INC,PIONEER STANDARD ELECTRONICS INC,7373
+1415744,random,NORTHERN MINERALS & EXPLORATION LTD.,"Punchline Resources Ltd.; Punchline Entertainment, Inc.",1040
+1857044,random,"Indaptus Therapeutics, Inc.",Intec Parent Inc.,2834
+1633369,random,"FreeCast, Inc.","Freecast, Inc.",7374
+312257,random,INNOVATIVE FOOD HOLDINGS INC,ALPHA SOLARCO INC,5141
+1745999,random,Beam Therapeutics Inc.,Beam Therapeutics Inc.,2836
+1086222,random,AKAMAI TECHNOLOGIES INC,,7389
+1800682,random,"Cano Health, Inc.",Jaws Acquisition Corp.,8011
+828146,random,INTERLINK ELECTRONICS INC,INTERLINK ELECTRONICS,3577
+1515673,random,Ultragenyx Pharmaceutical Inc.,,2834
+1585149,random,Dengfeng Group Ltd,ROMULUS CORP.,7990
+1637715,random,"OnKure Therapeutics, Inc.","Reneo Pharmaceuticals, Inc.",2834
+1907982,random,D-Wave Quantum Inc.,,7374
+1499275,random,"GROOVY COMPANY, INC.",Santo Mining Corp.; SANTO MINING CORP.; Santo Pita Corp,7372
+1003078,random,MSC INDUSTRIAL DIRECT CO INC,,5084
+1290658,random,"IIOT-OXYS, Inc.","Gotham Capital Holdings, Inc.; Creative Beauty Supply of New Jersey CORP",7372
+1304492,random,Anterix Inc.,"pdvWireless, Inc.; Pacific DataVision, Inc.; Pacific Data Vision",4813
+799850,random,AMERICAS CARMART INC,AMERICANS CARMART INC; CROWN GROUP INC /TX/; CROWN CASINO CORP,5500
+1556898,random,"Techpoint, Inc.",,3674
+1175680,random,CytoDyn Inc.,CYTODYN INC; REXRAY CORP,2834
+775057,random,ALTEX INDUSTRIES INC,,1311
+1497253,random,"VivoSim Labs, INC.","ORGANOVO HOLDINGS, INC.; REAL ESTATE RESTORATION & RENTAL, INC.",2836
+1006045,random,IRIDEX CORP,,3845
+746598,random,BRADY CORP,BRADY W H CO,3990
+1572565,random,Indoor Harvest Corp,,3590
+1663038,random,Quantum Genesis AI Corp.,Quantumzyme Corp.; Reliant Service Inc,2860
+1455741,random,"RIDGEWOOD ENERGY X FUND, LLC",,1382
+1424929,random,FOX FACTORY HOLDING CORP,,3751
+1948864,random,Host Digital Inc.,HEALTHY CHOICE WELLNESS CORP.,5411
+315256,random,PUBLIC SERVICE CO OF NEW HAMPSHIRE,,4911
+17797,random,"DUKE ENERGY PROGRESS, LLC.","DUKE ENERGY PROGRESS, INC.; CAROLINA POWER & LIGHT CO",4931
+1043337,random,STONERIDGE INC,,3714
+1478069,random,CONTRAFECT Corp,,2834
+1590584,random,Civeo Corp,OIS Accommodations SpinCo Inc.,7000
+1527102,random,"Evergreen Sustainable Enterprises, Inc.","Generation Hemp, Inc.; Home Treasure Finders, Inc.",7389
+1641281,random,"Bolt Biotherapeutics, Inc.","Bolt Therapeutics, Inc.",2834
+1415404,random,EchoStar CORP,EchoStar Holding CORP,4899
+744218,random,"Celldex Therapeutics, Inc.",AVANT IMMUNOTHERAPEUTICS INC; T CELL SCIENCES INC,2835
+1116132,random,"TAPESTRY, INC.",COACH INC,3100
+1806952,random,"Lyell Immunopharma, Inc.",,2834
+4127,random,"SKYWORKS SOLUTIONS, INC.",SKYWORKS SOLUTIONS INC; ALPHA INDUSTRIES INC,3674
+792987,random,ASTEC INDUSTRIES INC,,3531
+1597313,random,"ViewRay, Inc.",Mirax Corp,3845
+1083922,random,"AuraSource, Inc.",MOBILE NATION INC; WOLFSTONE CORP,1040
+1864531,random,"VSEE HEALTH, INC.",DIGITAL HEALTH ACQUISITION CORP.,8000
+1859807,random,"Profusa, Inc.",NorthView Acquisition Corp,3841
+882508,random,QUICKLOGIC Corp,QUICKLOGIC CORPORATION,3674
+1069878,random,TREX CO INC,,2400
+1795250,random,Sphere Entertainment Co.,"Madison Square Garden Entertainment Corp.; MSG ENTERTAINMENT SPINCO, INC.",7900
+1702780,random,"Optimum Communications, Inc.","Altice USA, Inc.",4841
+1935799,random,"Bally's Chicago, Inc.",,7011
+1360214,random,"HARROW, INC.","HARROW HEALTH, INC.; Imprimis Pharmaceuticals, Inc.; TRANSDEL PHARMACEUTICALS INC; Bywater Resources, Inc",2834
+1038074,random,SILICON LABORATORIES INC.,SILICON LABORATORIES INC,3674
+1766363,random,"Endeavor Group Holdings, Inc.",,7900
+1355677,random,Mexus Gold US,"Action Fashions, Ltd.",1040
+1977837,random,MADE IN USA INC.,ALIXO-YOLLOO Corp; ALIXO-YOLLO Corp; ALIXO-YOLLOO CORP.,7374
+1645460,random,"Cue Biopharma, Inc.","Imagen Biopharma, Inc.",2834
+1253689,random,"CRESCENT BIOPHARMA, INC.",GLYCOMIMETICS INC,2834
+1569340,random,"Cell Source, Inc.","TICKET TO SEE, INC.",2834
+1805077,random,"Eos Energy Enterprises, Inc.",B. Riley Principal Merger Corp. II,3690
+1388319,random,"U.S. Stem Cell, Inc.","BIOHEART, INC.",8731
+1817760,random,"SmartKem, Inc.",Parasol Investments Corp,3674
+1093691,random,PLUG POWER INC,,3620
+764065,random,CLEVELAND-CLIFFS INC.,CLIFFS NATURAL RESOURCES INC.; CLEVELAND CLIFFS INC,1000
+855683,random,MILESTONE SCIENTIFIC INC.,MILESTONE SCIENTIFIC INC/NJ; U S OPPORTUNITY SEARCH INC,3842
+711377,random,NEOGEN CORP,,2835
+1923780,random,Northann Corp.,,3089
+1543916,random,"ForgeRock, Inc.",,7372
+1808865,random,"iTeos Therapeutics, Inc.",,2836
+1452857,random,STEEL PARTNERS HOLDINGS L.P.,WEBFINANCIAL L.P.,3390
+2030954,random,"TEN Holdings, Inc.",,7389
+1659166,random,Fortive Corp,,3823
+1839175,random,M3-Brigade Acquisition II Corp.,M3 Acquisition II Corp.,4899
+1831617,random,"Diversey Holdings, Ltd.",,2842
+1449792,random,"PIONEER POWER SOLUTIONS, INC.","SIERRA CONCEPTS, INC.",3690
+1622229,random,"Cogent Biosciences, Inc.","Unum Therapeutics Inc.; Unum Therapeutics, Inc.",2834
+1538379,random,"Ibotta, Inc.","Zing Enterprises, Inc.",7310
+1271834,random,CCO HOLDINGS CAPITAL CORP,,4841
+1856236,random,"European Wax Center, Inc.",,7200
+1527096,random,Miromatrix Medical Inc.,,2836
+771266,random,KOPIN CORP,,3674
+1394108,random,SUIC Worldwide Holdings Ltd.,"Sino United Worldwide Consolidated Ltd.; AJ GREENTECH HOLDINGS.; AMERICAN JIANYE GREENTECH HOLDINGS, LTD.; Gateway Certifications, Inc.",2860
+317187,random,PPL ELECTRIC UTILITIES CORP,PP&L INC; PENNSYLVANIA POWER & LIGHT CO /PA,4911
+733269,random,"LiveRamp Holdings, Inc.","Acxiom Holdings, Inc.; ACXIOM CORP",7374
+1671858,random,"ARS Pharmaceuticals, Inc.","Silverback Therapeutics, Inc.",2834
+1059556,random,MOODYS CORP /DE/,DUN & BRADSTREET CORP /DE/; NEW DUN & BRADSTREET CORP,7320
+1280263,random,AMBARELLA INC,,3674
+1433195,random,APPFOLIO INC,,7372
+1049521,random,MERCURY SYSTEMS INC,MERCURY COMPUTER SYSTEMS INC,3670
+1710155,random,"National Vision Holdings, Inc.",,3851
+1496690,random,"BlueOne Technologies, Inc.","BlueOne Card, Inc.; Manneking, Inc.; TBSS International, Inc.; Avenue South Ltd.",7389
+885245,random,BUCKLE INC,,5651
+1871638,random,"Blaize Holdings, Inc.","Blaize Holdings, Inc.; BurTech Acquisition Corp.",3674
+1681682,random,ENDRA Life Sciences Inc.,Endra Inc.,3845
+102109,random,"DeFi Capital Markets, Inc.","UNIVERSAL SAFETY PRODUCTS, INC.; UNIVERSAL SECURITY INSTRUMENTS INC",5065
+858655,random,HAYNES INTERNATIONAL INC,,3310
+749660,random,ICAD INC,HOWTEK INC,3841
+1645590,random,Hewlett Packard Enterprise Co,,3570
+1856653,random,BioPlus Acquisition Corp.,,3845
+98338,random,TSR INC,,7371
+2064307,random,ContextLogic Holdings Inc.,"Easter Parent, Inc.",1400
+1411685,random,"Vistagen Therapeutics, Inc.","Excaliber Enterprises, Ltd.",2834
+1080448,random,PATRIOT GOLD CORP,NORTHERN OSTRICH CORP,1040
+887151,random,Capstone Holding Corp.,Capstone Therapeutics Corp.; ORTHOLOGIC CORP; ORTHOLOGIC CORPORATION,5030
+799698,random,LadRx Corp,CYTRX CORP,2836
+1037038,random,RALPH LAUREN CORP,POLO RALPH LAUREN CORP,2320
+1739426,random,RVL Pharmaceuticals plc,Osmotica Pharmaceuticals plc; Osmotica Pharmaceuticals Ltd,2834
+935703,random,"DOLLAR TREE, INC.",DOLLAR TREE INC; DOLLAR TREE STORES INC,5331
+1751008,random,AppLovin Corp,Applovin Corp,7370
+1500123,random,Item 9 Labs Corp.,AIRWARE LABS CORP.; CROWN DYNAMICS CORP,3843
+885568,random,OLD DOMINION ELECTRIC COOPERATIVE,,4911
+933738,random,ENGLOBAL CORP,INDUSTRIAL DATA SYSTEMS CORP,8711
+1368514,random,"ADMA BIOLOGICS, INC.","R&R ACQUISITION VI, INC",2836
+2026478,random,Newsmax Inc.,,4833
+1116942,random,TTM TECHNOLOGIES INC,,3672
+2065287,random,Dankon Corp,,7372
+1692819,random,Vistra Corp.,Vistra Energy Corp.; Vistra Energy Corp,4911
+13156,random,"Galaxy Gaming, Inc.",SECURED DIVERSIFIED INVESTMENT LTD; SECURED  DIVERSIFIED INVESTMENT LTD; BOOK CORP OF AMERICA,7900
+1128189,random,"ProtoKinetix, Inc.",RJV NETWORK INC,2834
+1502152,random,GlobeStar Therapeutics Corp,"AngioSoma, Inc.; First Titan Corp.",2834
+1319229,random,TransMontaigne Partners LLC,TransMontaigne Partners L.P.,4610
+1839439,random,"PAYCOR HCM, INC.","PRIDE PARENT, INC.",7372
+1039466,random,NovAccess Global Inc.,XSUNX INC; SUN RIVER MINING INC,2834
+846913,random,"FUEL TECH, INC.",FUEL TECH N V,3564
+1029744,random,SONIC FOUNDRY INC,,3663
+2074176,random,"Viper Energy, Inc.","New Cobra Pubco, Inc.",1311
+1524872,random,Thunder Energies Corp,Thunder Fusion Corp; CCJ Acquisition Corp.,3559
+1770450,random,Xerox Holdings Corp,,3577
+1360565,random,"Where Food Comes From, Inc.","Integrated Management Information, Inc.",7372
+1685766,random,MOVEIX INC.,,3790
+1539029,random,"Clearside Biomedical, Inc.",,2834
+1831915,random,"Cytek Biosciences, Inc.",,3826
