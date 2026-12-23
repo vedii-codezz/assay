@@ -1,0 +1,35 @@
+order,cik,name,sic,picked,reason_skipped
+1,2068577,"Black Rock Coffee Bar, Inc.",5810,yes,
+2,1676725,"IDEAYA Biosciences, Inc.",2834,yes,
+3,2044820,"VistaOne, L.P.",6282,no,not on a US exchange
+4,1617959,COMM 2014-UBS5 Mortgage Trust,6189,no,not on a US exchange
+5,1643550,Wells Fargo Commercial Mortgage Trust 2015-C29,6189,no,not on a US exchange
+6,1086600,ALLIANCE RESOURCE PARTNERS LP,1221,yes,
+7,1584549,"Village Farms International, Inc.",0100,yes,
+8,1420520,Atomera Inc,3674,yes,
+9,1701108,"Spero Therapeutics, Inc.",2834,yes,
+10,899689,VORNADO REALTY TRUST,6798,no,"financial, shell or no SIC code"
+11,1625101,"PULSE BIOSCIENCES, INC.",3841,yes,
+12,1041514,LESAKA TECHNOLOGIES INC,6099,no,"financial, shell or no SIC code"
+13,2082708,World Omni Select Auto Trust 2025-A,6189,no,not on a US exchange
+14,1644697,GS Mortgage Securities Trust 2015-GC32,6189,no,not on a US exchange
+15,1718939,T Stamp Inc,7372,yes,
+16,1812173,Vicarious Surgical Inc.,3842,no,not on a US exchange
+17,1852353,Dakota Gold Corp.,1000,yes,
+18,1998387,5C Lending Partners Corp.,,no,not on a US exchange
+19,1583107,"Theravance Biopharma, Inc.",2834,no,not on a US exchange
+20,1425292,"CVR PARTNERS, LP",2870,yes,
+21,1703073,VIVIC CORP.,7990,no,not on a US exchange
+22,1077183,NEOGENOMICS INC,8734,yes,
+23,700923,MYR GROUP INC.,1623,yes,
+24,1427570,"Vyome Holdings, Inc",2834,no,already 3 from SIC group 28
+25,1937653,Zymeworks Inc.,2834,no,already 3 from SIC group 28
+26,1377789,"AVIAT NETWORKS, INC.",3663,yes,
+27,1562528,"Franklin BSP Realty Trust, Inc.",6798,no,"financial, shell or no SIC code"
+28,865752,Monster Beverage Corp,2086,yes,
+29,814926,"CAPSTONE COMPANIES, INC.",3640,no,not on a US exchange
+30,910612,CBL & ASSOCIATES PROPERTIES INC,6798,no,"financial, shell or no SIC code"
+31,910606,REGENCY CENTERS CORP,6798,no,"financial, shell or no SIC code"
+32,7286,ARIZONA PUBLIC SERVICE CO,4931,no,not on a US exchange
+33,1846235,International Media Acquisition Corp.,7812,no,not on a US exchange
+34,1803696,Adeia Inc.,4841,yes,

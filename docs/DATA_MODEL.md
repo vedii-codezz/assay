@@ -1,6 +1,6 @@
 # Data model (planned)
 
-Nothing here exists yet. The landing page uses `src/sampleData.ts`.
+No database exists yet. The landing page uses `src/sampleData.ts`. `api/` calculates LTM company financials from SEC data on request and stores nothing ([rules](research/sec-financials-rules.md)).
 
 ## Conventions
 
@@ -36,7 +36,7 @@ screens 1─* selected_deals *─1 deals
 | `citations` | Where a value came from: filing, price provider or user input |
 | `financial_facts` | Raw company figures |
 | `prices` | Closing share prices |
-| `deals` | Precedent M&A deals |
+| `deals` | Precedent M&A deals, from merger proxies; the target's financials come from SEC company data |
 | `deal_metrics` | Raw figures for a deal |
 | `screens` | One valuation job: subject, filters, settings |
 | `subject_inputs` | Figures the user enters for the company being valued |
@@ -127,9 +127,13 @@ CREATE TABLE deals (
   acquirer_name       text NOT NULL,
   announced_date      date NOT NULL,
   deal_type           text,     -- TODO: fix the list after the proxy sample
+  target_scope        text NOT NULL DEFAULT 'unknown'
+                        CHECK (target_scope IN ('company','part','unknown')),
   target_sic_code     text,
   currency            char(3) NOT NULL,
-  filing_id           bigint NOT NULL REFERENCES filings
+  filing_id           bigint NOT NULL REFERENCES filings,  -- the merger proxy
+  review_status       text NOT NULL DEFAULT 'needs_review'
+                        CHECK (review_status IN ('needs_review','verified'))
 );
 
 CREATE TABLE deal_metrics (
@@ -149,8 +153,8 @@ CREATE TABLE deal_metrics (
   period_end    date,
   citation_id   bigint REFERENCES citations,
   na_reason     text,
-  review_status text NOT NULL DEFAULT 'unreviewed'
-                  CHECK (review_status IN ('unreviewed','confirmed','rejected')),
+  review_status text NOT NULL DEFAULT 'needs_review'
+                  CHECK (review_status IN ('needs_review','verified','rejected')),
   CHECK ((value IS NULL) = (na_reason IS NOT NULL)),
   CHECK (value IS NULL OR citation_id IS NOT NULL)
 );
@@ -215,6 +219,27 @@ CREATE TABLE selected_deals (
 );
 ```
 
+## Deal review
+
+Every deal and deal figure starts as `needs_review`. Only a person sets `verified`; code never does. A deal can be `verified` only when every figure is `verified` or `rejected`.
+
+## Review of EBITDA and net debt
+
+Every EBITDA and net debt figure has a `review_status`, separate from `flags`: a flag says the code saw something odd, the status says whether a person has checked. A figure with no flag still needs review.
+
+| `review_status` | Meaning |
+| --- | --- |
+| `needs_review` | The starting state, including NA figures. The only value `api/` ever returns |
+| `verified` | A person checked the lines against the filing. Only a person can set it |
+
+Each figure carries `lines`: `name`, `label`, `xbrl_tag`, signed `value`, `period_start`, `period_end`, `accession_number` and `document_url`. The values sum to the figure. An NA figure has none; a zero debt has one line saying none was found.
+
+Planned (no database yet):
+
+- Figures are calculated on request, so a verification is stored as its own record: who, when, and the value, filings and lines that were checked. If any of those differ, the figure is `needs_review` again.
+- Multiples: EV/EBITDA uses both statuses (EBITDA, and net debt through EV); EV/Revenue uses net debt's. A multiple is `verified` only when the statuses it uses are. P/E uses neither. Unverified multiples stay in averages, and the screen shows how many are unverified.
+- Excel Export: each EBITDA and net debt cell has its status beside it, and a sheet lists the lines with their sources. Unverified figures do not block the export.
+
 ## Calculated values
 
 Computed in Python at full precision, rounded only for display.
@@ -243,7 +268,9 @@ Computed in Python at full precision, rounded only for display.
 | `sensitivity_low`, `sensitivity_high` | min and max per-share value, leaving out one peer or deal at a time |
 | `flags` | warnings on a calculated figure (see below) |
 
-## NA reasons
+## NA and NM reasons
+
+`NM` (not meaningful): the denominator is zero or negative. `NA`: data is missing. Both carry one of the codes below in `na_reason`; `api/` adds what was missing in `na_detail`.
 
 | `na_reason` | When |
 | --- | --- |
@@ -253,11 +280,12 @@ Computed in Python at full precision, rounded only for display.
 | `negative_denominator` | Denominator below zero |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
+| `segment_only` | The target is part of a company, or that is not yet known: the parent's figures are not used |
 | `rejected_in_review` | A reviewer rejected the extracted value |
 | `too_few_values` | Not enough usable multiples for an average or range |
 
-- NA and negative multiples are left out of averages, and `n_used` shows it.
-- `zero_denominator` and `negative_denominator` are shown on screen as `NM`.
+- NA and NM multiples are left out of averages, and `n_used` shows it.
+- `zero_denominator` and `negative_denominator` give status `NM`; every other reason gives `NA`.
 
 ## Flags
 
@@ -268,7 +296,26 @@ A flagged figure still has a value and stays in averages.
 | `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
 | `dilution_missing` | No option or RSU data: `share_count` is shares outstanding only |
-| `ev_item_not_reported` | Preferred stock, minority interest or finance leases not found, counted as zero |
+| `da_line_missing_in_a_period` | A D&A line has no value in one of the three periods |
+| `not_on_statement`, `statement_not_read` | The tagged figure is not shown on the statement, or the statement was not found |
+| `larger_total_revenue_on_statement` | A total revenue or sales line is larger than the figure |
+| `includes_noncontrolling_interest` | Net income includes the share of minority holders |
+| `may_be_in_total_debt` | A finance lease amount from the notes that debt lines may already hold |
+| `da_line_sign_to_review` | A D&A line that was added is printed in brackets in some period |
+| `da_lines_differ` | The 10-K and 10-Q split D&A into a different number of lines |
+| `da_tags_exceed_cash_flow` | A tagged D&A total is larger than the cash flow lines: one may be missed |
+| `includes_finance_leases` | A debt line used already includes finance leases |
+| `already_in_total_debt` | The finance lease amount may be inside `total_debt`: do not add it twice |
+| `no_debt_reported` | The balance sheet adds up and has no debt line |
+| `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
+| `debt_note_exceeds_balance_sheet` | A debt tag in the filing exceeds total debt, and the gap is not a disclosed discount, issuance cost or premium |
+| `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
+| `financing_liability_to_review` | A royalty, milestone, revenue-sale or financing-obligation liability. It is not added to debt; a person decides |
+| `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |
+| `cash_includes_restricted_cash` | The only cash line on the balance sheet includes restricted cash |
+| `operating_income_calculated` | No operating income line: worked out from the statement's lines, which add up to pretax income |
+
+A calculated figure also carries `review`: the label and amount of each line that the last few flags are about.
 
 ## Assumptions
 
@@ -278,5 +325,5 @@ A flagged figure still has a value and stays in averages.
 - Some debt tags already include finance leases; those must not be added twice.
 - `total_debt` may need several XBRL tags. Store each part as its own `total_debt` row with its citation, and sum them on request.
 - Operating leases are left out of EV for US GAAP companies.
-- An EV item that is not reported counts as zero and is flagged.
+- Preferred stock or a minority interest not on the balance sheet counts as zero and is flagged. Missing finance leases are NA: they are often only in the notes.
 - The landing page's sample companies have no preferred stock, minority interests or finance leases.

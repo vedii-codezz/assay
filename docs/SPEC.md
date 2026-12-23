@@ -14,7 +14,7 @@
 
 ## Status
 
-Only the landing page is built, on sample data. No backend.
+Built: the landing page, on sample data, and company financials from SEC data in `api/`. No server or database.
 
 ## MVP features
 
@@ -30,13 +30,13 @@ Matches US public companies by the business description in their 10-K, filtered 
 - [ ] I can enter a share price with a note saying where it came from.
 
 ### 2. Precedent Deals
-Deal terms extracted from DEFM14A, S-4 and 8-K filings, filtered by date, size and type.
+Deals from merger proxies, with the target's financials from SEC company data (10-K and 10-Q), filtered by date, size and type. EV/Revenue leads; EV/EBITDA and P/E appear where available. See the [data gap test](research/sec-gap-results.md).
 
 **Story:** As an analyst, I find past deals and check where each term came from.
 
 - [ ] I filter by announcement date, deal size and deal type.
-- [ ] Each deal shows EV and the three multiples, or NA or NM with a reason.
-- [ ] Extracted terms are marked unreviewed until a person confirms them (proposed).
+- [ ] Each deal shows EV and EV/Revenue first, then EV/EBITDA and P/E where available. "NM" with a reason when the denominator is zero or negative; "NA" with a reason when data is missing.
+- [ ] Every deal starts as "needs review" and becomes "verified" only after a person checks it.
 - [ ] I can include or exclude a deal.
 
 ### 3. Valuation
@@ -44,7 +44,7 @@ The three multiples and an implied value range. Harmonic mean by default, with m
 
 **Story:** As an associate, I see how the answer moves with the multiple and the average.
 
-- [ ] EV/EBITDA, EV/Revenue and P/E are available for peers and for deals.
+- [ ] EV/EBITDA, EV/Revenue and P/E are available for peers, and for deals where their inputs exist. Deals lead with EV/Revenue.
 - [ ] Harmonic mean is selected by default; median, mean, Q1 and Q3 are shown.
 - [ ] The range is the implied value at the Q1 and Q3 multiples.
 - [ ] "sensitivity" is shown separately: leave out one peer or deal at a time.
@@ -63,6 +63,8 @@ Every figure opens its filing, accession number and source passage.
 - [ ] A calculated figure shows its formula and each input's source.
 - [ ] A price or a user-entered figure shows its provider or note.
 - [ ] A missing value shows NA and why.
+- [ ] Every EBITDA and net debt figure starts as "needs review", lists the lines added with their sources, and only a person can mark it "verified".
+- [ ] Multiples built on unverified figures are counted and shown as such.
 
 ### 5. Excel Export
 A workbook with live formulas and a source beside each figure.
@@ -72,6 +74,11 @@ A workbook with live formulas and a source beside each figure.
 - [ ] Calculated cells are formulas, not pasted values.
 - [ ] Every raw figure has its source in the next column.
 - [ ] Excel results match the app at displayed precision.
+- [ ] EBITDA and net debt carry their review status, with their lines and sources on a sheet.
+
+## Known limits
+
+The one fresh test of the SEC company financials had 2 unflagged errors in 80 figures, and the same model wrote the code and checked the answers ([results](research/sec-fresh2-results.md)). One cause was then fixed and the other is now flagged ([rerun](research/sec-round3-rerun.md)); a rerun is not a new test.
 
 ## Later
 
@@ -94,6 +101,8 @@ A workbook with live formulas and a source beside each figure.
 | Frontend | Vite + React, with a FastAPI backend |
 | Login | None for the MVP: single user, run locally. Add login before anyone else gets access |
 | Prices | User-entered with a source note until a provider is licensed |
+| Precedent Deals data | Merger proxies plus SEC company data; EV/Revenue leads |
+| Deal review | "needs review" until a person checks it, then "verified" |
 | Range | Q1 to Q3; leave-one-out shown separately as "sensitivity" |
 | Rounding | Full precision; round only for display |
 | EBITDA | Operating income + D&A; company-adjusted only as a labelled fallback; flag mixed peer sets |

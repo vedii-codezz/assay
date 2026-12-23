@@ -1,0 +1,177 @@
+company,figure,usd,fy,ytd,prior_ytd,unit,note
+Black Rock,revenue,238847000,200321,185208,146682,1000,
+Black Rock,operating_income,11367000,901,9577,-889,1000,
+Black Rock,depreciation_amortization,14987000,12199,11644,8856,1000,
+Black Rock,net_income,3783000,-60,3131,-712,1000,
+Black Rock,ebitda,26354000,13100,21221,7967,1000,
+Black Rock,total_debt,38090000,,,,1000,
+Black Rock,cash,13618000,,,,1000,
+Black Rock,net_debt,24472000,,,,1000,
+Black Rock,finance_lease_liabilities,0,,,,1000,
+Black Rock,preferred_equity,0,,,,1000,
+Black Rock,noncontrolling_interest,55227000,,,,1000,
+IDEAYA,revenue,36536000,218710,25660,207834,1000,right-of-use amortization left out
+IDEAYA,operating_income,-463036000,-159313,-368466,-64743,1000,right-of-use amortization left out
+IDEAYA,depreciation_amortization,2711000,2700,1990,1979,1000,right-of-use amortization left out
+IDEAYA,net_income,-420013000,-113698,-336740,-30425,1000,right-of-use amortization left out
+IDEAYA,ebitda,-460325000,-156613,-366476,-62764,1000,right-of-use amortization left out
+IDEAYA,total_debt,0,,,,1000,right-of-use amortization left out
+IDEAYA,cash,261452000,,,,1000,right-of-use amortization left out
+IDEAYA,net_debt,-261452000,,,,1000,right-of-use amortization left out
+IDEAYA,finance_lease_liabilities,0,,,,1000,right-of-use amortization left out
+IDEAYA,preferred_equity,0,,,,1000,right-of-use amortization left out
+IDEAYA,noncontrolling_interest,0,,,,1000,right-of-use amortization left out
+ALLIANCE,revenue,2206105000,2194811,1670592,1659298,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,operating_income,362231000,385303,264888,287960,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,depreciation_amortization,322166000,299436,245910,223180,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,net_income,310918000,311163,228252,228497,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,ebitda,684397000,684739,510798,511140,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,total_debt,668856000,,,,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,cash,84808000,,,,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,net_debt,584048000,,,,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,finance_lease_liabilities,,,,,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,preferred_equity,0,,,,1000,10-Q cash flow statement is condensed; D&A from the income statement
+ALLIANCE,noncontrolling_interest,172048000,,,,1000,10-Q cash flow statement is condensed; D&A from the income statement
+Village,revenue,230735000,215937,181118,166320,1000,no operating income line: gross profit less SG&A and other impairments
+Village,operating_income,33730000,27172,29389,22831,1000,no operating income line: gross profit less SG&A and other impairments
+Village,depreciation_amortization,16940000,16379,13133,12572,1000,no operating income line: gross profit less SG&A and other impairments
+Village,net_income,22460000,32441,20030,30011,1000,no operating income line: gross profit less SG&A and other impairments
+Village,ebitda,50670000,43551,42522,35403,1000,no operating income line: gross profit less SG&A and other impairments
+Village,total_debt,38680000,,,,1000,no operating income line: gross profit less SG&A and other impairments
+Village,cash,79289000,,,,1000,no operating income line: gross profit less SG&A and other impairments
+Village,net_debt,-40609000,,,,1000,no operating income line: gross profit less SG&A and other impairments
+Village,finance_lease_liabilities,,,,,1000,not determined: the 10-K says finance lease obligations sit inside debt but gives no amount; the Lease liabilities lines are operating leases
+Village,preferred_equity,0,,,,1000,no operating income line: gross profit less SG&A and other impairments
+Village,noncontrolling_interest,6408000,,,,1000,no operating income line: gross profit less SG&A and other impairments
+Atomera,revenue,219000,65,169,15,1000,D&A includes finance lease amortization
+Atomera,operating_income,-24023000,-21123,-19411,-16511,1000,D&A includes finance lease amortization
+Atomera,depreciation_amortization,1135000,985,911,761,1000,D&A includes finance lease amortization
+Atomera,net_income,-22840000,-20174,-18415,-15749,1000,D&A includes finance lease amortization
+Atomera,ebitda,-22888000,-20138,-18500,-15750,1000,D&A includes finance lease amortization
+Atomera,total_debt,0,,,,1000,D&A includes finance lease amortization
+Atomera,cash,23268000,,,,1000,D&A includes finance lease amortization
+Atomera,net_debt,-23268000,,,,1000,D&A includes finance lease amortization
+Atomera,finance_lease_liabilities,198000,,,,1000,D&A includes finance lease amortization
+Atomera,preferred_equity,0,,,,1000,D&A includes finance lease amortization
+Atomera,noncontrolling_interest,0,,,,1000,D&A includes finance lease amortization
+Spero,revenue,41555000,66802,258,25505,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,operating_income,-27972000,6314,-59377,-25091,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,depreciation_amortization,0,0,0,0,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,net_income,-29513000,8572,-61033,-22948,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,ebitda,-27972000,6314,-59377,-25091,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,total_debt,103039000,,,,1000,corrected after the run: the 10-Q note says the royalty liability is accounted for as debt
+Spero,cash,107928000,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,net_debt,-4889000,,,,1000,corrected after the run: the 10-Q note says the royalty liability is accounted for as debt
+Spero,finance_lease_liabilities,,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,preferred_equity,0,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+Spero,noncontrolling_interest,0,,,,1000,"royalty sale liability (103,039) not presented as borrowing: judgement call"
+PULSE,revenue,1494000,350,1230,86,1000,
+PULSE,operating_income,-86967000,-76939,-68714,-58686,1000,
+PULSE,depreciation_amortization,1029000,1071,770,812,1000,
+PULSE,net_income,-83722000,-72781,-66289,-55348,1000,
+PULSE,ebitda,-85938000,-75868,-67944,-57874,1000,
+PULSE,total_debt,0,,,,1000,
+PULSE,cash,36725000,,,,1000,
+PULSE,net_debt,-36725000,,,,1000,
+PULSE,finance_lease_liabilities,,,,,1000,
+PULSE,preferred_equity,0,,,,1000,
+PULSE,noncontrolling_interest,0,,,,1000,
+T,revenue,3757720,3139488,2848861,2230629,1,
+T,operating_income,-8633466,-7660441,-6589452,-5616427,1,
+T,depreciation_amortization,847023,767074,647060,567111,1,
+T,net_income,-9831535,-8325099,-7287733,-5781297,1,
+T,ebitda,-7786443,-6893367,-5942392,-5049316,1,
+T,total_debt,6488931,,,,1,
+T,cash,3243942,,,,1,
+T,net_debt,3244989,,,,1,
+T,finance_lease_liabilities,,,,,1,
+T,preferred_equity,0,,,,1,
+T,noncontrolling_interest,161439,,,,1,
+Dakota,revenue,0,0,0,0,1,no revenue line
+Dakota,operating_income,-36481620,-30754742,-27275001,-21548123,1,no revenue line
+Dakota,depreciation_amortization,213008,198764,155987,141743,1,no revenue line
+Dakota,net_income,-34061515,-29538699,-25227204,-20704388,1,no revenue line
+Dakota,ebitda,-36268612,-30555978,-27119014,-21406380,1,no revenue line
+Dakota,total_debt,0,,,,1,no revenue line
+Dakota,cash,92152858,,,,1,no revenue line
+Dakota,net_debt,-92152858,,,,1,no revenue line
+Dakota,finance_lease_liabilities,986422,,,,1,no revenue line
+Dakota,preferred_equity,0,,,,1,no revenue line
+Dakota,noncontrolling_interest,0,,,,1,no revenue line
+CVR,revenue,659459000,606038,528394,474973,1000,debt line includes finance lease
+CVR,operating_income,135937000,128658,138822,131543,1000,debt line includes finance lease
+CVR,depreciation_amortization,88445000,81867,65437,58859,1000,debt line includes finance lease
+CVR,net_income,106409000,98662,116675,108928,1000,debt line includes finance lease
+CVR,ebitda,224382000,210525,204259,190402,1000,debt line includes finance lease
+CVR,total_debt,568894000,,,,1000,debt line includes finance lease
+CVR,cash,158191000,,,,1000,debt line includes finance lease
+CVR,net_debt,410703000,,,,1000,debt line includes finance lease
+CVR,finance_lease_liabilities,20862000,,,,1000,added after the run: note 6; 20015 noncurrent is inside total debt and the 847 current part is not
+CVR,preferred_equity,0,,,,1000,debt line includes finance lease
+CVR,noncontrolling_interest,0,,,,1000,debt line includes finance lease
+NEOGENOMICS,revenue,787752000,727332,597582,537162,1000,
+NEOGENOMICS,operating_income,-49367000,-115881,-35953,-102467,1000,
+NEOGENOMICS,depreciation_amortization,65891000,67824,49496,51429,1000,
+NEOGENOMICS,net_income,-32295000,-108025,-22414,-98144,1000,
+NEOGENOMICS,ebitda,16524000,-48057,13543,-51038,1000,
+NEOGENOMICS,total_debt,374688000,,,,1000,
+NEOGENOMICS,cash,139281000,,,,1000,
+NEOGENOMICS,net_debt,235407000,,,,1000,
+NEOGENOMICS,finance_lease_liabilities,5855000,,,,1000,
+NEOGENOMICS,preferred_equity,0,,,,1000,
+NEOGENOMICS,noncontrolling_interest,0,,,,1000,
+MYR,revenue,4314683000,3657889,3341139,2684345,1000,
+MYR,operating_income,264297000,166872,217773,120348,1000,
+MYR,depreciation_amortization,77371000,66512,60136,49277,1000,
+MYR,net_income,193204000,118416,156656,81868,1000,
+MYR,ebitda,341668000,233384,277909,169625,1000,
+MYR,total_debt,215770000,,,,1000,
+MYR,cash,26010000,,,,1000,
+MYR,net_debt,189760000,,,,1000,
+MYR,finance_lease_liabilities,2412000,,,,1000,
+MYR,preferred_equity,0,,,,1000,
+MYR,noncontrolling_interest,0,,,,1000,
+AVIAT,revenue,434331000,439682,101969,107320,1000,
+AVIAT,operating_income,14927000,19237,879,5189,1000,
+AVIAT,depreciation_amortization,6983000,6118,2047,1182,1000,
+AVIAT,net_income,-438000,2539,-2815,162,1000,
+AVIAT,ebitda,21910000,25355,2926,6371,1000,
+AVIAT,total_debt,85889000,,,,1000,
+AVIAT,cash,55435000,,,,1000,
+AVIAT,net_debt,30454000,,,,1000,
+AVIAT,finance_lease_liabilities,,,,,1000,
+AVIAT,preferred_equity,0,,,,1000,
+AVIAT,noncontrolling_interest,0,,,,1000,
+Monster,revenue,9584870000,8294343,7453817,6163290,1000,
+Monster,operating_income,2731752000,2419354,2189118,1876720,1000,
+Monster,depreciation_amortization,122305000,114441,89887,82023,1000,
+Monster,net_income,2171642000,1905432,1722452,1456242,1000,
+Monster,ebitda,2854057000,2533795,2279005,1958743,1000,
+Monster,total_debt,0,,,,1000,
+Monster,cash,2148401000,,,,1000,
+Monster,net_debt,-2148401000,,,,1000,
+Monster,finance_lease_liabilities,,,,,1000,
+Monster,preferred_equity,0,,,,1000,
+Monster,noncontrolling_interest,0,,,,1000,
+Adeia,revenue,463724000,443386,281082,260744,1000,
+Adeia,operating_income,178003000,175003,69249,66249,1000,
+Adeia,depreciation_amortization,64461000,58581,49783,43903,1000,
+Adeia,net_income,116117000,111075,42406,37364,1000,
+Adeia,ebitda,242464000,233584,119032,110152,1000,
+Adeia,total_debt,380774000,,,,1000,
+Adeia,cash,64308000,,,,1000,
+Adeia,net_debt,316466000,,,,1000,
+Adeia,finance_lease_liabilities,,,,,1000,
+Adeia,preferred_equity,0,,,,1000,
+Adeia,noncontrolling_interest,0,,,,1000,
+Apple,revenue,478834000000,478834,0,0,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,operating_income,158063000000,158063,0,0,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,depreciation_amortization,13423000000,13423,0,0,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,net_income,132175000000,132175,0,0,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,ebitda,171486000000,171486,0,0,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,total_debt,80111000000,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,cash,36305000000,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,net_debt,43806000000,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,finance_lease_liabilities,1456000000,,,,1000000,added after the run: lease note, not in term debt
+Apple,preferred_equity,0,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"
+Apple,noncontrolling_interest,0,,,,1000000,"fiscal year to 2026-09-26, no later 10-Q"

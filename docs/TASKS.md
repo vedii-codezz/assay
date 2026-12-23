@@ -18,10 +18,10 @@ One sitting each. Ticked only where code or checks prove it.
 
 - [x] Sample 100 merger proxies. *Done when:* a table records how many give usable EV/Revenue, EV/EBITDA and P/E, and why others fail. See [summary](research/merger-proxy-sample.md).
 - [ ] Project skeleton for `api/` and `db/schema.sql`. *Done when:* the schema loads into an empty PostgreSQL.
-- [ ] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
+- [x] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
 - [ ] Load companies and filings. *Done when:* a chosen set of CIKs is in `companies` and `filings`.
 - [ ] Load XBRL facts. *Done when:* `financial_facts` rows have period, unit, currency and citation or `na_reason`.
-- [ ] Calculate LTM. *Done when:* tests cover FY plus current YTD minus prior YTD, with all three cited and nothing stored.
+- [x] Calculate LTM. *Done when:* tests cover FY plus current YTD minus prior YTD, with all three cited and nothing stored.
 - [ ] Find source passages. *Done when:* each loaded fact's citation has a passage containing the value, or is flagged.
 - [ ] Store user-entered prices. *Done when:* each `prices` row has a `user_input` citation with its note.
 - [ ] Schedule the jobs. *Done when:* they run unattended and failures are visible.
@@ -42,6 +42,7 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] `calc.py` EV and share count. *Done when:* tests cover preferred, minority interest, finance leases, dilution and their flags.
 - [ ] EBITDA basis. *Done when:* the fallback is labelled and mixed sets are flagged.
 - [ ] Averages, Q1 to Q3 range and sensitivity. *Done when:* tests match hand-worked values.
+- [ ] Review of EBITDA and net debt. *Done when:* a person can mark a figure "verified", a changed value or source resets it, and multiples show how many are unverified.
 - [ ] Valuation endpoint. *Done when:* it matches API.md, including `n_used`.
 - [ ] Citation endpoint. *Done when:* all three source types return correctly.
 - [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly.
@@ -49,9 +50,10 @@ One sitting each. Ticked only where code or checks prove it.
 
 ## 5. Precedent Deals
 
-- [ ] Ingest DEFM14A, S-4 and 8-K deal filings. *Done when:* `deals` rows link to filings.
+- [ ] Ingest merger proxies. *Done when:* `deals` rows link to filings.
+- [ ] Join each deal to SEC company data as of the proxy date. *Done when:* revenue, EBITDA, net income and net debt are cited.
 - [ ] Extract deal terms. *Done when:* each value in `deal_metrics` has a verified passage.
-- [ ] Review step. *Done when:* a person can confirm or reject a value.
+- [ ] Review step. *Done when:* every deal starts as "needs review" and only a person can mark it "verified".
 - [ ] Deal endpoints with filters. *Done when:* they match API.md.
 - [ ] Precedent Deals screen. *Done when:* date, size and type filters work.
 

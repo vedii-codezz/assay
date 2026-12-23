@@ -2,7 +2,7 @@
 
 ## Exists now
 
-A static, single-page landing site. No backend, database or network calls for data.
+A static, single-page landing site, with no network calls for data. Separately, `api/` reads SEC data and returns LTM company financials from the command line (no server or database yet; Python standard library only).
 
 | Library | Why |
 | --- | --- |
@@ -58,6 +58,8 @@ PostgreSQL ◄── scheduled ingestion jobs ◄── SEC EDGAR
 ### Data flow: filing to exported cell
 
 ```
+Precedent Deals: deal terms from merger proxies, target financials from SEC company data.
+
 1. Job lists new filings        data.sec.gov submissions API
 2. Fetch document and XBRL      ≤ 10 requests/second, declared User-Agent
 3. Store the filing             filings
@@ -92,6 +94,19 @@ src/
 scripts/         check, stills, contact sheets
 docs/
 ```
+
+### Built in `api/`
+
+```
+api/
+  __main__.py    python3 -m api TICKER_OR_CIK [--as-of YYYY-MM-DD]
+  calc.py        LTM, EBITDA, net debt and the other EV items
+  lines.py       which statement lines are D&A, debt, leases, preferred, minority interest
+  ingest/        EDGAR client; reads statements from inline XBRL
+  tests/
+```
+
+`.vercelignore` keeps `api/` out of the site deployment.
 
 ### Planned additions
 
