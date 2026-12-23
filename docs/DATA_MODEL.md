@@ -36,7 +36,7 @@ screens 1─* selected_deals *─1 deals
 | `citations` | Where a value came from: filing, price provider or user input |
 | `financial_facts` | Raw company figures |
 | `prices` | Closing share prices |
-| `deals` | Precedent M&A deals |
+| `deals` | Precedent M&A deals, from merger proxies; the target's financials come from SEC company data |
 | `deal_metrics` | Raw figures for a deal |
 | `screens` | One valuation job: subject, filters, settings |
 | `subject_inputs` | Figures the user enters for the company being valued |
@@ -129,7 +129,9 @@ CREATE TABLE deals (
   deal_type           text,     -- TODO: fix the list after the proxy sample
   target_sic_code     text,
   currency            char(3) NOT NULL,
-  filing_id           bigint NOT NULL REFERENCES filings
+  filing_id           bigint NOT NULL REFERENCES filings,  -- the merger proxy
+  review_status       text NOT NULL DEFAULT 'needs_review'
+                        CHECK (review_status IN ('needs_review','verified'))
 );
 
 CREATE TABLE deal_metrics (
@@ -149,8 +151,8 @@ CREATE TABLE deal_metrics (
   period_end    date,
   citation_id   bigint REFERENCES citations,
   na_reason     text,
-  review_status text NOT NULL DEFAULT 'unreviewed'
-                  CHECK (review_status IN ('unreviewed','confirmed','rejected')),
+  review_status text NOT NULL DEFAULT 'needs_review'
+                  CHECK (review_status IN ('needs_review','verified','rejected')),
   CHECK ((value IS NULL) = (na_reason IS NOT NULL)),
   CHECK (value IS NULL OR citation_id IS NOT NULL)
 );
@@ -215,6 +217,10 @@ CREATE TABLE selected_deals (
 );
 ```
 
+## Deal review
+
+Every deal and deal figure starts as `needs_review`. Only a person sets `verified`; code never does. A deal can be `verified` only when each of its figures is.
+
 ## Calculated values
 
 Computed in Python at full precision, rounded only for display.
@@ -243,7 +249,9 @@ Computed in Python at full precision, rounded only for display.
 | `sensitivity_low`, `sensitivity_high` | min and max per-share value, leaving out one peer or deal at a time |
 | `flags` | warnings on a calculated figure (see below) |
 
-## NA reasons
+## NA and NM reasons
+
+`NM` (not meaningful): the denominator is zero or negative. `NA`: data is missing. Both carry a reason in `na_reason`.
 
 | `na_reason` | When |
 | --- | --- |
@@ -256,8 +264,8 @@ Computed in Python at full precision, rounded only for display.
 | `rejected_in_review` | A reviewer rejected the extracted value |
 | `too_few_values` | Not enough usable multiples for an average or range |
 
-- NA and negative multiples are left out of averages, and `n_used` shows it.
-- `zero_denominator` and `negative_denominator` are shown on screen as `NM`.
+- NA and NM multiples are left out of averages, and `n_used` shows it.
+- `zero_denominator` and `negative_denominator` give status `NM`; every other reason gives `NA`.
 
 ## Flags
 

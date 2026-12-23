@@ -49,9 +49,10 @@ One sitting each. Ticked only where code or checks prove it.
 
 ## 5. Precedent Deals
 
-- [ ] Ingest DEFM14A, S-4 and 8-K deal filings. *Done when:* `deals` rows link to filings.
+- [ ] Ingest merger proxies. *Done when:* `deals` rows link to filings.
+- [ ] Join each deal to SEC company data as of the proxy date. *Done when:* revenue, EBITDA, net income and net debt are cited.
 - [ ] Extract deal terms. *Done when:* each value in `deal_metrics` has a verified passage.
-- [ ] Review step. *Done when:* a person can confirm or reject a value.
+- [ ] Review step. *Done when:* every deal starts as "needs review" and only a person can mark it "verified".
 - [ ] Deal endpoints with filters. *Done when:* they match API.md.
 - [ ] Precedent Deals screen. *Done when:* date, size and type filters work.
 

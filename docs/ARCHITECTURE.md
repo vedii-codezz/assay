@@ -58,6 +58,8 @@ PostgreSQL ◄── scheduled ingestion jobs ◄── SEC EDGAR
 ### Data flow: filing to exported cell
 
 ```
+Precedent Deals: deal terms from merger proxies, target financials from SEC company data.
+
 1. Job lists new filings        data.sec.gov submissions API
 2. Fetch document and XBRL      ≤ 10 requests/second, declared User-Agent
 3. Store the filing             filings

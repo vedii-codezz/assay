@@ -40,7 +40,7 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 ```
 
 - `flags` lists warnings (see [DATA_MODEL.md](DATA_MODEL.md#flags)); it may be empty.
-- `status` is `ok` or `NA`. `citation_ids` lists the citations of all raw inputs, including indirect ones.
+- `status` is `ok`, `NM` (zero or negative denominator) or `NA` (data missing). `citation_ids` lists the citations of all raw inputs, including indirect ones.
 - `formula` and `inputs` are null and empty for a raw value. An input with `citation_id: null` is itself calculated.
 - Examples below leave out `formula`, `inputs` and empty `flags`, and shorten `citation_ids`, to save space. Real responses always include them in full.
 
@@ -57,7 +57,7 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 | 422 | `no_peers_selected` | Valuation or export with nothing selected |
 | 500 | `internal_error` | Unexpected failure |
 
-A missing figure is not an error: it is a Figure with `status: "NA"`.
+A missing or meaningless figure is not an error: it is a Figure with `status: "NA"` or `"NM"` and a `na_reason`.
 
 ## Peer Finder
 
@@ -147,27 +147,28 @@ Enter a share price until a provider is licensed.
 { "items": [{
   "deal_id": 4, "target_name": "…", "acquirer_name": "…",
   "announced_date": "2026-08-14", "deal_type": null, "currency": "USD",
-  "filing_id": 88, "review_status": "unreviewed", "ebitda_basis": "company_adjusted",
+  "filing_id": 88, "review_status": "needs_review", "ebitda_basis": "calculated",
   "enterprise_value": { "value": 700000000, "status": "ok", "na_reason": null, "citation_ids": [5, 6] },
   "ev_ebitda": { "value": 12.5, "status": "ok", "na_reason": null, "citation_ids": [5, 6, 7] },
   "ev_revenue": { "value": 2.9, "status": "ok", "na_reason": null, "citation_ids": [5, 6, 8] },
   "pe": { "value": null, "status": "NA", "na_reason": "missing_input", "citation_ids": [5] },
   "deal_metrics": [{ "id": 41, "metric": "equity_value", "value": 612000000, "unit": "currency",
-                     "currency": "USD", "citation_id": 5, "na_reason": null, "review_status": "unreviewed" }]
+                     "currency": "USD", "citation_id": 5, "na_reason": null, "review_status": "needs_review" }]
 }] }
 ```
 
 - `enterprise_value`, `ebitda_basis`, `ev_ebitda`, `ev_revenue`, `pe` are `calc`.
-- `review_status` is the least-reviewed status among the deal's metrics.
+- A deal's `review_status` is `needs_review` until a person has checked every figure, then `verified`.
+- `ev_revenue` is the lead multiple.
 - Errors: 400, 404.
 
 ### PUT /screens/{screen_id}/deals
 Body: `{ "items": [{ "deal_id": 4, "included": true }] }`. 200: saved items. Errors: 400, 404.
 
 ### PATCH /deal-metrics/{deal_metric_id}
-Confirm or reject an extracted value.
+Verify or reject a value after checking it.
 
-- Body: `{ "review_status": "confirmed" }` (`confirmed`, `rejected` or `unreviewed`).
+- Body: `{ "review_status": "verified" }` (`verified`, `rejected` or `needs_review`).
 - 200: the updated row, in the `deal_metrics` shape above.
 - A rejected value is treated as NA with `na_reason: "rejected_in_review"`.
 - Errors: 400, 404.
@@ -238,4 +239,4 @@ Confirm or reject an extracted value.
 
 - The range uses `QUARTILE.INC`. Sensitivity is written as formulas over one row per left-out peer or deal.
 - Flags are written beside the figures they apply to.
-- NA cells hold the text `NA` with the reason beside it, so Excel averages skip them.
+- NA and NM cells hold the text `NA` or `NM` with the reason beside it, so Excel averages skip them.

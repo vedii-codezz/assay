@@ -19,7 +19,7 @@ Comps and precedents take hours to build by hand, are hard to reproduce or audit
 | Feature | What it does |
 | --- | --- |
 | Peer Finder | Matches US public companies by 10-K description, with a "why this peer" note |
-| Precedent Deals | Deal terms from DEFM14A, S-4 and 8-K filings |
+| Precedent Deals | Deals from merger proxies plus SEC company data; EV/Revenue leads |
 | Valuation | Three multiples and an implied value range |
 | Source Trail | Every figure opens its filing and passage |
 | Excel Export | Live formulas with a source beside each figure |

@@ -62,7 +62,7 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - 13px tables, 32px rows, full width, 16px gutters. Source figures keep a 44px touch target on touch devices.
 - Left nav: Setup, Peer Finder, Precedent Deals, Valuation.
 - Source Trail is a right side panel, so the table stays visible.
-- Every NA shows its reason on focus and hover. Flags show the same way, in amber.
+- Every NA and NM shows its reason on focus and hover. Flags show the same way, in amber.
 - Price cells are editable and require a source note.
 - Desktop first; tables scroll sideways on small screens.
 
@@ -103,13 +103,14 @@ No new colors are proposed. Errors and warnings use amber plus words.
 ### Precedent Deals
 
 ```
-┌ … │ PRECEDENT DEALS │ … ───────────────────────────────────────┐
-│ Date [from]–[to]   Size [min]–[max]   Type [▾]                 │
-├───┬─────────────┬──────────┬──────┬───────┬──────┬─────┬───────┤
-│ ✓ │ Target      │ Announced│ EV $m│EV/EBIT│EV/Rev│ P/E │ Review│
-├───┼─────────────┼──────────┼──────┼───────┼──────┼─────┼───────┤
-│ ☑ │ Cindervane  │ Aug 2026 │ 700 ↗│ 12.5x↗│ 2.9x↗│ NA ⓘ│  new  │
-└───┴─────────────┴──────────┴──────┴───────┴──────┴─────┴───────┘
+┌ … │ PRECEDENT DEALS │ … ───────────────────────────────────────────┐
+│ Date [from]–[to]   Size [min]–[max]   Type [▾]                     │
+├───┬────────────┬──────────┬──────┬───────┬────────┬───────┬────────┤
+│ ✓ │ Target     │ Announced│ EV $m│ EV/Rev│EV/EBIT.│  P/E  │ Review │
+├───┼────────────┼──────────┼──────┼───────┼────────┼───────┼────────┤
+│ ☑ │ Cindervane │ Aug 2026 │ 700 ↗│  2.9x↗│  12.5x↗│  NA ⓘ │ needs  │
+│ ☑ │ Wrenfield  │ Jun 2025 │ 430 ↗│  2.5x↗│  NM ⓘ  │  NM ⓘ │verified│
+└───┴────────────┴──────────┴──────┴───────┴────────┴───────┴────────┘
 ```
 
 ### Valuation
