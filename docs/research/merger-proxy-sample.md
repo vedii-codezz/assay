@@ -4,29 +4,31 @@
 
 **Recommendation: build Precedent Deals with a wider scope. Read the target's 10-K and 10-Q as well as the proxy.** A proxy alone is not enough. This is provisional: see "Not yet shown".
 
-## Shares, from hand labels
+## Operating-company targets
 
-The 40 checked filings were drawn at random from the 100. Use these figures, not the script's.
+From proxies alone: **EV/Revenue 40%, EV/EBITDA 30%**, against thresholds of 70% and 60%. **Not viable as planned.**
 
-| All 40 | stated | calculable | missing |
-| --- | --- | --- | --- |
-| EV/Revenue | 0% | 55% | 45% |
-| EV/EBITDA | 0% | 18% | 82% |
-| P/E | 7.5% | 15% | 77.5% |
-
-| 20 operating-company targets | stated | calculable | missing |
+| 20 targets | stated | calculable | missing |
 | --- | --- | --- | --- |
 | EV/Revenue | 0% | 40% | 60% |
 | EV/EBITDA | 0% | 30% | 70% |
 | P/E | 0% | 15% | 85% |
 
-With 20 filings, each share is only good to about ±20 points.
+These are hand labels on filings drawn at random; each share is only good to about ±20 points. The passage behind each of the 60 labels is in [merger-proxy-passages.csv](merger-proxy-passages.csv). No label changed when the passages were added.
 
-## Against the threshold
+Of the 12 targets with no EV/Revenue, 10 are public companies whose own financials are not in the filing (one other has no revenue, one is a segment with no separate figures). Adding their 10-K would bring EV/Revenue to about 90%.
 
-The threshold was EV/Revenue ≥ 70% and EV/EBITDA ≥ 60% on operating targets. From proxies alone it is 40% and 30%: **not viable as planned**.
+## Banks, insurers and funds
 
-Of the 12 operating targets with no EV/Revenue, 10 are public companies whose own financials are not in the filing (one other has no revenue, one is a segment with no separate figures). Adding their 10-K would bring EV/Revenue to about 90%.
+Shown separately: EBITDA does not apply to them. 7 of the 40 checked filings (six banks or insurers, one business development company).
+
+| 7 targets | stated | calculable | missing |
+| --- | --- | --- | --- |
+| EV/Revenue | 0 | 5 | 2 |
+| EV/EBITDA | 0 | 0 | 7 |
+| P/E | 3 | 3 | 1 |
+
+The other 13 checked filings are 11 blank-check mergers, 1 asset sale and 1 redomiciliation.
 
 ## Not yet shown
 
@@ -64,7 +66,7 @@ For reference only, given the error rate. Types: 67 operating company, 16 SPAC, 
 
 - `calculable` follows the written rule (price or deal value plus the denominator). It does not confirm that the filing gives enterprise value or net debt, so the EV shares are upper bounds.
 - The first set's `script_*` columns in the checks CSV come from the script before the fixes, so they differ from the sample CSV.
-- The hand labels have no source passages recorded, although the labelling rules ask for them.
+- Source passages are recorded for the 20 operating companies only. A passage cannot prove that a figure is absent: "missing" rests on searching the filing.
 - Claude did the hand check, not a person, by searching each original and reading the matching passages, not the whole filing.
 - Only the three multiple labels were checked, not reasons, deal type, EBITDA basis or the yes/no columns.
 - Stated multiples are probably undercounted: bank tables put the deal in a column that is easy to miss.

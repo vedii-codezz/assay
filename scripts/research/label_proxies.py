@@ -1,4 +1,6 @@
-"""Label the cached merger proxies by the rules in docs/research/labelling-rules.md.
+"""EXPERIMENTAL. Not for product use: it failed the accuracy check (9 of 20 filings wrong).
+
+Labels the cached merger proxies by the rules in docs/research/labelling-rules.md.
 
     python3 scripts/research/label_proxies.py        # writes docs/research/merger-proxy-sample.csv
 
