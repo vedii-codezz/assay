@@ -1,4 +1,4 @@
-"""EXPERIMENTAL. Not for product use: it failed the accuracy check (9 of 20 filings wrong).
+"""EXPERIMENTAL. Not for product use: it failed the accuracy check (8 of 20, then 9 of 20 filings wrong).
 
 Labels the cached merger proxies by the rules in docs/research/labelling-rules.md.
 
