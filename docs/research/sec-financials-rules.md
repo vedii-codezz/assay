@@ -46,3 +46,12 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 - `includes_finance_leases` and `already_in_total_debt` describe the value and are not warnings. Every other flag is.
 - NA does not count towards a target.
 - Targets on 15: no unflagged wrong value; at least 14 correct for revenue and for net income; at least 12 for EBITDA and for net debt.
+
+## The fresh sample
+
+Chosen by `scripts/research/fresh_sample.py`, committed before it was run.
+
+- Candidates: every CIK with a 10-K in the 2026 EDGAR indexes, in the order given by seed 20261223, without the 20 operating-company targets and Apple.
+- Kept if listed on Nasdaq, NYSE or Cboe, with a SIC code outside 6000–6999 and 9995, and a 10-K filed before 2026-12-23. At most 3 per two-digit SIC group, so the 15 span at least 5.
+- Eligibility does not depend on the figures or on the parser. A pre-revenue company stays in: if its statements report no revenue, NA or zero counts as correct for revenue.
+- Every skip is logged in `sec-fresh-sample.csv`.

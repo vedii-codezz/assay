@@ -1,4 +1,5 @@
 """SEC EDGAR client. The User-Agent comes from SEC_USER_AGENT and is never stored or printed."""
+import http.client
 import json
 import os
 import time
@@ -33,7 +34,7 @@ class Edgar:
                 return read(r)
         except urllib.error.HTTPError as e:
             raise EdgarError(f"SEC returned HTTP {e.code} for {url}") from None
-        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
             raise EdgarError(f"could not read {url}: {type(e).__name__}") from None
 
     def document(self, cik, filing):
