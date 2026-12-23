@@ -1,5 +1,6 @@
+import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { BoxGeometry, EdgesGeometry } from 'three'
+import { BoxGeometry, EdgesGeometry, type BufferGeometry, type Texture } from 'three'
 import { deals, type Deal } from '../sampleData.ts'
 import { dealEv, usdm } from '../valuation.ts'
 import type { SceneProps } from '../Scene.tsx'
@@ -44,6 +45,32 @@ const spots: Spot[] = [
   { p: [5.4, 2.9, -6], r: -0.5, s: 0.9 },
 ]
 
+// Portrait: two whole cards, above and below the headline, so no names or figures are cut at the edges.
+const loss = deals.findIndex((d) => d.netIncome < 0)
+const tallSpots: (Spot & { page: number })[] = [
+  { p: [0.7, 2.15, -3], r: -0.28, s: 0.95, page: loss },
+  { p: [-0.7, -2.5, -3], r: 0.42, s: 0.95, page: (loss + deals.length - 1) % deals.length },
+]
+
+function Cards({ pages, edges }: { pages: Texture[]; edges: BufferGeometry }) {
+  const tall = useThree((s) => s.size.height > s.size.width)
+  return (tall ? tallSpots : spots.map((b, i) => ({ ...b, page: i % pages.length }))).map((b, i) => (
+    <group key={i} position={b.p} rotation={[0, b.r, b.r / 8]} scale={b.s}>
+      <mesh>
+        <planeGeometry args={[1.35, 1.8]} />
+        <meshBasicMaterial map={pages[b.page]} color="#bdbdbd" />
+      </mesh>
+      <mesh>
+        <boxGeometry args={[2, 2.6, 0.8]} />
+        <meshPhysicalMaterial color="#cccccc" transmission={0.96} thickness={0.6} roughness={0.06} ior={1.4} clearcoat={1} />
+      </mesh>
+      <lineSegments geometry={edges}>
+        <lineBasicMaterial color="#cacaca" transparent opacity={0.75} />
+      </lineSegments>
+    </group>
+  ))
+}
+
 export default function Deals(props: SceneProps) {
   const pages = useMemo(() => deals.map(pageTexture), [])
   const edges = useMemo(() => {
@@ -59,23 +86,9 @@ export default function Deals(props: SceneProps) {
       <ambientLight intensity={0.3} />
       <directionalLight position={[2, 5, 5]} intensity={1.2} color="#e4e4e4" />
       <pointLight position={[0, -3.5, -1]} intensity={90} distance={14} color="#ff8a14" />
-      <Haze position={[0, -3, -9]} size={[30, 12]} color="#70430f" />
-      <Haze position={[0, 1, -10]} size={[34, 18]} color="#303030" />
-      {spots.map((b, i) => (
-        <group key={i} position={b.p} rotation={[0, b.r, b.r / 8]} scale={b.s}>
-          <mesh>
-            <planeGeometry args={[1.35, 1.8]} />
-            <meshBasicMaterial map={pages[i % pages.length]} color="#bdbdbd" />
-          </mesh>
-          <mesh>
-            <boxGeometry args={[2, 2.6, 0.8]} />
-            <meshPhysicalMaterial color="#cccccc" transmission={0.96} thickness={0.6} roughness={0.06} ior={1.4} clearcoat={1} />
-          </mesh>
-          <lineSegments geometry={edges}>
-            <lineBasicMaterial color="#cacaca" transparent opacity={0.75} />
-          </lineSegments>
-        </group>
-      ))}
+      <Haze position={[0, -3, -9]} size={[30, 12]} color="#70430f" dithering />
+      <Haze position={[0, 1, -10]} size={[34, 18]} color="#303030" dithering />
+      <Cards pages={pages} edges={edges} />
     </Stage>
   )
 }

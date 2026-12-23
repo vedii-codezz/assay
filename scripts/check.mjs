@@ -226,8 +226,9 @@ for (const width of [1024, 1440, 1920]) {
 }
 
 // reduced motion and no WebGL: stills, no three.js, fully visible text
-for (const [label, extra, breakGl] of [['reduced', { reducedMotion: 'reduce' }, false], ['nowebgl', {}, true]]) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...extra })
+for (const [mode, extra, breakGl, width, height] of [['reduced', { reducedMotion: 'reduce' }, false], ['nowebgl', {}, true]].flatMap((m) => [[...m, 1440, 900], [...m, 390, 844]])) {
+  const label = width > 640 ? mode : `${mode}-mobile`
+  const context = await browser.newContext({ viewport: { width, height }, ...extra })
   if (breakGl) {
     await context.addInitScript(() => {
       const get = HTMLCanvasElement.prototype.getContext
@@ -245,13 +246,17 @@ for (const [label, extra, breakGl] of [['reduced', { reducedMotion: 'reduce' }, 
   await page.screenshot({ path: `shots/${label}-hero.png` })
   await to(page, '#story')
   await page.screenshot({ path: `shots/${label}-story.png` })
-  if (label === 'reduced') {
+  if (mode === 'reduced') {
     const colors = await page.$$eval('.word', (els) => [...new Set(els.map((e) => getComputedStyle(e).color))])
     assert.deepEqual(colors, ['rgb(255, 255, 255)'])
   }
   await to(page, '#deals')
   await page.screenshot({ path: `shots/${label}-deals.png` })
   assert.equal(await page.locator('canvas').count(), 0, `${label}: no canvas`)
+  for (const name of ['hero', 'deals']) {
+    const [src, loaded] = await page.locator(`[data-scene="${name}"] img`).evaluate((i) => [i.currentSrc, i.complete && i.naturalWidth > 0])
+    assert.ok(loaded && src.endsWith(`/${name}${width > height ? '' : '-tall'}.jpg`), `${label}: ${name} still is ${src}`)
+  }
   assert.equal(requests.filter((u) => /light-|Stage-|Hero-|Deals-/.test(u)).length, 0, `${label}: no scene chunks`)
   await context.close()
 }
