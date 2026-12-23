@@ -123,7 +123,7 @@ api/
   tests/
 ```
 
-`.vercelignore` keeps `api/` and the database out of the site deployment. A deployed `/app` therefore has no API and says so.
+`.vercelignore` keeps `api/` and the database out of the site deployment. A deployed copy therefore has no API. What the deployment serves at `/app` is unverified (the preview needs a login); without a `vercel.json` rewrite it may be a 404, with the screen at `/app.html` reporting that the API is not answering.
 
 ### Planned additions
 

@@ -71,6 +71,23 @@ for (const [label, viewport, extra] of [
   assert.equal(await page.getByTestId('selected').textContent(), '3 included')
   await shot('4-reloaded')
 
+  // two quick clicks: "Saved" must wait for the second save
+  let release, puts = 0
+  const held = new Promise((r) => (release = r))
+  await page.route('**/peers', async (route) => {
+    if (++puts === 2) await held
+    await route.continue()
+  })
+  const firstSave = page.waitForResponse((r) => r.request().method() === 'PUT')
+  await page.getByRole('button', { name: `Include ${third}`, exact: true }).click()
+  await page.getByRole('button', { name: `Include ${third}`, exact: true }).click()
+  await firstSave
+  await page.waitForTimeout(300)
+  assert.equal(await page.getByText('Saved', { exact: true }).count(), 0, 'Saved shown with a save still queued')
+  release()
+  await saved()
+  await page.unroute('**/peers')
+
   // typed description: peer's 10-K only
   await page.getByRole('button', { name: 'New screen' }).click()
   await page.getByLabel('A typed description').check()

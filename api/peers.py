@@ -10,6 +10,10 @@ TERMS = 6
 OPENING = 15000  # characters: the business description comes first, regulation and boilerplate later
 BOILERPLATE = re.compile(r"(?i)website|www\.|sec\.gov|forward-looking|incorporated (in|under|by reference)|"
                          r"annual report|form 10-k|table of contents|emerging growth|smaller reporting")
+# a full stop after one of these does not end a sentence
+SENTENCE_END = re.compile(r"(?<=[.!?])" + "".join(
+    rf"(?<!\b{re.escape(a)}\.)" for a in ("U.S", "Inc", "Corp", "Co", "Ltd", "L.P", "No", "Dr", "St", "Mr", "Ms", "Mrs", "e.g", "i.e"))
+    + r" +(?=[A-Z])")
 
 
 class Index:
@@ -85,7 +89,7 @@ def passage(text, weights):
     for part in (text[:OPENING], text):
         best, best_score = None, 0
         for line in part.split("\n"):
-            for sentence in re.split(r"(?<=[.!?]) +(?=[A-Z])", line):
+            for sentence in SENTENCE_END.split(line):
                 sentence = sentence.strip()
                 if not 60 <= len(sentence) <= 450 or not sentence.endswith(".") or BOILERPLATE.search(sentence):
                     continue

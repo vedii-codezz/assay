@@ -147,6 +147,8 @@ class PeerFinder(unittest.TestCase):
                "We make pressure gauges for chemical plants and have done so for a long time now."
         self.assertTrue(peers.passage(text, {"pressure": 1}).startswith("We make"))
         self.assertIsNone(peers.passage(text, {"bread": 1}))
+        text = "Our pressure gauge was cleared for sale by the U.S. Food and Drug Administration for use by Acme Co. Plants."
+        self.assertEqual(peers.passage(text, {"pressure": 1}), text)
 
 
 if __name__ == "__main__":

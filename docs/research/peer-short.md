@@ -17,5 +17,7 @@ Written and committed before scoring.
 
 - A short description loses about 12 points with words only, which is what the app's typed start uses. Lowest target: 26.7% full, 11.1% short.
 - Words plus SIC loses much less (about 4 points). The app's typed start has no SIC code: the industry filter narrows the list but is not treated as the subject's code. Asking for a code is worth testing; it was not tuned or built here.
+- **Held-out context:** on the 17 final test targets, which were not tuned on, the full 10-K with words only found **63.9%**, not 75.5% (`peer-final.json`). The 75.5% is not the product's accuracy. Short descriptions have not been scored on held-out targets.
+- A few details in the descriptions (for example SunLink's "medical equipment" and NeueHealth's "primary care") are not in the opening 2,400 characters printed while writing, so the writer drew on more than that opening or on prior knowledge. They were not edited after scoring.
 - Per target: `peer-short-result.json`.
 - Short of a fresh test: same 17 targets the method was tuned on, and the writer had seen the peer lists.

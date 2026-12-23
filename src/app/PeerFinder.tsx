@@ -125,7 +125,7 @@ function Setup({ filters, onCreated, onError }: { filters?: Filters; onCreated: 
     setBusy(true)
     const subjectName = mode === 'company' ? subject!.name : name.trim() || 'Typed description'
     api<Screen>('/screens', 'POST', {
-      name: name.trim() || `Peers of ${subjectName}`,
+      name: name.trim() || (mode === 'company' ? `Peers of ${subjectName}` : 'Peers of a typed description'),
       subject_name: subjectName,
       subject_company_id: mode === 'company' ? subject!.id : null,
       business_description: mode === 'text' ? text : '',
@@ -162,7 +162,7 @@ function Setup({ filters, onCreated, onError }: { filters?: Filters; onCreated: 
           <textarea className={`${FIELD} mt-2 min-h-28 py-2 tracking-normal normal-case text-white`} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)}
             placeholder="What the company sells, to whom and how" />
           <span className="mt-2 block text-xs tracking-normal normal-case text-soft">
-            Two or three sentences work, but a full 10-K finds more of the peers bankers chose: 75.5% against 63.5% in our test.
+            Two or three sentences work, but starting from a company’s full 10-K usually finds more of the peers bankers chose.
           </span>
         </label>
       )}
@@ -187,6 +187,7 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
   const picksRef = useRef<Record<number, Selected>>({})
   const queue = useRef(Promise.resolve())
   const latest = useRef(0)
+  const pending = useRef(0)
 
   const keep = (next: Record<number, Selected>) => { picksRef.current = next; setPicks(next) }
 
@@ -207,6 +208,7 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
   /** The selection is sent whole, one save at a time, so hidden rows are never dropped or overwritten. */
   const save = () => {
     setSaved('Saving…')
+    pending.current++
     queue.current = queue.current.then(async () => {
       const items = Object.values(picksRef.current).map((p) => ({
         company_id: p.company_id, included: p.included, why_note: p.why_note, why_citation_id: p.why_citation_id,
@@ -216,10 +218,12 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
         const now = { ...picksRef.current }
         for (const p of r.items) if (now[p.company_id]) now[p.company_id] = { ...p, included: now[p.company_id].included }
         keep(now)
-        setSaved('Saved')
+        if (pending.current === 1) setSaved('Saved')  // not while a later click is still queued
       } catch (e) {
         setSaved('Not saved')
         onError((e as Error).message)
+      } finally {
+        pending.current--
       }
     })
   }
