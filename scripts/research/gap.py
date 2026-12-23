@@ -34,12 +34,17 @@ def score(v):
     """v: item -> USD (or per-share price, share count), missing items absent."""
     equity = v.get("equity_value")
     if equity is None and "price" in v and "shares" in v:
-        equity = v["price"] * v["shares"]
+        # Treasury stock method for options, only where the exercise price is known.
+        options = v.get("options", 0) * max(0, 1 - v.get("strike", v["price"]) / v["price"])
+        equity = v["price"] * (v["shares"] + v.get("dilution", 0) + options)
     net_debt = v["debt"] + v.get("other_claims", 0) - v["cash"] if "cash" in v and "debt" in v else None
     ev = None if equity is None or net_debt is None else equity + net_debt
     ebitda = v["operating_income"] + v["da"] if "operating_income" in v and "da" in v else None
     out = {"equity_value": equity, "net_debt": net_debt, "enterprise_value": ev, "ebitda": ebitda}
+    revenue = v.get("revenue")
     for m, base in MULTIPLES.items():
+        profit = {**v, "ebitda": ebitda}.get(base)
+        out[m + "_flag"] = "under 2% of revenue" if base != "revenue" and revenue and profit and 0 < profit < 0.02 * revenue else ""
         top, bottom = (equity if m == "pe" else ev), {**v, "ebitda": ebitda}.get(base)
         if bottom is not None and bottom <= 0:
             out[m], out[m + "_gap"] = None, f"{base} zero or negative"
@@ -109,15 +114,18 @@ def report():
     with open(RESEARCH / "sec-gap-results.csv", "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         money = ["equity_value", "net_debt", "enterprise_value", "ebitda"]
-        w.writerow(["accession", "company"] + [k + "_usd_m" for k in money] + [c for m in MULTIPLES for c in (m, m + "_gap")])
+        w.writerow(["accession", "company"] + [k + "_usd_m" for k in money] + [c for m in MULTIPLES for c in (m, m + "_gap", m + "_flag")])
         for (acc, name), r in res.items():
             w.writerow([acc, name] + [fmt(r[k]) for k in money]
-                       + [c for m in MULTIPLES for c in ("NA" if r[m] is None else f"{r[m]:.2f}", r[m + "_gap"])])
+                       + [c for m in MULTIPLES for c in ("NA" if r[m] is None else f"{r[m]:.2f}", r[m + "_gap"], r[m + "_flag"])])
     for m, labels, strict, op in before():
         got = sum(r[m] is not None for r in res.values())
         need = f", target {TARGET[m]:.0%}" if m in TARGET else ""
         print(f"{m}: proxy labels {labels}/{op} ({labels / op:.0%}), proxy strict {strict}/{op} ({strict / op:.0%}), "
               f"with SEC data {got}/{n} ({got / n:.0%}){need}")
+        flagged = [name for (_, name), r in res.items() if r[m] is not None and r[m + "_flag"]]
+        if flagged:
+            print(f"    flagged, under 2% of revenue: {', '.join(flagged)}")
         gaps = {}
         for (_, name), r in res.items():
             if r[m] is None:
@@ -133,6 +141,9 @@ def self_test():
     assert r["enterprise_value"] == 70 and r["ev_revenue"] == 2
     assert r["ev_ebitda"] is None and r["ev_ebitda_gap"] == "ebitda zero or negative"
     assert r["pe_gap"] == "not found: net_income"
+    r = score({"price": 2, "shares": 5, "dilution": 1, "revenue": 100, "net_income": 1})
+    assert r["equity_value"] == 12 and r["pe_flag"] == "under 2% of revenue"
+    assert score({"price": 10, "shares": 5, "options": 2, "strike": 5})["equity_value"] == 60
     assert score({"equity_value": 5, "revenue": 1})["ev_revenue_gap"] == "not found: net debt"
     print("ok")
 

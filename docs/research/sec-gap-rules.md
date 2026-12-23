@@ -26,7 +26,9 @@ For the 20 operating-company targets, how many of EV/Revenue, EV/EBITDA and P/E 
 ## Added after download
 These were decided with the data in view.
 - Stock and mixed deals: the fixed ratio or per-share value printed in the proxy, at its stated date. Banker ranges and ratios set at closing do not count.
-- Equity value uses basic shares; dilution is not added, so equity value is understated.
+- Disclosed RSUs and PSUs are added to shares. Options are added by the treasury stock method only where an exercise price was read (Iteris, MoneyLion); otherwise they are left out and the row says so.
+- Stock values are those at announcement. SunLink is the exception (20 June 2025).
+- Where the price includes repaying the target's debt (Tall Oak), equity value is the price less that debt plus the cash the seller keeps.
 - Marketable securities are not subtracted as cash, so net debt is overstated where a company holds them.
 - A preferred holder's claim sits in net debt at carrying value; equity value is the common only.
 - Zero debt means the balance sheet has no debt line.
