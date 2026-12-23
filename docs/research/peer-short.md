@@ -8,3 +8,14 @@ Written and committed before scoring.
 - **Scoring:** the frozen settings, the same dates, pool and counted peers; `scripts/research/peer_short.py`. Run once; nothing is tuned and the descriptions are not edited afterwards.
 - **Headline:** words only, because a typed description has no SIC code, so this is what the app does. Words plus the target's SIC is secondary.
 - **Full 10-K figures on the same targets are flattered:** these targets were used for tuning.
+
+## Result (17 development targets, run once)
+| Query | Words only | Words plus SIC |
+| --- | --- | --- |
+| Full Item 1 | **75.5%** | 76.4% |
+| 2-3 sentence description | **63.5%** | 72.5% |
+
+- A short description loses about 12 points with words only, which is what the app's typed start uses. Lowest target: 26.7% full, 11.1% short.
+- Words plus SIC loses much less (about 4 points). The app's typed start has no SIC code: the industry filter narrows the list but is not treated as the subject's code. Asking for a code is worth testing; it was not tuned or built here.
+- Per target: `peer-short-result.json`.
+- Short of a fresh test: same 17 targets the method was tuned on, and the writer had seen the peer lists.

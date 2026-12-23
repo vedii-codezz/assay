@@ -1,0 +1,191 @@
+{
+ "summary": {
+  "full_words": {
+   "targets": 17,
+   "mean": 0.7553550207961973,
+   "lowest": 0.26666666666666666,
+   "highest": 1.0,
+   "pooled": 0.7202797202797203,
+   "largest_possible": 1.0
+  },
+  "full_both": {
+   "targets": 17,
+   "mean": 0.7641064001358119,
+   "lowest": 0.2,
+   "highest": 1.0,
+   "pooled": 0.7482517482517482,
+   "largest_possible": 1.0
+  },
+  "short_words": {
+   "targets": 17,
+   "mean": 0.6346267294796707,
+   "lowest": 0.1111111111111111,
+   "highest": 1.0,
+   "pooled": 0.5804195804195804,
+   "largest_possible": 1.0
+  },
+  "short_both": {
+   "targets": 17,
+   "mean": 0.7248928359222477,
+   "lowest": 0.2,
+   "highest": 1.0,
+   "pooled": 0.6993006993006993,
+   "largest_possible": 1.0
+  }
+ },
+ "targets": [
+  {
+   "accession": "0001104659-25-102255",
+   "target": "WideOpenWest",
+   "counted": 5,
+   "full_words": 5,
+   "full_both": 5,
+   "short_words": 5,
+   "short_both": 5
+  },
+  {
+   "accession": "0001140361-24-012403",
+   "target": "Kaman",
+   "counted": 11,
+   "full_words": 10,
+   "full_both": 9,
+   "short_words": 10,
+   "short_both": 10
+  },
+  {
+   "accession": "0001140361-24-042817",
+   "target": "Greenbrook TMS",
+   "counted": 15,
+   "full_words": 4,
+   "full_both": 8,
+   "short_words": 3,
+   "short_both": 7
+  },
+  {
+   "accession": "0001140361-25-013574",
+   "target": "NeueHealth",
+   "counted": 14,
+   "full_words": 9,
+   "full_both": 13,
+   "short_words": 4,
+   "short_both": 11
+  },
+  {
+   "accession": "0001140361-25-023651",
+   "target": "SunLink Health Systems",
+   "counted": 9,
+   "full_words": 6,
+   "full_both": 4,
+   "short_words": 1,
+   "short_both": 3
+  },
+  {
+   "accession": "0001140361-25-029741",
+   "target": "Olo",
+   "counted": 8,
+   "full_words": 4,
+   "full_both": 5,
+   "short_words": 4,
+   "short_both": 5
+  },
+  {
+   "accession": "0001140361-25-035721",
+   "target": "MeridianLink",
+   "counted": 6,
+   "full_words": 5,
+   "full_both": 5,
+   "short_words": 4,
+   "short_both": 5
+  },
+  {
+   "accession": "0001140361-25-036338",
+   "target": "CoreCard",
+   "counted": 16,
+   "full_words": 11,
+   "full_both": 9,
+   "short_words": 11,
+   "short_both": 11
+  },
+  {
+   "accession": "0001140361-26-038492",
+   "target": "Bowman Consulting",
+   "counted": 7,
+   "full_words": 6,
+   "full_both": 7,
+   "short_words": 3,
+   "short_both": 4
+  },
+  {
+   "accession": "0001193125-24-086017",
+   "target": "NuStar Energy",
+   "counted": 5,
+   "full_words": 5,
+   "full_both": 5,
+   "short_words": 5,
+   "short_both": 5
+  },
+  {
+   "accession": "0001193125-24-118240",
+   "target": "Hess",
+   "counted": 6,
+   "full_words": 3,
+   "full_both": 4,
+   "short_words": 5,
+   "short_both": 5
+  },
+  {
+   "accession": "0001193125-24-232740",
+   "target": "Terran Orbital",
+   "counted": 5,
+   "full_words": 5,
+   "full_both": 5,
+   "short_words": 5,
+   "short_both": 5
+  },
+  {
+   "accession": "0001193125-25-276008",
+   "target": "Merus",
+   "counted": 9,
+   "full_words": 7,
+   "full_both": 7,
+   "short_words": 3,
+   "short_both": 4
+  },
+  {
+   "accession": "0001193125-26-163940",
+   "target": "Talkspace",
+   "counted": 5,
+   "full_words": 4,
+   "full_both": 3,
+   "short_words": 3,
+   "short_both": 4
+  },
+  {
+   "accession": "0001193125-26-365696",
+   "target": "Caesars Entertainment",
+   "counted": 5,
+   "full_words": 5,
+   "full_both": 5,
+   "short_words": 5,
+   "short_both": 5
+  },
+  {
+   "accession": "0001437749-24-030447",
+   "target": "SPAR Group",
+   "counted": 5,
+   "full_words": 2,
+   "full_both": 1,
+   "short_words": 2,
+   "short_both": 1
+  },
+  {
+   "accession": "0001628280-25-051261",
+   "target": "Vital Energy",
+   "counted": 12,
+   "full_words": 12,
+   "full_both": 12,
+   "short_words": 10,
+   "short_both": 10
+  }
+ ]
+}
