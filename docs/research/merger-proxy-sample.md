@@ -2,7 +2,7 @@
 
 100 DEFM14A filings, 2023-12-22 to 2026-12-21, seed 20261222, one per deal, labelled by the [rules](labelling-rules.md). All 100 have their end marker and full proxy document. Two (`0001193125-24-203187`, `0001641172-25-022816`) declare 2 and 1 more documents than they hold; the numbering gaps are among the XBRL data files at the end. Script labels: [merger-proxy-sample.csv](merger-proxy-sample.csv). Hand labels: [merger-proxy-checks.csv](merger-proxy-checks.csv).
 
-**Recommendation: build Precedent Deals with a wider scope. Read the target's 10-K and 10-Q as well as the proxy.** A proxy alone is not enough. This is provisional: see "Not yet shown".
+**Recommendation: build Precedent Deals with a wider scope. Read the target's 10-K and 10-Q as well as the proxy.** A proxy alone is not enough. EV/EBITDA still misses its target with that wider scope: see "Measured since".
 
 ## Operating-company targets
 
@@ -30,10 +30,8 @@ Shown separately: EBITDA does not apply to them. 7 of the 40 checked filings (si
 
 The other 13 checked filings are 11 blank-check mergers, 1 asset sale and 1 redomiciliation.
 
-## Not yet shown
-
-EV/EBITDA needs positive EBITDA in at least 6 of those 10 to reach 60%. No 10-K was read, and some of the 10 are loss-making. Check those 10 before committing to the EV/EBITDA screen.
-
+## Measured since
+The 10-K and 10-Q test has been run on these 20 companies, in `sec-gap-results.md` (branch `sec-data-gap`, not yet merged): EV/Revenue 85%, EV/EBITDA 50%, against targets of 70% and 60%.
 ## The script is not accurate enough
 
 The bar was at most 2 wrong filings in 20. A filing is wrong if any of its three labels is wrong.
