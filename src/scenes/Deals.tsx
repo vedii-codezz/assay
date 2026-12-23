@@ -37,7 +37,7 @@ const pageTexture = (d: Deal) =>
 type Spot = { p: [number, number, number]; r: number; s: number }
 const spots: Spot[] = [
   { p: [-4.9, -0.2, 0.4], r: 0.55, s: 1.15 },
-  { p: [5, -0.7, 0], r: -0.6, s: 1.2 },
+  { p: [5.4, -0.7, 0], r: -0.6, s: 1.2 },
   { p: [-2.3, -1.5, -3], r: 0.34, s: 1 },
   { p: [2.4, 1.3, -3.5], r: -0.36, s: 1 },
   { p: [-5, 2.9, -5], r: 0.6, s: 0.9 },

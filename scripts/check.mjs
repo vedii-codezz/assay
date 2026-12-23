@@ -76,6 +76,19 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
     const b = await locator.boundingBox()
     assert.ok(b && b.y >= 0 && b.y + b.height <= 950, `${what} not in view at 1920`)
   }
+  // and no filler gap is left above either of them
+  for (const [above, below] of [['.screen-c .scroll-x', '.screen-c > p'], ['.screen-r [role="region"]', '.screen-r button']]) {
+    const gap = await page.evaluate(([a, b]) => document.querySelector(b).offsetTop - document.querySelector(a).offsetTop - document.querySelector(a).offsetHeight, [above, below])
+    assert.ok(gap < 40, `${gap}px gap above ${below}`)
+  }
+  await context.close()
+}
+
+// the comps table fits its panel, so its right border shows
+for (const width of [1280, 1366, 1920]) {
+  const { page, context } = await open({ width, height: 800 })
+  const cut = await page.locator('.screen-c .scroll-x').evaluate((e) => e.scrollWidth - e.clientWidth)
+  assert.ok(cut <= 0, `comps table cut off by ${cut}px at ${width}`)
   await context.close()
 }
 

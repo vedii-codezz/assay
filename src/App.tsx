@@ -158,7 +158,8 @@ function Product() {
         <article className={`${panel} screen-c`}>
           <h3 className="sample">Comps table</h3>
           <div className="scroll-x mt-3" tabIndex={0} role="region" aria-label="Comps table">
-            <table className="sheet fit !text-xs">
+            {/* narrower padding where the three panels squeeze this one, so its right edge is not cut off */}
+            <table className="sheet fit !text-xs xl:max-[1365px]:[&_td]:!px-2 xl:max-[1365px]:[&_th]:!px-2">
               <thead>
                 <tr>
                   <th scope="col">Company</th>
@@ -266,7 +267,7 @@ function Excel() {
   const v = valuation(peers, subject, 'evEbitda', 'harmonic')
   const netDebt = subject.debt - subject.cash
   const rows = [
-    ['EBITDA', usdm(subject.ebitda), `Sample management accounts, page 3: operating income ${usdm(subject.operatingIncome)} + D&A ${usdm(subject.da)}`],
+    ['EBITDA', usdm(subject.ebitda), `Operating income ${usdm(subject.operatingIncome)} + D&A ${usdm(subject.da)}, page 3`],
     ['EV/EBITDA, harmonic mean', x(v.multiple, 2), `10-K filings of ${peers.length} sample peers`],
     ['Enterprise value', usdm(v.ev, 1), '= B2 × B3'],
     ['Net debt', usdm(netDebt), 'Sample balance sheet, page 5'],
