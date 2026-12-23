@@ -67,6 +67,22 @@ class Financials(unittest.TestCase):
         self.assertIsNone(r["total_debt"]["value"])
         self.assertIsNone(r["net_debt"]["value"])
 
+    def test_the_largest_combined_d_and_a_tag_wins(self):
+        r = self.run_on({**FULL, "DepreciationDepletionAndAmortization": year_and_ytd(23, 0, 0),
+                         "DepreciationAndAmortization": year_and_ytd(36, 0, 0)})
+        self.assertEqual(r["depreciation_amortization"]["value"], 36)
+
+    def test_one_current_debt_line_tagged_twice_is_counted_once(self):
+        r = self.run_on({**FULL, "ShortTermBorrowings": at(5)})
+        self.assertEqual(r["total_debt"]["value"], 75)
+        self.assertEqual(self.run_on({**FULL, "ShortTermBorrowings": at(6)})["total_debt"]["value"], 81)
+
+    def test_unclear_debt_is_na_and_summed_d_and_a_is_flagged(self):
+        tags = {k: v for k, v in FULL.items() if not k.startswith("LongTermDebt")}
+        r = self.run_on({**tags, "LongTermDebt": at(800), "ConvertibleDebtCurrent": at(399)})
+        self.assertEqual((r["total_debt"]["value"], r["net_debt"]["status"]), (None, "NA"))
+        self.assertEqual(r["ebitda"]["flags"], ["da_summed_from_two_tags"])
+
     def test_as_of_uses_only_earlier_filings(self):
         year = {**FULL, "CashAndCashEquivalentsAtCarryingValue": at(20, "k", "2024-12-28")}
         r = self.run_on(year, as_of="2025-08-01")  # the 10-Q was filed that day

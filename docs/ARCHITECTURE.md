@@ -2,7 +2,7 @@
 
 ## Exists now
 
-A static, single-page landing site. No backend, database or network calls for data.
+A static, single-page landing site, with no network calls for data. Separately, `api/` reads SEC data and returns LTM company financials from the command line (no server or database yet; Python standard library only).
 
 | Library | Why |
 | --- | --- |
@@ -94,6 +94,18 @@ src/
 scripts/         check, stills, contact sheets
 docs/
 ```
+
+### Built in `api/`
+
+```
+api/
+  __main__.py    python3 -m api TICKER_OR_CIK [--as-of YYYY-MM-DD]
+  calc.py        LTM, EBITDA, net debt
+  ingest/        EDGAR client
+  tests/
+```
+
+`.vercelignore` keeps `api/` out of the site deployment.
 
 ### Planned additions
 

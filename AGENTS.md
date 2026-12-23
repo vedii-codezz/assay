@@ -2,7 +2,7 @@
 
 ## Project
 
-ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Only the landing page exists, on sample data.
+ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Only the landing page (on sample data) and SEC company financials in `api/` exist.
 
 Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before starting work.
 
@@ -15,6 +15,8 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `npm run build` | Type-check and build |
 | `npm run preview -- --port 4317` | Serve the build |
 | `npm test` | Valuation maths tests |
+| `python3 -m unittest discover -s api -t .` | Backend tests (no network) |
+| `python3 -m api TICKER_OR_CIK` | LTM financials from SEC; needs `SEC_USER_AGENT` |
 | `node scripts/check.mjs` | Browser checks; screenshots in `shots/` |
 | `node scripts/stills.mjs` | Recapture `public/*.jpg` after changing a scene (then rebuild) |
 | `node scripts/sheet.mjs` | Contact sheets of `shots/` |

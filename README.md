@@ -4,7 +4,7 @@
 
 ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
 
-**Status:** only the landing page is built. It runs on sample data: every company, deal and filing is fictional. There is no backend yet.
+**Status:** only the landing page is built. It runs on sample data: every company, deal and filing is fictional. The first backend piece returns a company's LTM financials from SEC data; there is no server or database yet.
 
 ## Users
 
@@ -40,7 +40,12 @@ npm test         # valuation maths
 npm run build    # type-check and build
 ```
 
-Backend setup: TODO.
+Backend (Python 3, no packages to install):
+
+```bash
+SEC_USER_AGENT="Your Name you@example.com" python3 -m api AAPL
+python3 -m unittest discover -s api -t .
+```
 
 ## Docs
 

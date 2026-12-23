@@ -1,6 +1,6 @@
 # Data model (planned)
 
-Nothing here exists yet. The landing page uses `src/sampleData.ts`.
+No database exists yet. The landing page uses `src/sampleData.ts`. `api/` calculates LTM company financials from SEC data on request and stores nothing.
 
 ## Conventions
 
@@ -276,6 +276,9 @@ A flagged figure still has a value and stays in averages.
 | `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
 | `dilution_missing` | No option or RSU data: `share_count` is shares outstanding only |
+| `da_summed_from_two_tags` | D&A is depreciation plus intangible amortization; a filer may already include one in the other |
+| `includes_finance_leases` | The debt tag used already includes finance leases |
+| `current_debt_not_reported`, `noncurrent_debt_not_reported` | Only one half of the debt was tagged |
 | `ev_item_not_reported` | Preferred stock, minority interest or finance leases not found, counted as zero |
 
 ## Assumptions

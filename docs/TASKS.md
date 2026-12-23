@@ -18,10 +18,10 @@ One sitting each. Ticked only where code or checks prove it.
 
 - [x] Sample 100 merger proxies. *Done when:* a table records how many give usable EV/Revenue, EV/EBITDA and P/E, and why others fail. See [summary](research/merger-proxy-sample.md).
 - [ ] Project skeleton for `api/` and `db/schema.sql`. *Done when:* the schema loads into an empty PostgreSQL.
-- [ ] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
+- [x] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
 - [ ] Load companies and filings. *Done when:* a chosen set of CIKs is in `companies` and `filings`.
 - [ ] Load XBRL facts. *Done when:* `financial_facts` rows have period, unit, currency and citation or `na_reason`.
-- [ ] Calculate LTM. *Done when:* tests cover FY plus current YTD minus prior YTD, with all three cited and nothing stored.
+- [x] Calculate LTM. *Done when:* tests cover FY plus current YTD minus prior YTD, with all three cited and nothing stored.
 - [ ] Find source passages. *Done when:* each loaded fact's citation has a passage containing the value, or is flagged.
 - [ ] Store user-entered prices. *Done when:* each `prices` row has a `user_input` citation with its note.
 - [ ] Schedule the jobs. *Done when:* they run unattended and failures are visible.

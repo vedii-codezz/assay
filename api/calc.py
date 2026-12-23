@@ -115,11 +115,11 @@ def total(formula, named, flags=()):
 
 
 def depreciation(annual, quarterly):
-    combined = ltm("depreciation_amortization", DA_COMBINED, annual, quarterly)
-    if combined["value"] is not None:
-        return combined
+    found = [ltm("depreciation_amortization", [tag], annual, quarterly) for tag in DA_COMBINED]
+    if usable := [f for f in found if f["value"] is not None]:
+        return max(usable, key=lambda f: f["value"])  # a filer with several uses the narrower ones for part of the total
     parts = [(tag, 1, ltm(tag, [tag], annual, quarterly)) for tag in DA_PARTS]
-    return total(" + ".join(DA_PARTS), parts)
+    return total(" + ".join(DA_PARTS), parts, flags=["da_summed_from_two_tags"])  # one tag may already hold both
 
 
 def balance(name, source, found):
@@ -146,7 +146,11 @@ def debt(source):
         parts.append(current)
         flags.append("noncurrent_debt_not_reported")
     if not any(tag == "DebtCurrent" for tag, _ in parts) and (short := source.instant(["ShortTermBorrowings"])):
-        parts.append(short)
+        if not any(tag in DEBT_CURRENT and f["val"] == short[1]["val"] for tag, f in parts):  # else one line, tagged twice
+            parts.append(short)
+    if parts and parts[0][0] == "LongTermDebt" and (other := source.instant(["DebtCurrent", "ConvertibleDebtCurrent"])):
+        # It may or may not be inside LongTermDebt, and guessing either way can be wrong.
+        return figure(na_reason=f"not_extracted: cannot tell whether {other[0]} is inside LongTermDebt")
     if not parts:
         return figure(na_reason="missing_input: no debt tag on the balance sheet")
     if any("CapitalLease" in tag for tag, _ in parts):
@@ -172,7 +176,7 @@ def financials(cik, filings, facts, as_of=None):
         "operating_income": flows["operating_income"],
         "depreciation_amortization": da,
         "ebitda": {**total("operating_income + depreciation_amortization",
-                           [("operating_income", 1, flows["operating_income"]), ("depreciation_amortization", 1, da)]),
+                           [("operating_income", 1, flows["operating_income"]), ("depreciation_amortization", 1, da)], flags=da["flags"]),
                    "basis": "calculated"},
         "net_income": flows["net_income"],
         "total_debt": total_debt,
