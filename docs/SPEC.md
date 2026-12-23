@@ -63,6 +63,8 @@ Every figure opens its filing, accession number and source passage.
 - [ ] A calculated figure shows its formula and each input's source.
 - [ ] A price or a user-entered figure shows its provider or note.
 - [ ] A missing value shows NA and why.
+- [ ] Every EBITDA and net debt figure starts as "needs review", lists the lines added with their sources, and only a person can mark it "verified".
+- [ ] Multiples built on unverified figures are counted and shown as such.
 
 ### 5. Excel Export
 A workbook with live formulas and a source beside each figure.
@@ -72,6 +74,11 @@ A workbook with live formulas and a source beside each figure.
 - [ ] Calculated cells are formulas, not pasted values.
 - [ ] Every raw figure has its source in the next column.
 - [ ] Excel results match the app at displayed precision.
+- [ ] EBITDA and net debt carry their review status, with their lines and sources on a sheet.
+
+## Known limits
+
+The one fresh test of the SEC company financials had 2 unflagged errors in 80 figures, and the same model wrote the code and checked the answers ([results](research/sec-fresh2-results.md)). One cause was then fixed and the other is now flagged ([rerun](research/sec-round3-rerun.md)); a rerun is not a new test.
 
 ## Later
 

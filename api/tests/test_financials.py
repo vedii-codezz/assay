@@ -8,9 +8,9 @@ from unittest import mock
 from api import lines
 from api.calc import FIGURES, financials
 from api.ingest.statements import balance_sheet as balance_rows, cash_flow as flow_rows, income_statement as income_rows, parse
-from api.lines import da_lines, read_balance_sheet
+from api.lines import da_lines, printed_cash, read_balance_sheet
 from api.ingest.edgar import MIN_INTERVAL, Edgar, EdgarError, latest_reports, merge_pages
-from api.tests.filing import document
+from api.tests.filing import Credit, document
 
 
 def filings(*rows):
@@ -283,6 +283,81 @@ class Fixes(unittest.TestCase):
         value, flags, review = net_debt_of(LIABILITIES + [other], note)
         self.assertEqual((value, flags), (75, ["uncounted_borrowing_line"]))
         self.assertIn("note: Royalty financing", review[0])
+
+
+class RoundTwoMisses(unittest.TestCase):
+    run_on = Financials.run_on
+
+    def test_amortization_credits_contracts_and_derivatives_are_not_added(self):
+        extra = [("Below market intangible amortization", "own:AmortizationOfIntangibleLiability", (Credit(4), Credit(3), Credit(2))),
+                 ("Amortization of intangibles", "own:AmortizationOfIntangiblesAndOutOfMarketContracts", (6, 6, 6)),
+                 ("Changes in derivatives and amortization of accumulated OCI", "IncreaseDecreaseInDerivativeAssetsAndLiabilities", (5, 5, 5))]
+        r = self.run_on(da=DA + extra)["depreciation_amortization"]
+        self.assertEqual((r["value"], r["flags"]), (11, []))
+
+    def test_a_line_that_is_sometimes_a_credit_is_subtracted_there_and_flagged(self):
+        net = ("Amortization, net", "own:AmortizationNet", (Credit(2), 1, 1))
+        r = self.run_on(da=DA + [net])["depreciation_amortization"]
+        self.assertEqual((r["value"], r["flags"]), (9, ["da_line_sign_to_review"]))
+
+    def test_an_insurance_loan_is_debt(self):
+        value, flags, _ = net_debt_of(LIABILITIES + [("Insurance loan", "own:InsuranceLoanCurrent", 4)])
+        self.assertEqual((value, flags), (79, []))
+
+    def test_a_loan_inside_other_liabilities_is_flagged_and_not_added(self):
+        other = ("Other current liabilities", "OtherLiabilitiesCurrent", 20)
+        table = [("Current portion of loan and line of credit", "LongTermConstructionLoanCurrent", {DATE: 8}),
+                 ("Advances from joint interest owners", "own:Advances", {DATE: 5}),
+                 ("Total other current liabilities", "OtherLiabilitiesCurrent", {DATE: 20})]
+        value, flags, review = net_debt_of(LIABILITIES + [other], table)
+        self.assertEqual((value, flags), (75, ["uncounted_borrowing_line"]))
+        self.assertEqual(review, ["Current portion of loan and line of credit (inside Other current liabilities): 8"])
+
+    def test_tagged_debt_above_the_balance_sheet_is_flagged_beyond_disclosed_discounts(self):
+        def debt(*note):
+            docs = {"q": document(balance_sheet(LIABILITIES), list(note))}
+            return financials(1, filings(K, Q), facts(**TAGS, LongTermDebt=at(78)), lambda f: docs.get(f["accessionNumber"]),
+                              "company")["total_debt"]
+
+        total = ("Total debt", "LongTermDebt", {DATE: 78})
+        r = debt(("Short-term debt", "DebtCurrent", {DATE: 3}), total)
+        self.assertEqual((r["value"], r["flags"]), (75, ["debt_note_exceeds_balance_sheet"]))
+        self.assertIn("a gap of 3: Short-term debt", r["review"][0])
+        self.assertEqual(debt(total, ("Unamortized debt discount", "DebtInstrumentUnamortizedDiscount", {DATE: 1}),
+                              ("Unamortized debt issuance costs", "DeferredFinanceCostsNet", {DATE: 2}))["flags"], [])
+
+    def test_restricted_cash_shown_separately_is_left_out_once(self):
+        lines_ = [("Cash and cash equivalents", "CashCashEquivalentsAndShortTermInvestments", {DATE: 24}),
+                  ("Restricted cash", "RestrictedCash", {DATE: 6})]
+        sheet = lines_ + balance_sheet(LIABILITIES)[1:]
+        self.assertEqual(printed_cash(parse(document(sheet))[0], DATE, 30)[2], 24)  # tagged cash held the restricted 6
+        self.assertIsNone(printed_cash(parse(document(sheet))[0], DATE, 24))  # already excluded: never taken off twice
+        docs = {"q": document(sheet)}
+        r = financials(1, filings(K, Q), facts(**TAGS), lambda f: docs.get(f["accessionNumber"]), "company")
+        self.assertEqual((r["cash"]["value"], r["net_debt"]["value"]), (24, 51))
+
+    def test_revenue_is_na_when_the_year_to_date_total_leaves_out_a_line(self):
+        def statement(periods, parts, accn):
+            rows = [(label, "own:" + label.split()[0], {p: v for p in periods}) for label, v in parts]
+            shown = income_statement(accn, periods, TAGS)
+            return rows + [("Total revenues" if tag == "Revenues" else label, tag, values) for label, tag, values in shown]
+
+        parts = [("Product revenue", 90), ("Government contract revenue", 10)]
+        docs = {"k": document(statement([FY], parts, "k")),
+                "q": document(balance_sheet(LIABILITIES), statement([NOW, PRIOR], [("Product revenue", 40), ("Government contract revenue", 30)], "q"))}
+        r = financials(1, filings(K, Q), facts(**TAGS), lambda f: docs.get(f["accessionNumber"]), "company")["revenue"]
+        self.assertEqual((r["status"], r["na_reason"]), ("NA", "not_extracted"))
+        self.assertIn("government contract revenue", r["na_detail"])
+
+    def test_ebitda_and_net_debt_need_review_and_list_the_lines_added(self):
+        r = self.run_on()
+        for name in ("ebitda", "net_debt"):
+            self.assertEqual(r[name]["review_status"], "needs_review")
+            self.assertEqual(sum(x["value"] for x in r[name]["lines"]), r[name]["value"])
+            self.assertTrue(all(x["accession_number"] and x["document_url"] for x in r[name]["lines"]))
+        self.assertIn("Amortization of intangible assets", [x["label"] for x in r["ebitda"]["lines"]])
+        for r in (self.run_on(da=[]), self.run_on(scope="part")):
+            self.assertEqual((r["ebitda"]["review_status"], r["ebitda"]["lines"]), ("needs_review", []))
 
 
 class OperatingIncome(unittest.TestCase):

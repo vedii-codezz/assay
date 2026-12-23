@@ -1,6 +1,10 @@
 """Builds a made-up inline XBRL filing: tables of (label, tag, {period: value})."""
 
 
+class Credit(int):
+    """A positive fact printed in brackets, as a credit is."""
+
+
 def document(*tables):
     contexts, out = {}, []
     for table in tables:
@@ -11,7 +15,8 @@ def document(*tables):
                 ref = contexts.setdefault(period, f"c{len(contexts)}")
                 sign = ' sign="-"' if value < 0 else ""
                 full = tag if ":" in tag else f"us-gaap:{tag}"
-                cells += f'<td><ix:nonFraction name="{full}" contextRef="{ref}" unitRef="u" scale="0"{sign}>{abs(value):,}</ix:nonFraction></td>'
+                before, after = ("(", ")") if isinstance(value, Credit) else ("", "")
+                cells += f'<td>{before}<ix:nonFraction name="{full}" contextRef="{ref}" unitRef="u" scale="0"{sign}>{abs(value):,}</ix:nonFraction>{after}</td>'
             rows.append(f"<tr><td>{label}</td>{cells or '<td></td>'}</tr>")
         out.append("<table>" + "".join(rows) + "</table>")
     head = '<xbrli:unit id="u"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>'

@@ -16,7 +16,7 @@ NOT_DA = re.compile(r"debt|financing|loan|discount|premium|deferred|issuance|rig
 DEBT_TAG = re.compile(r"Debt|Borrowing|NotesPayable|LoansPayable|NotesAndLoans|LineOfCredit|CreditFacility|SecuredLoans|CommercialPaper|SeniorNotes|ConvertibleNotes")
 DEBT_LABEL = re.compile(r"\bdebt\b|borrowing|notes? payable|loans? payable|line of credit|credit facilit|revolving|term loan|"
                         r"(senior|convertible|secured|unsecured)\b[^,]{0,30}\bnotes\b|commercial paper|secured loans?|"
-                        r"\bloans, net|debentures?|mortgages? (payable|notes?)|bonds payable", re.I)
+                        r"\bloans, net|debentures?|mortgages? (payable|notes?)|bonds payable|insurance (premium )?(loan|financ)|premium financ", re.I)
 NOT_DEBT = re.compile(r"interest|deferred|receivable|issuance|securities|derivative|warrant|operating lease|tax", re.I)
 QUALIFIER = re.compile(r"[,(]?\s*\b(net of|less|excluding|including|includes|inclusive of)\b.*", re.I)  # "Debt, net of issuance costs" is debt
 EQUITY_ROW = re.compile(r"CommonStock|PreferredStock|PreferenceStock|AdditionalPaidIn|RetainedEarnings|TemporaryEquity|Redeemable|"
@@ -27,6 +27,9 @@ EQUITY_ONLY = re.compile(r"CommonStock|AdditionalPaidIn|RetainedEarnings|Treasur
 # Money raised against future royalties, milestones or revenue: a person decides whether it is debt.
 FINANCING = re.compile(r"sale of future|sale of [\w ,]{0,30}(royalt|milestone)|(royalt|milestone|revenue)\w*[\w ]{0,20}"
                        r"(financing|monetization|purchase (agreement|liabilit))|financing (obligation|liabilit|arrangement)", re.I)
+# Amortization of these is not D&A either; the tag may say so when the label does not.
+CONTRACT_OR_DERIVATIVE = re.compile(r"contract|derivative|accumulated (oci|other comprehensive)", re.I)
+DEBT_DISCOUNT = re.compile(r"(unamortized|debt) (discount|issuance)|deferred financing|debt issuance cost", re.I)
 # The safety net. Deliberately shares nothing with the rules above, so it still works if one of them is wrong.
 BORROWING = re.compile(r"\bdebt|borrow|notes? payable|\bloans?\b|debenture|mortgage|\bbonds?\b|credit (facilit|line)|line of credit|"
                        r"revolving|advances? from|sale of future|liability related to (the )?sale|convertible (senior )?notes?|"
@@ -69,9 +72,23 @@ def da_lines(flow):
             continue
         if re.search("discontinued", label, re.I):  # operating income is continuing operations only
             continue
-        if re.search(r"depreciat|depletion|financ(e|ing) lease", label, re.I) or not NOT_DA.search(label):
-            found.append(row)
+        if not re.search(r"depreciat|depletion|financ(e|ing) lease", label, re.I):
+            if NOT_DA.search(label) or any(CONTRACT_OR_DERIVATIVE.search(words(label, f["tag"])) for f in row["facts"]):
+                continue
+        found.append(row)
     return found
+
+
+def is_credit(row):
+    """An amortization line printed in brackets in every period."""
+    return not re.search(r"depreciat|depletion", row["label"], re.I) and all(f["bracketed"] for f in row["facts"])
+
+
+def printed(row, fact):
+    """The value as added to D&A. An amortization line printed in brackets is a credit."""
+    if fact["bracketed"] and not re.search(r"depreciat|depletion", row["label"], re.I):
+        return -abs(fact["value"])
+    return fact["value"]
 
 
 def by_period(rows):
@@ -81,7 +98,8 @@ def by_period(rows):
     for start, end in sorted(periods):
         parts = [(r, money(r, start=start, end=end)) for r in rows]
         parts = [(r, f) for r, f in parts if f]
-        out.append({"start": start, "end": end, "val": sum(f["value"] for _, f in parts),
+        added = [(f["tag"], r["label"], printed(r, f)) for r, f in parts]
+        out.append({"start": start, "end": end, "val": sum(v for _, _, v in added), "parts": added,
                     "tags": [f["tag"] for _, f in parts], "labels": [r["label"] for r, _ in parts],
                     "rows": frozenset(i for i, r in enumerate(rows) if money(r, start=start, end=end))})
     return out
@@ -199,6 +217,57 @@ def note_lines(tables, sheet, date):
     return found
 
 
+def printed_cash(sheet_rows, date, tagged):
+    """(tag, label, value) of the cash line, when the tagged cash is that line plus restricted cash shown separately."""
+    facts = [(r["label"], f) for r in sheet_rows or [] if (f := money(r, end=date))]
+    restricted = [f["value"] for label, f in facts if re.match(r"restricted cash", label, re.I) and f["value"]]
+    for label, f in facts:
+        if re.match(r"cash( and (cash )?equivalents)?\b", label, re.I) and not re.search("restricted", label, re.I):
+            gap = tagged - f["value"]
+            if gap > 0 and any(abs(gap - v) <= f["unit"] for v in restricted + [sum(restricted)]):
+                return f["tag"], label, f["value"]
+            return None
+    return None
+
+
+def breakdown_lines(tables, sheet, date):
+    """Borrowing rows inside a note table that breaks down an uncounted "other" or "accrued" liabilities line."""
+    counted = sheet["debt"] + sheet["leases"]
+    others = [line for line in sheet["others"] if line not in counted and line[2] > 0
+              and re.search(r"\bother\b|accrued", line[1], re.I)]
+    found = []
+    for table in tables:
+        rows = [(r["label"], f) for r in table for f in r["facts"] if f["end"] == date and not f["start"]]
+        if any(f["tag"] == "us-gaap:LiabilitiesAndStockholdersEquity" for _, f in rows):
+            continue  # the balance sheet itself
+        for tag, container, total_value in others:
+            if not any(f["tag"] == tag and f["value"] == total_value and not f["dims"] for _, f in rows):
+                continue
+            found += [(label, f["value"], container) for label, f in rows
+                      if 0 < f["value"] < total_value and f["value"] not in [v for _, _, v in counted]
+                      and not NOT_BALANCE.search(f["tag"]) and BORROWING.search(words(label, f["tag"]))
+                      and not NOT_BORROWING.search(label) and not re.search(r"customer|advances? from joint", label, re.I)]
+    return found
+
+
+def debt_discounts(tables, date):
+    """Discounts plus issuance costs the filing discloses: the only real reason principal exceeds the carrying amount."""
+    by_tag = {}
+    for table in tables:
+        for row in table:
+            for f in row["facts"]:
+                if f["end"] == date and not f["start"] and not f["dims"] and DEBT_DISCOUNT.search(words(row["label"], f["tag"])):
+                    by_tag[f["tag"]] = max(abs(f["value"]), by_tag.get(f["tag"], 0))
+    return sum(by_tag.values())
+
+
+def rows_equal_to(tables, date, value, tolerance):
+    """Labels of borrowing rows of this amount, to name what a gap is."""
+    return sorted({r["label"] for t in tables for r in t for f in r["facts"]
+                   if f["end"] == date and not f["start"] and abs(f["value"] - value) <= tolerance
+                   and not NOT_BALANCE.search(f["tag"]) and BORROWING.search(words(r["label"], f["tag"]))})
+
+
 GROSS = re.compile("GrossProfit$")
 PRETAX = re.compile("IncomeLossFromContinuingOperationsBeforeIncomeTaxes")
 NON_OPERATING = re.compile(r"interest|foreign (exchange|currency)|other (income|expense|\(expense)|gain|loss on|investment", re.I)
@@ -229,7 +298,8 @@ def operating_lines(rows, start, end):
             return None
         check += f["value"] if credit else -f["value"]  # a line naming both is already signed
     used = [facts[gross]] + operating
+    signed = [(f["tag"], label, f["value"] if i == 0 else -f["value"]) for i, (label, f) in enumerate(used)]
     tolerance = sum(f["unit"] / 2 for _, f in used + other + [facts[pretax]])
     if abs(check - facts[pretax][1]["value"]) > max(tolerance, 1):
         return None
-    return result, [(f["tag"], label) for label, f in used]
+    return result, signed

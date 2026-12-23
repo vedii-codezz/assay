@@ -36,7 +36,9 @@ class _Parser(HTMLParser):
         elif tag in ("td", "th") and self.stack and self.stack[-1]:
             self.stack[-1][-1]["cells"].append("")
         elif tag == "ix:nonfraction":
-            fact = {**a, "text": ""}
+            row_text = "".join(self.stack[-1][-1]["cells"]) if self.stack and self.stack[-1] else ""
+            # A credit is often only shown by a bracket outside the element, with no sign attribute.
+            fact = {**a, "text": "", "bracketed": row_text.rstrip().endswith("(")}
             self.open.append(fact)
             if self.stack and self.stack[-1]:
                 row = self.stack[-1][-1]
@@ -97,7 +99,7 @@ def parse(document):
             for f in row["facts"]:
                 value, context = _number(f), p.contexts.get(f.get("contextref"))
                 if value is not None and context and [m.split(":")[-1] for m in p.units.get(f.get("unitref"), [])] == ["USD"]:
-                    facts.append({"tag": f["name"], "value": value, "unit": _unit(f), **context})
+                    facts.append({"tag": f["name"], "value": value, "unit": _unit(f), "bracketed": f["bracketed"], **context})
             label = next((" ".join(c.split()) for c in row["cells"] if c.strip()), "")
             rows.append({"label": label, "facts": facts})
         tables.append(rows)

@@ -74,6 +74,10 @@ class Source:
                     return tag, f
         return None
 
+    def instant_max(self, tags):
+        """(tag, value) of the largest of these balances at the balance sheet date, or None."""
+        return max(filter(None, (self.instant([t]) for t in tags)), key=lambda found: found[1]["val"], default=None)
+
     def year(self, tag):
         return next((f for f in self.all(tag) if "start" in f and near(f["end"], self.filing["reportDate"]) and 350 <= length(f) <= 380), None)
 
@@ -122,16 +126,34 @@ def ltm(name, tags, annual, quarterly):
     return figure(na_reason="missing_input", na_detail=reason)
 
 
+def added_lines(named):
+    """Every line added up, signed so that they sum to the figure, each with its source."""
+    out = []
+    for name, sign, f in named:
+        if not f["inputs"]:  # nothing on the balance sheet: say so
+            out.append({"name": name, "label": f["formula"], "xbrl_tag": None, "value": 0, "period_start": None,
+                        "period_end": f["period_end"], "accession_number": None, "document_url": None})
+        for i in f["inputs"]:
+            c, s = i["citation"], -sign if i["name"].endswith("prior YTD") else sign
+            for tag, label, value in i.get("parts") or [(c["xbrl_tag"], c["label"], i["value"])]:
+                out.append({"name": i["name"], "label": label, "xbrl_tag": tag, "value": s * value,
+                            **{k: c[k] for k in ("period_start", "period_end", "accession_number", "document_url")}})
+    return out
+
+
 def total(formula, named, flags=()):
-    """Sum of (name, sign, figure); NA if any part is NA."""
+    """Sum of (name, sign, figure); NA if any part is NA. Only a person can verify the result."""
+    unverified = {"review_status": "needs_review"}
     for name, _, f in named:
         if f["value"] is None:
-            return figure(na_reason=f["na_reason"], na_detail=f"{name}: {f['na_detail']}", formula=formula)
+            return {**figure(na_reason=f["na_reason"], na_detail=f"{name}: {f['na_detail']}", formula=formula),
+                    **unverified, "lines": []}
     first = named[0][2]
-    return figure(sum(sign * f["value"] for _, sign, f in named), formula,
+    result = figure(sum(sign * f["value"] for _, sign, f in named), formula,
                   [{**term(name, f["value"]), "from": f} for name, _, f in named],
                   period=(first["period_start"], first["period_end"]), flags=flags,
                   review=[line for _, _, f in named for line in f["review"]])
+    return {**result, **unverified, "lines": added_lines(named)}
 
 
 def cite_lines(result, made, annual, quarterly):
@@ -141,6 +163,7 @@ def cite_lines(result, made, annual, quarterly):
         fact = next(f for f in source.made[made] if f["end"] == term_["citation"]["period_end"]
                     and f["start"] == term_["citation"]["period_start"])
         term_["citation"].update(xbrl_tag=" + ".join(fact["tags"]), label=" + ".join(fact["labels"]))
+        term_["parts"] = fact["parts"]
 
 
 def calculated_operating_income(annual, quarterly):
@@ -155,7 +178,8 @@ def calculated_operating_income(annual, quarterly):
         for start, end in sorted(periods):
             if found := lines.operating_lines(source.income, start, end):
                 source.made["calculated_operating_income"].append(
-                    {"start": start, "end": end, "val": found[0], "tags": [t for t, _ in found[1]], "labels": [x for _, x in found[1]]})
+                    {"start": start, "end": end, "val": found[0], "parts": found[1],
+                     "tags": [t for t, _, _ in found[1]], "labels": [x for _, x, _ in found[1]]})
     result = ltm("operating_income", ["calculated_operating_income"], annual, quarterly)
     if result["value"] is None:
         return None
@@ -167,16 +191,21 @@ def calculated_operating_income(annual, quarterly):
 
 def depreciation(annual, quarterly):
     """The cash flow statement's D&A line, or its separate D&A lines added together."""
-    counts = []
-    for source in filter(None, (annual, quarterly)):
-        found = lines.da_lines(source.flow)
+    sources = [s for s in (annual, quarterly) if s]
+    read = [lines.da_lines(s.flow) for s in sources]
+    # A line that is an expense anywhere is a net line: keep it, signed. Always a credit: leave it out.
+    expense = {r["label"].lower() for rows in read for r in rows or [] if not lines.is_credit(r)}
+    counts, kept = [], []
+    for source, found in zip(sources, read):
         if found is None:
             return figure(na_reason="not_extracted", na_detail=f"no cash flow statement read from the {source.filing['form']}")
+        found = [r for r in found if r["label"].lower() in expense]
         if not found:
             return figure(na_reason="missing_input",
                           na_detail=f"the {source.filing['form']} cash flow statement shows no depreciation or amortization line")
         source.made["cash_flow_da"] = lines.by_period(found)
         counts.append(len(found))
+        kept += found
     result = ltm("depreciation_amortization", ["cash_flow_da"], annual, quarterly)
     if result["value"] is None:
         result["na_detail"] = "no depreciation or amortization line for every period on the cash flow statement"
@@ -184,6 +213,8 @@ def depreciation(annual, quarterly):
     cite_lines(result, "cash_flow_da", annual, quarterly)
     if len(set(counts)) > 1:
         result["flags"].append("da_lines_differ")  # the 10-K and 10-Q split D&A differently
+    if any(f["bracketed"] for row in kept for f in row["facts"]):
+        result["flags"].append("da_line_sign_to_review")  # a kept line is printed in brackets
     used = [(annual if t["citation"]["form"] == annual.filing["form"] else quarterly, t["citation"]) for t in result["inputs"]]
     for source in filter(None, (annual, quarterly)):
         rows = {f["rows"] for s, c in used if s is source for f in s.made["cash_flow_da"]
@@ -247,6 +278,30 @@ def on_statement(result, sources):
     return result
 
 
+def omitted_revenue(result, annual, quarterly):
+    """NA when the 10-K's revenue lines add up to the year's total and the 10-Q's year-to-date leaves one out."""
+    if result["value"] is None or not quarterly or not annual.income or not quarterly.income:
+        return result
+
+    def revenue_lines(source, start, end):
+        return {r["label"].lower(): f for r in source.income
+                if re.search(r"\brevenues?\b|\bsales\b", r["label"], re.I)
+                and not re.search(r"^total|cost|expense|marketing|gross|deferred|net (loss|income)|per ", r["label"], re.I)
+                and (f := lines.money(r, start=start, end=end))}
+
+    fy, *year_to_date = [(i["value"], i["citation"]["period_start"], i["citation"]["period_end"]) for i in result["inputs"]]
+    year = revenue_lines(annual, fy[1], fy[2])
+    if len(year) < 2 or abs(sum(f["value"] for f in year.values()) - fy[0]) > sum(f["unit"] / 2 for f in year.values()):
+        return result
+    for value, start, end in year_to_date:
+        found = {k: f for k, f in revenue_lines(quarterly, start, end).items() if k in year}
+        if sum(f["value"] for f in found.values()) > value + sum(f["unit"] / 2 for f in found.values()):
+            names = ", ".join(sorted(found))
+            return figure(na_reason="not_extracted",
+                          na_detail=f"the 10-Q year-to-date total is {value:,}, less than the lines the 10-K total includes: {names}")
+    return result
+
+
 def balance_sheet_items(source):
     """total_debt, finance_lease_liabilities, preferred_equity, noncontrolling_interest."""
     names = ("total_debt", "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest")
@@ -267,8 +322,6 @@ def balance_sheet_items(source):
                 out["total_debt"]["flags"].append("balance_sheet_debt_lines_differ")
         elif sheet["debt"]:
             out["total_debt"] = summed("total_debt", source, sheet["debt"], flags)
-            if (note := source.instant(["LongTermDebt"])) and note[1]["val"] > out["total_debt"]["value"] * 1.05:
-                out["total_debt"]["flags"].append("debt_note_exceeds_balance_sheet")
         elif (other := source.instant(DEBT_ELSEWHERE, above=0)):
             out["total_debt"] = figure(na_reason="not_extracted", na_detail=f"no debt line, but {other[0]} is tagged elsewhere")
         else:
@@ -311,6 +364,17 @@ def review_debt(result, source, sheet):
     for _, label, v, matched in lines.note_lines(source.tables, sheet, source.filing["reportDate"]):
         if v > covered + sheet["tolerance"] and not any(m in sheet["uncounted"] for m in matched):
             named.append((f"note: {label}", v))
+    end = source.filing["reportDate"]
+    named += [(f"{label} (inside {container})", v) for label, v, container in lines.breakdown_lines(source.tables, sheet, end)
+              if v > covered + sheet["tolerance"]]
+    # Debt tagged elsewhere in the filing that the figure does not reach, beyond disclosed discounts and costs.
+    if tagged := source.instant_max(DEBT_TOTAL + DEBT_ELSEWHERE):
+        tag, value = tagged[0], tagged[1]["val"]
+        gap = value - result["value"]
+        if gap > sheet["tolerance"] and gap > lines.debt_discounts(source.tables, end) + sheet["tolerance"]:
+            result["flags"].append("debt_note_exceeds_balance_sheet")
+            rows = lines.rows_equal_to(source.tables, end, gap, sheet["tolerance"])
+            result["review"].append(f"{tag} is {value:,}, a gap of {gap:,}" + (f": {', '.join(rows)}" if rows else ""))
     if named:
         result["flags"].append("uncounted_borrowing_line")
         result["review"] += sorted({f"{label}: {v:,}" for label, v in named})
@@ -335,11 +399,15 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     if scope != "company":
         detail = ("the target is part of this company" if scope == "part"
                   else "not known whether the target is the whole company") + "; the parent's figures are not used"
-        return {**head, **{n: figure(na_reason="segment_only", na_detail=detail) for n in FIGURES}}
+        out = {n: figure(na_reason="segment_only", na_detail=detail) for n in FIGURES}
+        for n in ("ebitda", "net_debt"):
+            out[n].update(review_status="needs_review", lines=[])
+        return {**head, **out}
     annual = Source(facts, annual_filing, cik, documents(annual_filing))
     quarterly = Source(facts, quarterly_filing, cik, documents(quarterly_filing)) if quarterly_filing else None
     sources = [s for s in (annual, quarterly) if s]
     flows = {name: on_statement(ltm(name, tags, annual, quarterly), sources) for name, tags in FLOWS.items()}
+    flows["revenue"] = omitted_revenue(flows["revenue"], annual, quarterly)
     if flows["operating_income"]["value"] is None:  # no tagged line in one of the filings
         flows["operating_income"] = calculated_operating_income(annual, quarterly) or flows["operating_income"]
     minority = [i["name"] for i in flows["net_income"]["inputs"] if i["citation"]["xbrl_tag"] == "us-gaap:ProfitLoss"
@@ -360,6 +428,8 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
                 break
     cash = balance("cash", sheet, found)
     cash["flags"] += restricted
+    if found and (line := lines.printed_cash(sheet.sheet, sheet.filing["reportDate"], cash["value"])):
+        cash = summed("cash", sheet, [line], restricted)
     cash = on_statement(cash, sources)
     return {
         **head,

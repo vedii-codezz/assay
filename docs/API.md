@@ -39,6 +39,7 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 }
 ```
 
+- EBITDA and net debt Figures also carry `review_status` (`needs_review` or `verified`) and `lines`, the signed lines that sum to the value, each with its source ([DATA_MODEL.md](DATA_MODEL.md#review-of-ebitda-and-net-debt)). No endpoint to set `verified` for company figures is defined yet (TODO).
 - `flags` lists warnings (see [DATA_MODEL.md](DATA_MODEL.md#flags)); it may be empty.
 - `status` is `ok`, `NM` (zero or negative denominator) or `NA` (data missing). `citation_ids` lists the citations of all raw inputs, including indirect ones.
 - `formula` and `inputs` are null and empty for a raw value. An input with `citation_id: null` is itself calculated.
@@ -224,6 +225,8 @@ Verify or reject a value after checking it.
 - Errors: 404.
 
 ## Excel Export
+
+Each EBITDA and net debt cell has its `review_status` beside it, and a sheet lists their `lines` with sources. A multiple is marked unverified while any status it uses is `needs_review`.
 
 ### GET /screens/{screen_id}/export.xlsx
 - Query: `metric`, `basis`, `average_method` as for Valuation.

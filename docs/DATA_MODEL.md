@@ -223,6 +223,23 @@ CREATE TABLE selected_deals (
 
 Every deal and deal figure starts as `needs_review`. Only a person sets `verified`; code never does. A deal can be `verified` only when every figure is `verified` or `rejected`.
 
+## Review of EBITDA and net debt
+
+Every EBITDA and net debt figure has a `review_status`, separate from `flags`: a flag says the code saw something odd, the status says whether a person has checked. A figure with no flag still needs review.
+
+| `review_status` | Meaning |
+| --- | --- |
+| `needs_review` | The starting state, including NA figures. The only value `api/` ever returns |
+| `verified` | A person checked the lines against the filing. Only a person can set it |
+
+Each figure carries `lines`: `name`, `label`, `xbrl_tag`, signed `value`, `period_start`, `period_end`, `accession_number` and `document_url`. The values sum to the figure. An NA figure has none; a zero debt has one line saying none was found.
+
+Planned (no database yet):
+
+- Figures are calculated on request, so a verification is stored as its own record: who, when, and the value, filings and lines that were checked. If any of those differ, the figure is `needs_review` again.
+- Multiples: EV/EBITDA uses both statuses (EBITDA, and net debt through EV); EV/Revenue uses net debt's. A multiple is `verified` only when the statuses it uses are. P/E uses neither. Unverified multiples stay in averages, and the screen shows how many are unverified.
+- Excel Export: each EBITDA and net debt cell has its status beside it, and a sheet lists the lines with their sources. Unverified figures do not block the export.
+
 ## Calculated values
 
 Computed in Python at full precision, rounded only for display.
@@ -284,16 +301,17 @@ A flagged figure still has a value and stays in averages.
 | `larger_total_revenue_on_statement` | A total revenue or sales line is larger than the figure |
 | `includes_noncontrolling_interest` | Net income includes the share of minority holders |
 | `may_be_in_total_debt` | A finance lease amount from the notes that debt lines may already hold |
+| `da_line_sign_to_review` | A D&A line that was added is printed in brackets in some period |
 | `da_lines_differ` | The 10-K and 10-Q split D&A into a different number of lines |
 | `da_tags_exceed_cash_flow` | A tagged D&A total is larger than the cash flow lines: one may be missed |
 | `includes_finance_leases` | A debt line used already includes finance leases |
 | `already_in_total_debt` | The finance lease amount may be inside `total_debt`: do not add it twice |
 | `no_debt_reported` | The balance sheet adds up and has no debt line |
 | `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
-| `debt_note_exceeds_balance_sheet` | Tagged long-term debt is over 5% more than the debt lines read |
+| `debt_note_exceeds_balance_sheet` | A debt tag in the filing exceeds total debt by more than disclosed discounts and issuance costs |
 | `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
 | `financing_liability_to_review` | A royalty, milestone, revenue-sale or financing-obligation liability. It is not added to debt; a person decides |
-| `uncounted_borrowing_line` | The balance sheet or a note shows a borrowing-like amount the rules did not count |
+| `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |
 | `cash_includes_restricted_cash` | The only cash line on the balance sheet includes restricted cash |
 | `operating_income_calculated` | No operating income line: worked out from the statement's lines, which add up to pretax income |
 
