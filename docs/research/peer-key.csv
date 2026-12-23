@@ -57,16 +57,16 @@ accession,target,target_cik,proxy_date,peer,peer_cik,peer_sec_name,match,status,
 0001140361-24-041589,Iteris,350868,2024-09-20,IVU Traffic,,,no filer with this name,unmatched,Morgan Stanley,861-870
 0001140361-24-041589,Iteris,350868,2024-09-20,Kapsch TrafficCom,,,no filer with this name,unmatched,Morgan Stanley,861-870
 0001140361-24-041589,Iteris,350868,2024-09-20,Sensys Gatso,,,no filer with this name,unmatched,Morgan Stanley,861-870
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Acadia Healthcare,1520697,"Acadia Healthcare Company, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Surgery Partners,1638833,"Surgery Partners, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Option Care Health,1014739,"Option Care Health, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,RadNet,790526,"RadNet, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,LifeStance Health,1845257,"LifeStance Health Group, Inc.",checked by hand,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,U.S. Physical Therapy,885978,U S PHYSICAL THERAPY INC /NV,checked by hand,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Pediatrix Medical,893949,"Pediatrix Medical Group, Inc.",checked by hand,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,ATI Physical Therapy,1815849,"ATI Physical Therapy, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Joint Corp,1612630,JOINT Corp,exact name,10-K before proxy,A.G.P.,1937-1948
-0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Oncology Institute,1799191,"Starling Oncology, Inc.",exact name,10-K before proxy,A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Acadia Healthcare,1520697,"Acadia Healthcare Company, Inc.",exact name,10-K before proxy,Canaccord Genuity; A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Surgery Partners,1638833,"Surgery Partners, Inc.",exact name,10-K before proxy,Canaccord Genuity; A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Option Care Health,1014739,"Option Care Health, Inc.",exact name,10-K before proxy,Canaccord Genuity,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,RadNet,790526,"RadNet, Inc.",exact name,10-K before proxy,Canaccord Genuity,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,LifeStance Health,1845257,"LifeStance Health Group, Inc.",checked by hand,10-K before proxy,Canaccord Genuity; A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,U.S. Physical Therapy,885978,U S PHYSICAL THERAPY INC /NV,checked by hand,10-K before proxy,Canaccord Genuity; A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Pediatrix Medical,893949,"Pediatrix Medical Group, Inc.",checked by hand,10-K before proxy,Canaccord Genuity,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,ATI Physical Therapy,1815849,"ATI Physical Therapy, Inc.",exact name,10-K before proxy,Canaccord Genuity; A.G.P.,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Joint Corp,1612630,JOINT Corp,exact name,10-K before proxy,Canaccord Genuity,1937-1948
+0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Oncology Institute,1799191,"Starling Oncology, Inc.",exact name,10-K before proxy,Canaccord Genuity,1937-1948
 0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Universal Health Services,352915,UNIVERSAL HEALTH SERVICES INC,exact name,10-K before proxy,A.G.P.,6448-6463
 0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Encompass Health,785161,Encompass Health Corp,exact name,10-K before proxy,A.G.P.,6448-6463
 0001140361-24-042817,Greenbrook TMS,1735948,2024-10-04,Astrana Health,1083446,"Astrana Health, Inc.",exact name,10-K before proxy,A.G.P.,6448-6463
@@ -148,17 +148,17 @@ accession,target,target_cik,proxy_date,peer,peer_cik,peer_sec_name,match,status,
 0001140361-25-013574,NeueHealth,1671284,2025-04-14,InnovAge,1834376,InnovAge Holding Corp.,checked by hand,10-K before proxy,Lincoln,648-676
 0001140361-25-013574,NeueHealth,1671284,2025-04-14,P3 Health,1832511,P3 Health Partners Inc.,checked by hand,10-K before proxy,Lincoln,648-676
 0001140361-25-013574,NeueHealth,1671284,2025-04-14,Privia,1759655,"Privia Health Group, Inc.",checked by hand,10-K before proxy,Lincoln,648-676
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Blue Bird,1589526,Blue Bird Corp,exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Douglas Dynamics,1287213,"DOUGLAS DYNAMICS, INC",exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Federal Signal,277509,FEDERAL SIGNAL CORP /DE/,exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,NFI Group,,,no filer with this name,unmatched,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Oshkosh,775158,OSHKOSH CORP,exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,REV Group,1687221,"REV Group, Inc.",exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Wabash National,879526,WABASH NATIONAL Corp,exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,LCI Industries,763744,LCI INDUSTRIES,exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Patrick Industries,76605,PATRICK INDUSTRIES INC,exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Thor Industries,730263,THOR INDUSTRIES INC,exact name,10-K before proxy,UBS,1343-1362
-0001140361-25-018793,Shyft Group,743238,2025-05-14,Winnebago,107687,WINNEBAGO INDUSTRIES INC,checked by hand,10-K before proxy,UBS,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Blue Bird,1589526,Blue Bird Corp,exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Douglas Dynamics,1287213,"DOUGLAS DYNAMICS, INC",exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Federal Signal,277509,FEDERAL SIGNAL CORP /DE/,exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,NFI Group,,,no filer with this name,unmatched,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Oshkosh,775158,OSHKOSH CORP,exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,REV Group,1687221,"REV Group, Inc.",exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Wabash National,879526,WABASH NATIONAL Corp,exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,LCI Industries,763744,LCI INDUSTRIES,exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Patrick Industries,76605,PATRICK INDUSTRIES INC,exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Thor Industries,730263,THOR INDUSTRIES INC,exact name,10-K before proxy,Deutsche Bank,1343-1362
+0001140361-25-018793,Shyft Group,743238,2025-05-14,Winnebago,107687,WINNEBAGO INDUSTRIES INC,checked by hand,10-K before proxy,Deutsche Bank,1343-1362
 0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Core Lithium,,,no filer with this name,unmatched,J.P. Morgan,1737-1748
 0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Liontown,,,no filer with this name,unmatched,J.P. Morgan,1737-1748
 0001140361-25-023211,Piedmont Lithium,1728205,2025-06-20,Lithium Argentina,1440972,Lithium Argentina AG,checked by hand,no 10-K,J.P. Morgan,1737-1748
@@ -409,21 +409,23 @@ accession,target,target_cik,proxy_date,peer,peer_cik,peer_sec_name,match,status,
 0001628280-24-014367,Vista Outdoor,1616318,2024-04-02,Olin,74303,OLIN Corp,exact name,10-K before proxy,Morgan Stanley; Moelis,1671-1677
 0001628280-24-014367,Vista Outdoor,1616318,2024-04-02,Smith & Wesson,1092796,"SMITH & WESSON BRANDS, INC.",checked by hand,10-K not yet confirmed,Morgan Stanley,1671-1677
 0001628280-24-014367,Vista Outdoor,1616318,2024-04-02,Sturm,95029,STURM RUGER & CO INC,checked by hand,10-K before proxy,Morgan Stanley; Moelis,1671-1677
-0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Baytex,1279495,BAYTEX ENERGY CORP.,checked by hand,no 10-K,Jefferies; BofA Securities; Evercore,1695-1702
-0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Crescent Energy,1866175,Crescent Energy Co,exact name,10-K before proxy,Jefferies; BofA Securities; Evercore,1695-1702
-0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Gulfport,874499,GULFPORT ENERGY CORP,checked by hand,10-K before proxy,Jefferies; Evercore,1695-1702
-0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Magnolia Oil,1698990,Magnolia Oil & Gas Corp,checked by hand,10-K before proxy,Jefferies; Evercore,1695-1702
-0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Mach Natural,1980088,MACH NATURAL RESOURCES LP,checked by hand,10-K before proxy,Jefferies,1695-1702
-0001628280-24-030396,SilverBow Resources,351817,2024-06-28,SM Energy,893538,SM Energy Co,exact name,10-K before proxy,Jefferies; Evercore,1695-1702
-0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Vital Energy,1528129,"Vital Energy, Inc.",exact name,10-K before proxy,Jefferies; BofA Securities; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Baytex,1279495,BAYTEX ENERGY CORP.,checked by hand,no 10-K,Jefferies; Intrepid Partners; BofA Securities; Evercore,1558-1566
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Civitas,1509589,"CIVITAS RESOURCES, INC.",checked by hand,10-K before proxy,Jefferies,1558-1566
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Magnolia Oil,1698990,Magnolia Oil & Gas Corp,checked by hand,10-K before proxy,Jefferies; Intrepid Partners; Evercore,1558-1566
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Murphy Oil,717423,MURPHY OIL CORP,exact name,10-K before proxy,Jefferies,1558-1566
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,SM Energy,893538,SM Energy Co,exact name,10-K before proxy,Jefferies; Intrepid Partners; Evercore,1558-1566
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Vital Energy,1528129,"Vital Energy, Inc.",exact name,10-K before proxy,Jefferies; Intrepid Partners; BofA Securities; Evercore,1558-1566
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Crescent Energy,1866175,Crescent Energy Co,exact name,10-K before proxy,Intrepid Partners; BofA Securities; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Gulfport,874499,GULFPORT ENERGY CORP,checked by hand,10-K before proxy,Intrepid Partners; Evercore,1695-1702
+0001628280-24-030396,SilverBow Resources,351817,2024-06-28,Mach Natural,1980088,MACH NATURAL RESOURCES LP,checked by hand,10-K before proxy,Intrepid Partners,1695-1702
 0001628280-24-030396,SilverBow Resources,351817,2024-06-28,CNX Resources,1070412,CNX Resources Corp,exact name,10-K before proxy,Evercore,2142-2149
-0001628280-25-051261,Vital Energy,1528129,2025-11-12,Civitas,1509589,"CIVITAS RESOURCES, INC.",checked by hand,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
-0001628280-25-051261,Vital Energy,1528129,2025-11-12,Matador,1520006,Matador Resources Co,checked by hand,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Civitas,1509589,"CIVITAS RESOURCES, INC.",checked by hand,10-K before proxy,Jefferies; Intrepid Partners; Houlihan Lokey,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Matador,1520006,Matador Resources Co,checked by hand,10-K before proxy,Jefferies; Intrepid Partners; Houlihan Lokey,1454-1459
 0001628280-25-051261,Vital Energy,1528129,2025-11-12,Permian Resources,1658566,Permian Resources Corp,exact name,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
-0001628280-25-051261,Vital Energy,1528129,2025-11-12,Riley Permian,1001614,"Riley Exploration Permian, Inc.",checked by hand,10-K before proxy,Jefferies,1454-1459
-0001628280-25-051261,Vital Energy,1528129,2025-11-12,SM Energy,893538,SM Energy Co,exact name,10-K before proxy,Jefferies; Houlihan Lokey,1454-1459
-0001628280-25-051261,Vital Energy,1528129,2025-11-12,APA Corporation,1841666,APA Corp,exact name,10-K before proxy,Jefferies,1607-1613
-0001628280-25-051261,Vital Energy,1528129,2025-11-12,HighPeak,1792849,"HighPeak Energy, Inc.",checked by hand,10-K before proxy,Jefferies; Houlihan Lokey,1607-1613
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,Riley Permian,1001614,"Riley Exploration Permian, Inc.",checked by hand,10-K before proxy,Jefferies; Intrepid Partners,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,SM Energy,893538,SM Energy Co,exact name,10-K before proxy,Jefferies; Intrepid Partners; Houlihan Lokey,1454-1459
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,APA Corporation,1841666,APA Corp,exact name,10-K before proxy,Intrepid Partners,1607-1613
+0001628280-25-051261,Vital Energy,1528129,2025-11-12,HighPeak,1792849,"HighPeak Energy, Inc.",checked by hand,10-K before proxy,Intrepid Partners; Houlihan Lokey,1607-1613
 0001628280-25-051261,Vital Energy,1528129,2025-11-12,Chord Energy,1486159,Chord Energy Corp,exact name,10-K before proxy,Houlihan Lokey,1898-1908
 0001628280-25-051261,Vital Energy,1528129,2025-11-12,Coterra,858470,Coterra Energy Inc.,checked by hand,10-K before proxy,Houlihan Lokey,1898-1908
 0001628280-25-051261,Vital Energy,1528129,2025-11-12,Crescent Energy,1866175,Crescent Energy Co,exact name,10-K before proxy,Houlihan Lokey,1898-1908

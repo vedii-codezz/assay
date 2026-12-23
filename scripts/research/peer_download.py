@@ -2,7 +2,7 @@
 
     SEC_USER_AGENT="Your Name you@example.com" python3 scripts/research/peer_download.py
 
-Pool: every target and matched peer in peer-key.csv, plus 350 random US operating companies.
+Pool: every target and matched peer in peer-key.csv, plus 500 random US operating companies.
 For each company, the latest 10-K (or 10-KT) filed before each eligible target's proxy, if it was
 under 550 days old. Safe to rerun: cached files are not downloaded again. Files are kept gzipped in
 ~/.cache/assay-sec. At the end it writes docs/research/peer-pool*.csv. `--self-test` needs no network.
@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts/research"))
 from api.ingest.edgar import Edgar, EdgarError, rows
-from peer_key import ANNUAL, CACHE, index_rows, split
+from peer_key import ANNUAL, CACHE, index_rows, read
 
-SEED, EXTRA, MAX_AGE = 20261224, 350, 550
+SEED, EXTRA, MAX_AGE = 20261224, 500, 550
 QUARTERS = ["2022/QTR4", "2023/QTR1", "2023/QTR2", "2023/QTR3"]  # the later ones are already cached
 US = set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND "
          "OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC PR".split())
@@ -132,6 +132,11 @@ def documents(store, companies):
     print()
 
 
+def available(companies, dates):
+    """[(proxy date, random companies with a usable 10-K on it)]."""
+    return [(d, sum(role == "random" and bool(versions(found, [d])) for _, role, _, found in companies)) for d in dates]
+
+
 def write(out, companies):
     with open(out / "peer-pool.csv", "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -162,7 +167,7 @@ def main():
             name.with_suffix(".part").replace(name)
     with open(ROOT / "docs/research/peer-key.csv", newline="") as f:
         key = list(csv.DictReader(f))
-    eligible = split(key)
+    eligible = {r["accession"] for r in read("peer-split.csv")}  # frozen; never recalculated here
     dates = sorted({r["proxy_date"] for r in key if r["accession"] in eligible})
     required = {int(r["peer_cik"]): "peer" for r in key if r["peer_cik"]}
     required.update({int(r["target_cik"]): "target" for r in key})
@@ -171,6 +176,8 @@ def main():
     documents(store, companies)
     write(ROOT / "docs/research", companies)
     print(f"Done. {len(companies)} companies.")
+    for day, n in available(companies, dates):
+        print(f"  {day}: {n} random companies have a usable 10-K{'  <-- under 300' if n < 300 else ''}")
     print("Not found (404):", *store.missing or ["none"], sep="\n  ")
 
 
@@ -178,6 +185,7 @@ def self_test():
     f = lambda acc, filed: {"accessionNumber": acc, "filingDate": filed, "reportDate": filed, "form": "10-K", "primaryDocument": "d.htm"}
     got = versions([f("a", "2023-02-01"), f("b", "2024-02-01")], ["2024-01-01", "2024-03-01", "2026-01-01"])
     assert sorted(x["accessionNumber"] for x in got) == ["a", "b"]  # nothing from the future, nothing stale
+    assert available([(1, "random", {}, got), (2, "peer", {}, got)], ["2024-03-01", "2030-01-01"]) == [("2024-03-01", 1), ("2030-01-01", 0)]
     subs = {"sic": "3571", "addresses": {"business": {"stateOrCountry": "CA"}}}
     assert operating_us(subs) and not operating_us({**subs, "sic": "6022"}) and not operating_us({**subs, "sic": ""})
     assert not operating_us({**subs, "addresses": {"business": {"stateOrCountry": "X0"}}})

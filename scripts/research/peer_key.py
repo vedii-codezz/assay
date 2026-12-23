@@ -146,7 +146,7 @@ BY_HAND = {
     'Britvic': (None, "foreign company; the similar SEC name is a different one"),
     'Senior plc': (None, "foreign company; the similar SEC name is a different one"),
 }
-BANKS = ["A.G.P.", "Allen & Company", "Barclays", "BMO Capital Markets", "BofA Securities", "BofA", "Centerview",
+BANKS = ["A.G.P.", "Allen & Company", "Barclays", "BMO Capital Markets", "BofA Securities", "BofA", "Canaccord Genuity", "Centerview", "Deutsche Bank", "Intrepid Partners",
          "Duff & Phelps", "Evercore", "Goldman Sachs", "Greenhill", "Guggenheim", "Houlihan Lokey", "J.P. Morgan",
          "Janney", "Jefferies", "Keefe, Bruyette", "KBW", "Lazard", "Lenox", "Lincoln", "Moelis", "Morgan Stanley",
          "MTS Securities", "Needham", "Oppenheimer", "Piper Sandler", "PJT Partners", "Qatalyst", "Raymond James",

@@ -11,10 +11,10 @@ Written before any 10-K was downloaded or any ranking was run.
 
 ## Targets and split
 - Eligible: at least 5 matched peers with a 10-K filed before the proxy (34 on the indexes; a few early-2024 cases are confirmed after the download).
-- Halved at random with seed 20261224 (`peer-split.csv`). Claude saw all the peer lists while extracting them, so the final half is unseen by the method's scores, not by its author.
+- Halved at random with seed 20261224 (`peer-split.csv`). That file is fixed: the download and the scorer read it. A target left with fewer than 5 usable peers after the download is removed and nothing is reshuffled. Claude saw all the peer lists while extracting them, so the final half is unseen by the method's scores, not by its author.
 
 ## Company pool
-- Every target and matched peer, plus at least 300 other companies drawn at random (seed 20261224) from 10-K filers in the 2022 Q4 to 2026 Q4 indexes: US business address, SIC code not financial (6000-6999), not blank-check, not empty.
+- Every target and matched peer, plus 500 other companies drawn (so that at least 300 are usable at each proxy date) at random (seed 20261224) from 10-K filers in the 2022 Q4 to 2026 Q4 indexes: US business address, SIC code not financial (6000-6999), not blank-check, not empty.
 - For each target, a company is searched by the latest 10-K it filed before the proxy, no more than 18 months old. 10-K/A is not used. The target is never returned.
 - Every pool company's name, including former names, is removed from every description.
 
@@ -38,5 +38,6 @@ Written before any 10-K was downloaded or any ranking was run.
 The method is tuned on the development half, committed and frozen, then run once on the final half. That result is committed unchanged.
 
 ## Limits known now
+- The 33 proxies not labelled operating company, including 5 asset sales, were not rechecked by hand.
 - SEC's filing list gives each company's SIC code today, not at the proxy date.
 - The pool is rich in bankers' peers, so scores will be higher than against every listed company.
