@@ -1,8 +1,23 @@
 # Fresh sample: first result
 
-15 companies chosen by seed ([sec-fresh-sample.csv](sec-fresh-sample.csv), 19 skipped with reasons), run with the rules frozen at `f994c75`. Correct figures were read from the statements ([sec-fresh-truth.csv](sec-fresh-truth.csv), committed at `10974fe` before the code ran). Every figure: [sec-fresh-results.csv](sec-fresh-results.csv).
+15 companies chosen by seed ([sec-fresh-sample.csv](sec-fresh-sample.csv), 19 skipped with reasons), run with the rules frozen at `f994c75`. Correct figures were read from the statements ([sec-fresh-truth.csv](sec-fresh-truth.csv), committed at `10974fe` before the code ran). Lines and periods: [sec-fresh-truth-lines.md](sec-fresh-truth-lines.md). Every figure: [sec-fresh-results.csv](sec-fresh-results.csv).
 
 Reproduce (needs the cache, no network): `python3 scripts/research/score_fresh.py`
+
+## First result, unchanged
+
+Truth file as committed before the run ([sec-fresh-results-first.csv](sec-fresh-results-first.csv)). Its blank finance lease entries show there as wrong.
+
+| Figure, of 15 | Correct | NA | Flagged wrong | Unflagged wrong | Target | Met |
+| --- | --- | --- | --- | --- | --- | --- |
+| LTM revenue | 15 | 0 | 0 | 0 | 14 correct | Yes |
+| LTM net income | 15 | 0 | 0 | 0 | 14 correct | Yes |
+| LTM EBITDA | 10 | 4 | 1 | 0 | 12 correct | **No** |
+| Net debt | 12 | 2 | 0 | 1 | 12 correct | Yes |
+
+No unflagged wrong value: **not met**. Of 52 correct scored values, 19 carried a flag.
+
+## After correcting the truth file
 
 | Figure, of 15 | Correct | NA | Flagged wrong | Unflagged wrong | Target | Met |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -49,4 +64,4 @@ Revenue 478,834m, net income 132,175m, EBITDA 171,486m and net debt 43,806m all 
 - One person or model read both the statements and wrote the code.
 - Corrected after the run: Spero debt and net debt (first read as not debt, which scored 12 correct), and finance leases for CVR and Apple (first left blank). Village Farms' finance lease amount is not determined: its 10-K says such obligations sit inside debt and gives no amount.
 - CVR's finance leases are only partly inside its debt line (20.0m of 20.9m), so `already_in_total_debt` overstates the overlap there.
-- At least 15 correct scored figures carry a warning other than `no_debt_reported`, so a flag says little about whether a number is wrong.
+- 19 of 51 correct scored values carry a flag: 13 `statement_not_read`, 4 `no_debt_reported`, 1 `da_lines_differ`, 1 `not_on_statement`.
