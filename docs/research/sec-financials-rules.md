@@ -9,10 +9,18 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 - Revenue, operating income, net income and cash: XBRL company facts.
 - D&A, debt and the other EV items: the filing's own cash flow statement and balance sheet, read from inline XBRL.
 
+## Check against the statements
+
+- Revenue, operating income and net income come from company facts and must appear, with the same tag (any standard net income tag, for net income), period and value, on the income statement; cash on the balance sheet. Otherwise the figure is flagged `not_on_statement` or `statement_not_read`.
+- Revenue below a "Total … revenue" or "Total … sales" line is flagged `larger_total_revenue_on_statement`.
+- Net income is the amount attributable to the parent, before preferred dividends. If only `ProfitLoss` is tagged and there is a minority interest, it is flagged `includes_noncontrolling_interest`.
+
 ## D&A
 
 - Lines between net income and operating cash flow whose label says depreciation, depletion or amortization. One total line, or the separate lines added.
-- An amortization line is left out if its label is about debt or financing costs, discounts or premiums, deferred, contract, lease, investment, grant, research, prepaid, commission, content, inventory, stock or cloud items, liabilities or accretion.
+- An amortization line is left out if its label is about debt or financing costs, discounts or premiums, deferred, contract, operating lease or right-of-use, pension, hedge, investment, grant, research, prepaid, commission, content, inventory, stock or cloud items, liabilities or accretion. Finance lease amortization is D&A.
+- Discontinued operations lines are left out.
+- A line with no value in one of the three periods is flagged `da_line_missing_in_a_period`.
 - No such line in either filing: NA. There is no fallback to the income statement or the notes.
 - EBITDA is operating income + D&A.
 
@@ -22,7 +30,7 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 - Total debt: the filer's combined debt tag if present; else every liability line whose tag or label is debt, borrowings, notes, loans, debentures, mortgages, bonds, commercial paper or a credit facility. "Net of …" wording is ignored. Interest, deferred, receivable, derivative, warrant, tax and operating lease lines are not debt.
 - No debt line: zero, flagged `no_debt_reported`, unless a debt balance is tagged elsewhere in the filing (then NA).
 - Net debt is total debt − cash. The next three items are separate and not inside it.
-- Finance leases: balance sheet lines, else the tagged amount at that date, else NA. Flagged `already_in_total_debt` when a debt line includes them. Operating leases are left out.
+- Finance leases: balance sheet lines, else the tagged amount at that date, else NA. A tagged amount equal to the operating lease lines is NA. Flagged `already_in_total_debt` when a debt line says it includes them; an amount from the notes is otherwise flagged `may_be_in_total_debt`. Operating leases are left out.
 - Preferred stock (including mezzanine) and minority interests (including redeemable): balance sheet lines, else zero flagged `ev_item_not_reported`.
 
 ## Segments
@@ -33,7 +41,7 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 
 - Scored figures: LTM revenue, EBITDA, net income and net debt, per company.
 - Truth is read by a person or by Claude from the rendered statements in the filings, not through this parser, and committed before the comparison.
-- Truth follows the same definitions (D&A as above; debt includes lines the company reports as borrowings; net debt is debt − cash).
+- Truth takes D&A and borrowings as the statements present them, not as the code's word lists define them. A genuine line the code dropped makes the value wrong. D&A is continuing operations, without debt-cost or operating lease amortization. Net income is attributable to the parent, before preferred dividends. Net debt is debt − cash.
 - **Correct**: equal to the filing's own rounding. **NA**: no value returned. **Flagged wrong**: a wrong value with a warning flag. **Unflagged wrong**: a wrong value without one.
 - `includes_finance_leases` and `already_in_total_debt` describe the value and are not warnings. Every other flag is.
 - NA does not count towards a target.

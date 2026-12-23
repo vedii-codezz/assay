@@ -279,6 +279,11 @@ A flagged figure still has a value and stays in averages.
 | `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
 | `dilution_missing` | No option or RSU data: `share_count` is shares outstanding only |
+| `da_line_missing_in_a_period` | A D&A line has no value in one of the three periods |
+| `not_on_statement`, `statement_not_read` | The tagged figure is not shown on the statement, or the statement was not found |
+| `larger_total_revenue_on_statement` | A total revenue or sales line is larger than the figure |
+| `includes_noncontrolling_interest` | Net income includes the share of minority holders |
+| `may_be_in_total_debt` | A finance lease amount from the notes that debt lines may already hold |
 | `da_lines_differ` | The 10-K and 10-Q split D&A into a different number of lines |
 | `da_tags_exceed_cash_flow` | A tagged D&A total is larger than the cash flow lines: one may be missed |
 | `includes_finance_leases` | A debt line used already includes finance leases |

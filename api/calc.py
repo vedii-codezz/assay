@@ -6,6 +6,7 @@ by the accession number of one 10-K and one 10-Q and matched by period dates, ne
 Values are whole USD, never rounded. A missing input is NA with a reason.
 Rules: docs/research/sec-financials-rules.md.
 """
+import re
 from datetime import date
 
 from . import lines
@@ -48,6 +49,7 @@ class Source:
         tables = statements.parse(document) if document else []
         self.sheet = statements.balance_sheet(tables)
         self.flow = statements.cash_flow(tables)
+        self.income = statements.income_statement(tables)
         self.made = {}  # facts built from statement lines, keyed by a made-up tag
 
     def all(self, tag):
@@ -151,6 +153,14 @@ def depreciation(annual, quarterly):
         term_["citation"].update(xbrl_tag=" + ".join(fact["tags"]), label=" + ".join(fact["labels"]))
     if len(set(counts)) > 1:
         result["flags"].append("da_lines_differ")  # the 10-K and 10-Q split D&A differently
+    used = [(annual if t["citation"]["form"] == annual.filing["form"] else quarterly, t["citation"]) for t in result["inputs"]]
+    for source in filter(None, (annual, quarterly)):
+        rows = {f["rows"] for s, c in used if s is source for f in s.made["cash_flow_da"]
+                if (f["start"], f["end"]) == (c["period_start"], c["period_end"])}
+        everything = set().union(*(f["rows"] for f in source.made["cash_flow_da"]))
+        if rows and any(r != everything for r in rows):
+            result["flags"].append("da_line_missing_in_a_period")
+            break
     for tag in DA_COMBINED:  # a bigger tagged total means a line may have been missed
         tagged = ltm("check", [tag], annual, quarterly)["value"]
         if tagged is not None and tagged > result["value"] * 1.01:
@@ -176,6 +186,33 @@ def summed(name, source, found, flags):
 def zero(source, flag):
     """Nothing on a balance sheet that adds up. No line to cite, so it is always flagged."""
     return figure(0, "no line on the balance sheet", period=(None, source.filing["reportDate"]), flags=[flag])
+
+
+# The same amount is often printed under one of these and tagged elsewhere under another.
+SAME_NET_INCOME = {f"us-gaap:{t}" for t in ("NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic")}
+
+
+def on_statement(result, sources):
+    """Flag a company-facts figure that the statement itself does not show."""
+    for i in result["inputs"]:
+        c = i["citation"]
+        source = next(s for s in sources if s.filing["accessionNumber"] == c["accession_number"])
+        rows = source.sheet if c["period_start"] is None else source.income
+        period = {"end": c["period_end"], **({"start": c["period_start"]} if c["period_start"] else {})}
+        if not rows:
+            flag = "statement_not_read"
+        elif not any((c["xbrl_tag"] == f["tag"] or {c["xbrl_tag"], f["tag"]} <= SAME_NET_INCOME) and f["value"] == i["value"] and all(f[k] == v for k, v in period.items())
+                     for row in rows for f in row["facts"]):
+            flag = "not_on_statement"
+        elif i["name"].startswith("revenue") and any(
+                re.match(r"total\b.*(revenue|sales)", row["label"], re.I) and not re.search("cost|expense", row["label"], re.I)
+                and (total_ := lines.money(row, **period)) and total_["value"] > i["value"] for row in rows):
+            flag = "larger_total_revenue_on_statement"
+        else:
+            continue
+        if flag not in result["flags"]:
+            result["flags"].append(flag)
+    return result
 
 
 def balance_sheet_items(source):
@@ -207,16 +244,24 @@ def balance_sheet_items(source):
         for name, key in (("preferred_equity", "preferred"), ("noncontrolling_interest", "noncontrolling")):
             out[name] = summed(name, source, sheet[key], []) if sheet[key] else zero(source, "ev_item_not_reported")
     # Finance leases are often only in the notes, so their absence from the balance sheet proves nothing.
-    held = ["already_in_total_debt"] if sheet and sheet["debt_includes_leases"] else []
+    inside = bool(sheet and sheet["debt_includes_leases"])
     if sheet and sheet["leases"]:
-        out["finance_lease_liabilities"] = summed("finance_lease_liabilities", source, sheet["leases"], held)
+        out["finance_lease_liabilities"] = summed("finance_lease_liabilities", source, sheet["leases"],
+                                                  ["already_in_total_debt"] if inside else [])
     else:
         parts = [source.instant([t]) for t in ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent")]
         found = [source.instant(["FinanceLeaseLiability", "CapitalLeaseObligations"])]
         found = found if found[0] else parts if all(parts) else []
-        out["finance_lease_liabilities"] = (
-            summed("finance_lease_liabilities", source, [(tag, None, f["val"]) for tag, f in found], held) if found
-            else figure(na_reason="missing_input", na_detail="no finance lease amount tagged at the balance sheet date"))
+        operating = sheet["operating"] if sheet else []
+        if found and operating and sum(f["val"] for _, f in found) in (sum(operating), *operating):
+            out["finance_lease_liabilities"] = figure(
+                na_reason="not_extracted", na_detail="the tagged finance lease amount equals the operating lease lines")
+        elif found:  # from the notes: the debt lines may hold it without saying so
+            out["finance_lease_liabilities"] = summed("finance_lease_liabilities", source, [(tag, None, f["val"]) for tag, f in found],
+                                                      ["already_in_total_debt" if inside else "may_be_in_total_debt"])
+        else:
+            out["finance_lease_liabilities"] = figure(na_reason="missing_input",
+                                                      na_detail="no finance lease amount tagged at the balance sheet date")
     return out
 
 
@@ -239,21 +284,29 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
         return {**head, **{n: figure(na_reason="segment_only", na_detail=detail) for n in FIGURES}}
     annual = Source(facts, annual_filing, cik, documents(annual_filing))
     quarterly = Source(facts, quarterly_filing, cik, documents(quarterly_filing)) if quarterly_filing else None
-    flows = {name: ltm(name, tags, annual, quarterly) for name, tags in FLOWS.items()}
+    sources = [s for s in (annual, quarterly) if s]
+    flows = {name: on_statement(ltm(name, tags, annual, quarterly), sources) for name, tags in FLOWS.items()}
+    minority = [i["name"] for i in flows["net_income"]["inputs"] if i["citation"]["xbrl_tag"] == "us-gaap:ProfitLoss"
+                and any(f["val"] for s in sources for t in ("NetIncomeLossAttributableToNoncontrollingInterest", "MinorityInterest")
+                        for f in s.all(t))]
+    if minority:
+        flows["net_income"]["flags"].append("includes_noncontrolling_interest")
     da = depreciation(annual, quarterly)
     sheet = quarterly or annual
     items = balance_sheet_items(sheet)
-    total_debt, cash = items["total_debt"], balance("cash", sheet, sheet.instant(CASH))
+    total_debt, cash = items["total_debt"], on_statement(balance("cash", sheet, sheet.instant(CASH)), sources)
     return {
         **head,
         "revenue": flows["revenue"],
         "operating_income": flows["operating_income"],
         "depreciation_amortization": da,
         "ebitda": {**total("operating_income + depreciation_amortization",
-                           [("operating_income", 1, flows["operating_income"]), ("depreciation_amortization", 1, da)], flags=da["flags"]),
+                           [("operating_income", 1, flows["operating_income"]), ("depreciation_amortization", 1, da)],
+                           flags=flows["operating_income"]["flags"] + da["flags"]),
                    "basis": "calculated"},
         "net_income": flows["net_income"],
         **items,
         "cash": cash,
-        "net_debt": total("total_debt − cash", [("total_debt", 1, total_debt), ("cash", -1, cash)], flags=total_debt["flags"]),
+        "net_debt": total("total_debt − cash", [("total_debt", 1, total_debt), ("cash", -1, cash)],
+                          flags=total_debt["flags"] + cash["flags"]),
     }

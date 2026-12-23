@@ -8,7 +8,8 @@ import re
 NET_INCOME = ("NetIncomeLoss", "ProfitLoss", "IncomeLossFromContinuingOperations",
               "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest")
 # Amortization that is not D&A: financing costs, discounts, lease assets, contract and deferred items.
-NOT_DA = re.compile(r"debt|financing|loan|discount|premium|deferred|issuance|right.of.use|operating lease|contract|"
+NOT_DA = re.compile(r"debt|financing|loan|discount|premium|deferred|issuance|right.of.use|\brou\b|operating lease|contract|"
+                    r"pension|actuarial|prior service|hedg|swap|"
                     r"investment|securit|grant|research|prepa|commission|content|inventor|stock|compensation|liabilit|accretion|cloud", re.I)
 DEBT_TAG = re.compile(r"Debt|Borrowing|NotesPayable|LoansPayable|NotesAndLoans|LineOfCredit|CreditFacility|SecuredLoans|CommercialPaper|SeniorNotes|ConvertibleNotes")
 DEBT_LABEL = re.compile(r"\bdebt\b|borrowing|notes? payable|loans? payable|line of credit|credit facilit|revolving|term loan|"
@@ -47,7 +48,9 @@ def da_lines(flow):
         label = row["label"]
         if not re.search(r"depreciat|depletion|amorti[sz]", label, re.I) or not row["facts"]:
             continue
-        if re.search(r"depreciat|depletion", label, re.I) or not NOT_DA.search(label):
+        if re.search("discontinued", label, re.I):  # operating income is continuing operations only
+            continue
+        if re.search(r"depreciat|depletion|finance lease", label, re.I) or not NOT_DA.search(label):
             found.append(row)
     return found
 
@@ -60,7 +63,8 @@ def by_period(rows):
         parts = [(r, money(r, start=start, end=end)) for r in rows]
         parts = [(r, f) for r, f in parts if f]
         out.append({"start": start, "end": end, "val": sum(f["value"] for _, f in parts),
-                    "tags": [f["tag"] for _, f in parts], "labels": [r["label"] for r, _ in parts]})
+                    "tags": [f["tag"] for _, f in parts], "labels": [r["label"] for r, _ in parts],
+                    "rows": frozenset(i for i, r in enumerate(rows) if money(r, start=start, end=end))})
     return out
 
 
@@ -105,7 +109,7 @@ def read_balance_sheet(rows, date):
         return None
     line_of_total = next((i for i in range(start + 1, len(rows)) if "Liabilities" in tags[i]), None)
     stated, end = stated_liabilities(rows, start, line_of_total, date)
-    out = {"debt": [], "leases": [], "preferred": [], "noncontrolling": [], "debt_includes_leases": False,
+    out = {"debt": [], "leases": [], "preferred": [], "noncontrolling": [], "operating": [], "debt_includes_leases": False,
            "complete": False, "tolerance": 0, "problem": "no total to check the liability lines against"}
     added = 0
     for i in range(start + 1, len(rows)):
@@ -117,6 +121,8 @@ def read_balance_sheet(rows, date):
         if re.match(r"total\b", label, re.I) or local in ("LiabilitiesCurrent", "LiabilitiesNoncurrent"):
             continue
         liability_side = end is None or i < end
+        if liability_side and re.search(r"operating lease", label + " " + re.sub("(?<=[a-z])(?=[A-Z])", " ", local), re.I):
+            out["operating"].append(fact["value"])
         if liability_side:
             added += fact["value"]
             out["tolerance"] += fact["unit"] / 2

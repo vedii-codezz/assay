@@ -79,6 +79,12 @@ def _number(fact):
     return -value if fact.get("sign") == "-" else value
 
 
+def _unit(fact):
+    """The value of the last digit printed: "1,091.1" in millions is 100,000."""
+    decimals = fact["text"].strip().partition(".")[2]
+    return 10 ** int(fact.get("scale", 0)) / 10 ** len(decimals)
+
+
 def parse(document):
     """Tables as lists of rows: {"label", "facts": [{tag, value, unit, start, end, dims}]}. USD amounts only."""
     p = _Parser()
@@ -91,7 +97,7 @@ def parse(document):
             for f in row["facts"]:
                 value, context = _number(f), p.contexts.get(f.get("contextref"))
                 if value is not None and context and [m.split(":")[-1] for m in p.units.get(f.get("unitref"), [])] == ["USD"]:
-                    facts.append({"tag": f["name"], "value": value, "unit": 10 ** int(f.get("scale", 0)), **context})
+                    facts.append({"tag": f["name"], "value": value, "unit": _unit(f), **context})
             label = next((" ".join(c.split()) for c in row["cells"] if c.strip()), "")
             rows.append({"label": label, "facts": facts})
         tables.append(rows)
@@ -115,6 +121,17 @@ def _span(tables, last, first, reach):
 
 def balance_sheet(tables):
     return _span(tables, ["us-gaap:LiabilitiesAndStockholdersEquity"], ["us-gaap:Assets"], 2)
+
+
+def income_statement(tables):
+    """The table with net income and income taxes, and the one before it in case the statement is split."""
+    taxes = ["us-gaap:IncomeTaxExpenseBenefit",
+             "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+             "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"]
+    for j, table in enumerate(tables):
+        if _has(table, "us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss") and (_has(table, *taxes) or j and _has(tables[j - 1], *taxes)):
+            return [row for t in tables[max(0, j - 1):j + 1] for row in t]
+    return None
 
 
 def cash_flow(tables):

@@ -58,10 +58,20 @@ def cash_flow(periods, da):
     return rows
 
 
-def balance_sheet(liabilities, equity=(), total=None):
+def income_statement(accn, periods, tags):
+    """The income statement showing what company facts say, so nothing is flagged."""
+    rows = []
+    for tag in ("Revenues", "OperatingIncomeLoss", "IncomeTaxExpenseBenefit", "NetIncomeLoss"):
+        found = {(f["start"], f["end"]): f["val"] for f in tags.get(tag, []) if f["accn"] == accn}
+        found = {p: found.get(p, 1) for p in periods}
+        rows.append((tag, tag, found))
+    return rows
+
+
+def balance_sheet(liabilities, equity=(), total=None, cash=30):
     """total: the "Total liabilities" line; None adds up the lines, False leaves it out."""
     owed = sum(v for _, _, v in liabilities)
-    rows = [("Total assets", "Assets", {DATE: 1000})] + [(label, tag, {DATE: v}) for label, tag, v in liabilities]
+    rows = [("Cash", "CashAndCashEquivalentsAtCarryingValue", {DATE: cash}), ("Total assets", "Assets", {DATE: 1000})] + [(label, tag, {DATE: v}) for label, tag, v in liabilities]
     if total is not False:
         rows.append(("Total liabilities", "Liabilities", {DATE: owed if total is None else total}))
     rows += [(label, tag, {DATE: v}) for label, tag, v in equity]
@@ -73,7 +83,9 @@ def balance_sheet(liabilities, equity=(), total=None):
 
 class Financials(unittest.TestCase):
     def run_on(self, tags=TAGS, liabilities=LIABILITIES, da=DA, equity=(), total=None, scope="company", rows=(K, Q), as_of=None):
-        docs = {"k": document(cash_flow([FY], da)), "q": document(balance_sheet(liabilities, equity, total), cash_flow([NOW, PRIOR], da))}
+        docs = {"k": document(income_statement("k", [FY], tags), cash_flow([FY], da)),
+                "q": document(balance_sheet(liabilities, equity, total), income_statement("q", [NOW, PRIOR], tags),
+                              cash_flow([NOW, PRIOR], da))}
         return financials(1, filings(*rows), facts(**tags), lambda f: docs.get(f["accessionNumber"]), scope, as_of)
 
     def test_ltm_uses_year_to_date_and_cites_three_periods(self):
@@ -122,13 +134,13 @@ class Financials(unittest.TestCase):
         rows[-2] = ("Total stockholders' equity", "StockholdersEquity", {DATE: 1000 - 109 - 12})
         sheet = read_balance_sheet(parse(document(rows))[0], DATE)
         self.assertEqual((sheet["complete"], sum(v for _, _, v in sheet["debt"]), sheet["preferred"][0][2]), (True, 84, 12))
-        sheet = read_balance_sheet(parse(document(rows[:2] + rows[3:]))[0], DATE)  # one line lost
+        sheet = read_balance_sheet(parse(document(rows[:3] + rows[4:]))[0], DATE)  # one line lost
         self.assertFalse(sheet["complete"])
         self.assertIn("add to 104", sheet["problem"])
 
     def test_statements_split_across_tables_are_joined(self):
         sheet, flow = balance_sheet(LIABILITIES), cash_flow([NOW], DA)
-        tables = parse(document(sheet[:1], sheet[1:], flow[:2], flow[2:]))
+        tables = parse(document(sheet[:2], sheet[2:], flow[:2], flow[2:]))
         self.assertTrue(read_balance_sheet(balance_rows(tables), DATE)["complete"])
         self.assertEqual(len(da_lines(flow_rows(tables))), 2)
 
@@ -141,6 +153,37 @@ class Financials(unittest.TestCase):
         r = self.run_on()
         self.assertEqual(r["finance_lease_liabilities"]["status"], "NA")
         self.assertEqual((r["preferred_equity"]["value"], r["preferred_equity"]["flags"]), (0, ["ev_item_not_reported"]))
+
+    def test_leases_discontinued_and_pension_lines_are_not_d_and_a(self):
+        extra = [(label, "Depreciation", (3, 3, 3)) for label in
+                 ("Amortization of ROU assets", "Depreciation - discontinued operations", "Amortization of pension prior service cost")]
+        self.assertEqual(self.run_on(da=DA + extra)["depreciation_amortization"]["value"], 11)
+        lease = ("Amortization of finance lease right-of-use assets", "FinanceLeaseRightOfUseAssetAmortization", (1, 1, 1))
+        self.assertEqual(self.run_on(da=DA + [lease])["depreciation_amortization"]["value"], 12)
+
+    def test_a_d_and_a_line_missing_in_one_period_is_flagged(self):
+        docs = [("Depreciation", "Depreciation", (8, 5, 4)), ("Amortization of intangible assets", "AmortizationOfIntangibleAssets", (2, 1, 1))]
+        flow = cash_flow([NOW, PRIOR], docs)
+        del flow[2][2][PRIOR]
+        quarterly = document(balance_sheet(LIABILITIES), income_statement("q", [NOW, PRIOR], TAGS), flow)
+        annual = document(income_statement("k", [FY], TAGS), cash_flow([FY], docs))
+        r = financials(1, filings(K, Q), facts(**TAGS), lambda f: {"k": annual, "q": quarterly}[f["accessionNumber"]], "company")
+        self.assertIn("da_line_missing_in_a_period", r["ebitda"]["flags"])
+
+    def test_a_figure_the_statement_does_not_show_is_flagged(self):
+        r = self.run_on()
+        self.assertEqual([r[k]["flags"] for k in ("revenue", "net_income", "cash")], [[], [], []])
+        docs = document(balance_sheet(LIABILITIES, cash=31))
+        r = financials(1, filings(K, Q), facts(**TAGS), lambda f: docs, "company")
+        self.assertEqual((r["revenue"]["flags"], r["cash"]["flags"], r["net_debt"]["flags"]),
+                         (["statement_not_read"], ["not_on_statement"], ["not_on_statement"]))
+
+    def test_operating_leases_tagged_as_finance_leases_are_na(self):
+        rows = LIABILITIES + [("Operating lease liabilities", "OperatingLeaseLiabilityNoncurrent", 6)]
+        tagged = {**TAGS, "FinanceLeaseLiability": at(6)}
+        self.assertEqual(self.run_on(tagged, liabilities=rows)["finance_lease_liabilities"]["status"], "NA")
+        r = self.run_on({**TAGS, "FinanceLeaseLiability": at(2)}, liabilities=rows)["finance_lease_liabilities"]
+        self.assertEqual((r["value"], r["flags"]), (2, ["may_be_in_total_debt"]))
 
     def test_part_of_a_company_never_gets_the_parents_figures(self):
         for scope in ("part", "unknown"):
