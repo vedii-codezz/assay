@@ -50,11 +50,11 @@ Each of these applies only where the rules above find nothing, except the flags.
 
 These override the rules above where they differ. Rerun: [sec-round3-rerun.md](sec-round3-rerun.md).
 
-- D&A: an amortization line printed in brackets everywhere is a credit and is left out. One that is bracketed only in some periods is added with its sign. Either kind of kept bracketed line is flagged `da_line_sign_to_review`. Depreciation and finance lease lines are never dropped.
+- D&A: an amortization line printed in brackets everywhere is a credit and is left out. One that is bracketed only in some periods is added with its sign. Either kind of kept bracketed line is flagged `da_line_sign_to_review`. Depreciation, depletion and finance lease lines are never dropped or subtracted.
 - D&A: amortization lines whose label or tag names contracts, derivatives or accumulated other comprehensive income are left out.
 - Debt: insurance loans and premium financing are debt.
 - A note table that breaks down an uncounted "other" or "accrued" liabilities line is read; a borrowing row in it is named and flagged `uncounted_borrowing_line`. Not added.
-- A debt tag anywhere in the filing that exceeds total debt by more than the disclosed discounts and issuance costs is flagged `debt_note_exceeds_balance_sheet`, with the gap. Not added. This replaces the 5% allowance.
+- A debt tag anywhere in the filing that exceeds total debt is flagged `debt_note_exceeds_balance_sheet`, with the gap, unless the gap equals a disclosed discount, issuance cost or premium, or a sum of them. Not added. This replaces the 5% allowance.
 - Cash: where the balance sheet shows restricted cash separately and the tagged cash is the printed cash line plus it, the printed line is used.
 - Revenue: where the 10-K's revenue lines add up to the year's total and the 10-Q's year-to-date total leaves one out, revenue is NA.
 

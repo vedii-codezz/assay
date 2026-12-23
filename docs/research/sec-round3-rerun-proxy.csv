@@ -92,9 +92,9 @@ accession,company,figure,result,checked_usd,ours_usd,na_reason,na_detail,flags,f
 0001140361-24-012403,KAMAN Corp,depreciation_amortization,match,50038000,50038000,,,,FY,0000054381-24-000005,0000054381-24-000005
 0001140361-24-012403,KAMAN Corp,ebitda,match,99141000,99141000,,,,operating_income + depreciation_amortization,0000054381-24-000005,0000054381-24-000005
 0001140361-24-012403,KAMAN Corp,net_income,match,7947000,7947000,,,,FY,0000054381-24-000005,0000054381-24-000005
-0001140361-24-012403,KAMAN Corp,total_debt,match,557128000,557128000,,,,"Current portion of long-term debt, net of debt issuance costs + Long-term debt, excluding current portion, net of debt issuance costs",0000054381-24-000005,0000054381-24-000005
+0001140361-24-012403,KAMAN Corp,total_debt,match,557128000,557128000,,,debt_note_exceeds_balance_sheet,"Current portion of long-term debt, net of debt issuance costs + Long-term debt, excluding current portion, net of debt issuance costs",0000054381-24-000005,0000054381-24-000005
 0001140361-24-012403,KAMAN Corp,cash,match,35183000,35183000,,,,as reported,0000054381-24-000005,0000054381-24-000005
-0001140361-24-012403,KAMAN Corp,net_debt,match,521945000,521945000,,,,total_debt − cash,0000054381-24-000005,0000054381-24-000005
+0001140361-24-012403,KAMAN Corp,net_debt,match,521945000,521945000,,,debt_note_exceeds_balance_sheet,total_debt − cash,0000054381-24-000005,0000054381-24-000005
 0001104659-25-098728,TEGNA INC,revenue,match,3032450000,3032450000,,,,FY + current YTD − prior YTD,0000950170-25-029076 0000950170-25-105047,0000950170-25-029076 0000950170-25-105047
 0001104659-25-098728,TEGNA INC,operating_income,match,736801000,736801000,,,,FY + current YTD − prior YTD,0000950170-25-029076 0000950170-25-105047,0000950170-25-029076 0000950170-25-105047
 0001104659-25-098728,TEGNA INC,depreciation_amortization,match,105689000,105689000,,,da_lines_differ,FY + current YTD − prior YTD,0000950170-25-029076 0000950170-25-105047,0000950170-25-029076 0000950170-25-105047

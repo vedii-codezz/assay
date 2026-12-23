@@ -29,7 +29,10 @@ FINANCING = re.compile(r"sale of future|sale of [\w ,]{0,30}(royalt|milestone)|(
                        r"(financing|monetization|purchase (agreement|liabilit))|financing (obligation|liabilit|arrangement)", re.I)
 # Amortization of these is not D&A either; the tag may say so when the label does not.
 CONTRACT_OR_DERIVATIVE = re.compile(r"contract|derivative|accumulated (oci|other comprehensive)", re.I)
-DEBT_DISCOUNT = re.compile(r"(unamortized|debt) (discount|issuance)|deferred financing|debt issuance cost", re.I)
+# Matched on the tag only: a debt balance's label often says "net of issuance costs".
+DEBT_DISCOUNT = re.compile(r"Unamortized\w*(Discount|Premium|Issuance)|DebtIssuanceCost|DeferredFinanc")
+# Never dropped or treated as a credit.
+ALWAYS_DA = re.compile(r"depreciat|depletion|financ(e|ing) lease", re.I)
 # The safety net. Deliberately shares nothing with the rules above, so it still works if one of them is wrong.
 BORROWING = re.compile(r"\bdebt|borrow|notes? payable|\bloans?\b|debenture|mortgage|\bbonds?\b|credit (facilit|line)|line of credit|"
                        r"revolving|advances? from|sale of future|liability related to (the )?sale|convertible (senior )?notes?|"
@@ -72,7 +75,7 @@ def da_lines(flow):
             continue
         if re.search("discontinued", label, re.I):  # operating income is continuing operations only
             continue
-        if not re.search(r"depreciat|depletion|financ(e|ing) lease", label, re.I):
+        if not ALWAYS_DA.search(label):
             if NOT_DA.search(label) or any(CONTRACT_OR_DERIVATIVE.search(words(label, f["tag"])) for f in row["facts"]):
                 continue
         found.append(row)
@@ -81,12 +84,12 @@ def da_lines(flow):
 
 def is_credit(row):
     """An amortization line printed in brackets in every period."""
-    return not re.search(r"depreciat|depletion", row["label"], re.I) and all(f["bracketed"] for f in row["facts"])
+    return not ALWAYS_DA.search(row["label"]) and all(f["bracketed"] for f in row["facts"])
 
 
 def printed(row, fact):
     """The value as added to D&A. An amortization line printed in brackets is a credit."""
-    if fact["bracketed"] and not re.search(r"depreciat|depletion", row["label"], re.I):
+    if fact["bracketed"] and not ALWAYS_DA.search(row["label"]):
         return -abs(fact["value"])
     return fact["value"]
 
@@ -251,14 +254,20 @@ def breakdown_lines(tables, sheet, date):
 
 
 def debt_discounts(tables, date):
-    """Discounts plus issuance costs the filing discloses: the only real reason principal exceeds the carrying amount."""
-    by_tag = {}
+    """Every amount the disclosed discounts, issuance costs and premiums can add up to: the only real
+    reasons principal differs from the carrying amount."""
+    found = set()
     for table in tables:
         for row in table:
             for f in row["facts"]:
-                if f["end"] == date and not f["start"] and not f["dims"] and DEBT_DISCOUNT.search(words(row["label"], f["tag"])):
-                    by_tag[f["tag"]] = max(abs(f["value"]), by_tag.get(f["tag"], 0))
-    return sum(by_tag.values())
+                local = name(f["tag"])
+                if f["end"] == date and not f["start"] and not f["dims"] and DEBT_DISCOUNT.search(local):
+                    premium = "Premium" in local and "Discount" not in local
+                    found.add(-abs(f["value"]) if premium else f["value"])
+    sums = {0}
+    for value in sorted(found)[:12]:
+        sums |= {total + value for total in sums}
+    return sums
 
 
 def rows_equal_to(tables, date, value, tolerance):

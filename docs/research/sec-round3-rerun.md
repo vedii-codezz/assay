@@ -33,13 +33,20 @@ Apple and the segment deal are unchanged. Every figure: [proxy targets](sec-roun
 
 ## Flags on correct scored values
 
-17 targets and round 1: unchanged (round 1: 7 of 57). Round 2 companies: 7 of 71 before, 8 of 75 now; four values became correct.
+| Set | Before | After |
+| --- | --- | --- |
+| 17 proxy targets | 7 of 67 | 8 of 67 |
+| 15 round 1 | 7 of 57 | 7 of 57 |
+| 20 round 2 | 7 of 71 | 8 of 75 (four values became correct) |
 
-Vital Energy's total debt and net debt were briefly flagged while the debt-tag check was being written. The gap was its disclosed discount and issuance costs, so the check allows for those.
+The new one on the proxy targets is Kaman's debt: its note total is 372,000 above the balance sheet and no disclosed discount or issuance cost explains it.
+
+While the checks were being written, correct values were also flagged for ON Semiconductor and Vital Energy (gaps that their disclosed discounts, issuance costs and premiums add up to exactly), Riley Exploration (advances from joint interest owners) and Paradium.AI (debentures listed inside "Liquidated damages payable"). The checks were then narrowed: a gap is explained only by a matching disclosed amount or sum, only "other" or "accrued" liability lines are broken down, and joint interest advances are excluded. **That is tuning on companies already used.**
 
 ## Known limits
 
 - The fresh test had **2 unflagged errors in 80 figures** (4 figures for 20 companies). Fixing those two does not show that the rate is now zero.
 - **The same model wrote the code and checked the answers.** Committing the answers first fixes the order, not the independence.
 - A new accuracy claim needs a new random sample, ideally checked by a person.
+- The new debt checks were narrowed after seeing what they flagged on these companies.
 - Two new rules match words in labels (which lines are credits or contract items, which note rows are borrowing), so wording not seen yet can slip past them. This is why every EBITDA and net debt figure starts as "needs review".

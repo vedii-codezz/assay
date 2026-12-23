@@ -300,6 +300,11 @@ class RoundTwoMisses(unittest.TestCase):
         r = self.run_on(da=DA + [net])["depreciation_amortization"]
         self.assertEqual((r["value"], r["flags"]), (9, ["da_line_sign_to_review"]))
 
+    def test_a_finance_lease_line_in_brackets_is_kept_and_flagged(self):
+        lease = ("Finance lease amortization", "own:FinanceLeaseAmortization", (Credit(3), Credit(2), Credit(1)))
+        r = self.run_on(da=DA + [lease])["depreciation_amortization"]
+        self.assertEqual((r["value"], r["flags"]), (11 + 4, ["da_line_sign_to_review"]))
+
     def test_an_insurance_loan_is_debt(self):
         value, flags, _ = net_debt_of(LIABILITIES + [("Insurance loan", "own:InsuranceLoanCurrent", 4)])
         self.assertEqual((value, flags), (79, []))
@@ -325,6 +330,9 @@ class RoundTwoMisses(unittest.TestCase):
         self.assertIn("a gap of 3: Short-term debt", r["review"][0])
         self.assertEqual(debt(total, ("Unamortized debt discount", "DebtInstrumentUnamortizedDiscount", {DATE: 1}),
                               ("Unamortized debt issuance costs", "DeferredFinanceCostsNet", {DATE: 2}))["flags"], [])
+        # Smaller than the disclosed costs is not the same as explained by them.
+        costs = ("Unamortized debt issuance costs", "DeferredFinanceCostsNet", {DATE: 5})
+        self.assertEqual(debt(total, costs)["flags"], ["debt_note_exceeds_balance_sheet"])
 
     def test_restricted_cash_shown_separately_is_left_out_once(self):
         lines_ = [("Cash and cash equivalents", "CashCashEquivalentsAndShortTermInvestments", {DATE: 24}),

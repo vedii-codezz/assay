@@ -308,7 +308,7 @@ A flagged figure still has a value and stays in averages.
 | `already_in_total_debt` | The finance lease amount may be inside `total_debt`: do not add it twice |
 | `no_debt_reported` | The balance sheet adds up and has no debt line |
 | `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
-| `debt_note_exceeds_balance_sheet` | A debt tag in the filing exceeds total debt by more than disclosed discounts and issuance costs |
+| `debt_note_exceeds_balance_sheet` | A debt tag in the filing exceeds total debt, and the gap is not a disclosed discount, issuance cost or premium |
 | `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
 | `financing_liability_to_review` | A royalty, milestone, revenue-sale or financing-obligation liability. It is not added to debt; a person decides |
 | `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |

@@ -371,7 +371,7 @@ def review_debt(result, source, sheet):
     if tagged := source.instant_max(DEBT_TOTAL + DEBT_ELSEWHERE):
         tag, value = tagged[0], tagged[1]["val"]
         gap = value - result["value"]
-        if gap > sheet["tolerance"] and gap > lines.debt_discounts(source.tables, end) + sheet["tolerance"]:
+        if gap > sheet["tolerance"] and not any(abs(gap - d) <= sheet["tolerance"] for d in lines.debt_discounts(source.tables, end)):
             result["flags"].append("debt_note_exceeds_balance_sheet")
             rows = lines.rows_equal_to(source.tables, end, gap, sheet["tolerance"])
             result["review"].append(f"{tag} is {value:,}, a gap of {gap:,}" + (f": {', '.join(rows)}" if rows else ""))
