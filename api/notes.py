@@ -13,9 +13,33 @@ NO_LEASES = re.compile(rf"\b(has|have|had) no {LEASE}\b|\b(does|do|did) not (hav
 LEASE_TAG = re.compile(r"(Finance|Financing|Capital)Lease")
 LESSOR_TAG = re.compile(r"SalesType|DirectFinancing")
 UNIT_AWARD = re.compile(r"RestrictedStock|RestrictedShare|Restricted\w*Unit|RSU|Performance|PSU|PhantomUnit|DeferredStockUnit")
-RESTRICTED_STOCK = re.compile(r"Restricted(Stock|Share)(?!\w*(Unit|RSU))")  # issued already: in the share count
+RESTRICTED_STOCK = re.compile(r"Restricted(Stock|Share)(?!\w*(Unit|RSU))")  # may or may not be issued yet: the text says
+CASH_MEMBER = re.compile(r"Cash(?!less)|Liability")
+RS = r"(?:restricted (?:common )?(?:stock|shares?)\b(?!\s+units?\b)|RSAs?\b)"  # restricted stock, never units
+# What a filing says about whether restricted stock is already issued. Anything else proves nothing.
+ISSUED = re.compile("|".join([
+    RS + r"[^.]{0,120}?(?<!not )\b(?:treated|considered|deemed) (?:as )?(?:issued|outstanding)",
+    r"\bissued and outstanding\b[^.]{0,80}?\bincluding\b[^.]{0,40}?" + RS,
+    r"\bshares\b[^.]{0,60}?\bissued and unvested",
+    RS + r"[^.]{0,120}?\bconfer voting rights",
+    r"\bholders of " + RS + r"[^.]{0,80}?\bhave voting rights"]), re.I)
+NOT_ISSUED = re.compile("|".join([
+    RS + r"(?:(?!\brestricted\b)[\s\S]){0,300}?\bvested and issued\b",  # the heading of an award table
+    r"\bissued\b[^.]{0,80}?\b(?:up)?on\b[^.]{0,60}?\bvesting of (?:the )?" + RS,
+    RS + r"[^.]{0,120}?\b(?:not (?:yet )?(?:been )?issued(?! any)|(?:will|shall) be issued (?:up)?on vesting)",
+    RS + r"[\s\S]{0,300}?\breceive at the end of[^.]{0,80}?vesting period"]), re.I)
+# Awards that only pay cash. "May be settled in cash" is a choice, not this.
+CASH_ONLY = re.compile(r"\bcash[- ]settled (?:[a-z-]+ ){0,4}(?:units?|awards?|RSUs?|PSUs?)\b|\bshare[- ]based cash awards\b|"
+                       r"\b(?:units?|awards?)\b[^.]{0,60}?\b(?:(?:settled|payable|paid) (?:only|solely) in cash|"
+                       r"(?:only|solely) (?:be )?(?:settled|payable|paid) in cash)|\bawards (?:that are )?payable in cash\b", re.I)
 SPLIT_TEXT = re.compile(r"(effected|became effective|was effective)[^.]{0,80}\bstock split|"
                         r"\bstock split[^.]{0,80}(was effected|became effective|was effective)", re.I)
+
+
+def restricted_status(texts):
+    """"issued", "not_issued", or "unclear" when the filings say neither or both."""
+    issued, not_issued = (any(p.search(t) for t in texts) for p in (ISSUED, NOT_ISSUED))
+    return "unclear" if issued == not_issued else "issued" if issued else "not_issued"
 
 
 def additive(facts, axes):
@@ -54,8 +78,29 @@ def label(members):
     return ", ".join(f"{a}={m}" for a, m in members) or None
 
 
-def awards(source, option_tags, strike_tag, unit_tags):
-    """{"options": parts, "strikes": {members: price}, "units": parts, "excluded": bool, "tags": {...}}"""
+def is_member(pattern, fact):
+    return any(pattern.search(name) for _, name in fact[1])
+
+
+def split_restricted(units):
+    """(other units, restricted stock). A part inside a restricted stock total is restricted stock too."""
+    restricted = [f for f in units if is_member(RESTRICTED_STOCK, f)]
+    others = [f for f in units if f not in restricted]
+    for total_ in list(restricted):
+        for part in list(restricted):
+            for other in list(others):
+                if part[0] and other[0] and total_[0] == part[0] + other[0] and {total_, part} <= set(restricted):
+                    restricted.remove(part)  # time-based and performance-based rows of one restricted stock table
+                    others.remove(other)
+    return others, restricted
+
+
+def awards(source, option_tags, strike_tag, unit_tags, count_restricted=False):
+    """Options and unit awards at the balance sheet date.
+
+    "units" leaves out cash-only awards, and restricted stock unless count_restricted.
+    "restricted" is the number of restricted shares: 0 for none, None if they cannot be added.
+    """
     options = [f for t in option_tags for f in at_date(source, t, "shares")]
     unit_like = lambda m: any(UNIT_AWARD.search(name) and "Option" not in name for _, name in m)
     units, unit_tag = [], unit_tags[0]
@@ -66,15 +111,16 @@ def awards(source, option_tags, strike_tag, unit_tags):
     if not units:  # some filers tag units under the options tag, with a member saying what they are
         units, unit_tag = [f for f in options if unit_like(f[1])], option_tags[0]
     options = [f for f in options if not unit_like(f[1])]
-    restricted = [f for f in units if any(RESTRICTED_STOCK.search(name) for _, name in f[1])]
-    units = [f for f in units if f not in restricted]
+    cash = [f for f in units if is_member(CASH_MEMBER, f)]
+    units, restricted = split_restricted([f for f in units if f not in cash])
     axes = {"AwardTypeAxis", "PlanNameAxis"}
-    unit_parts = additive(units, axes)
-    if unit_parts == [] and restricted:
+    unit_parts = additive(units + restricted if count_restricted else units, axes)
+    if unit_parts == [] and (restricted or cash):
         unit_parts = [(0, ())]
-    prices = at_date(source, strike_tag, "USD/shares")
-    return {"options": additive(options, axes), "units": unit_parts, "unit_tag": unit_tag,
-            "excluded": bool(restricted), "prices": prices}
+    restricted_parts = additive(restricted, axes)
+    return {"options": additive(options, axes), "units": unit_parts, "unit_tag": unit_tag, "cash": bool(cash),
+            "restricted": None if restricted_parts is None else sum(v for v, _ in restricted_parts),
+            "prices": at_date(source, strike_tag, "USD/shares")}
 
 
 def exercise_price(parts, prices):

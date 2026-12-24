@@ -487,8 +487,11 @@ def share_figures(annual, quarterly):
         out[name]["flags"].append("possible_split")
         out[name]["review"].append(split)
 
+    texts = [s.tagged[2] for s in (quarterly, annual) if s]
+    status = notes.restricted_status(texts)
     read = {s: notes.awards(s, [SHARE_AWARD + "OptionsOutstandingNumber"], DILUTION["option_exercise_price"][0],
-                            [DILUTION["rsus_outstanding"][0], SHARE_AWARD + "NonOptionEquityInstrumentsOutstandingNumber"])
+                            [DILUTION["rsus_outstanding"][0], SHARE_AWARD + "NonOptionEquityInstrumentsOutstandingNumber"],
+                            count_restricted=status == "not_issued")
             for s in (quarterly, annual) if s}
 
     def award(name, kind):
@@ -506,16 +509,28 @@ def share_figures(annual, quarterly):
             return source, None, figure(na_reason="not_extracted",
                                         na_detail=f"{name} is only in the 10-K, and a split may have happened since: {split}")
         flags = ["dilution_from_annual_report"] if older else []
-        if kind == "units" and found["excluded"]:
-            flags.append("restricted_stock_excluded")
+        restricted = found["restricted"] if kind == "units" else 0
+        if restricted and count and restricted > count:  # the same scale error
+            restricted = None
+        if restricted != 0:
+            flags.append({"issued": "restricted_stock_excluded", "not_issued": "restricted_stock_counted",
+                          "unclear": "restricted_stock_unclear"}[status])
+        if kind == "units" and found["cash"]:
+            flags.append("cash_settled_excluded")
         value = sum(v for v, _ in parts)
         if count and value > count:  # seen: thousands tagged as millions
             return source, None, figure(na_reason="not_extracted",
                                         na_detail=f"{name} tagged in the {form} ({value:,}) exceeds shares outstanding")
         cite = lambda members: source.cite(tag, {"end": source.filing["reportDate"]}, notes.label(members))
-        return source, parts, figure(value, "as reported" if len(parts) == 1 else "sum of the tagged parts",
-                                     [term(name, v, cite(m), "shares") for v, m in parts],
-                                     period=(None, source.filing["reportDate"]), flags=flags)
+        result = figure(value, "as reported" if len(parts) == 1 else "sum of the tagged parts",
+                        [term(name, v, cite(m), "shares") for v, m in parts],
+                        period=(None, source.filing["reportDate"]), flags=flags)
+        if kind == "units":
+            if value and any(notes.CASH_ONLY.search(t) for t in texts):  # the tags do not say which awards
+                result["flags"].append("cash_settled_unclear")
+            if status != "not_issued" and restricted != 0:
+                result["restricted_left_out"] = restricted
+        return source, parts, result
 
     source, parts, out["options_outstanding"] = award("options_outstanding", "options")
     name = "option_exercise_price"
@@ -687,7 +702,17 @@ def share_count(company, price_):
     formula = "shares_outstanding + RSUs + options × (price − exercise price) ÷ price"
     result = combine("basic shares only" if len(missing) == 2 else formula, named, count,
                      flags=flags, review=missing, unit="shares")
-    if {"dilution_missing", "share_count_gap", "possible_split", "restricted_stock_excluded"} & set(result["flags"]):
+    if result["value"]:  # what the doubtful awards would change
+        share = lambda n: f"{n:,} shares ({n / result['value']:.1%} of the share count)"
+        if "restricted_stock_unclear" in rsus["flags"]:
+            n = rsus.get("restricted_left_out")
+            result["review"].append("restricted shares left out; how many the tags do not say" if n is None
+                                    else f"{n:,} restricted shares left out; counting them would add {share(n)}")
+        if "cash_settled_unclear" in rsus["flags"]:
+            result["review"].append(f"{rsus['value']:,} unit awards counted may include cash-only ones; "
+                                    f"without them the count would be up to {share(rsus['value'])} lower")
+    if {"dilution_missing", "share_count_gap", "possible_split", "restricted_stock_unclear",
+            "cash_settled_unclear"} & set(result["flags"]):
         result["review_status"] = "needs_review"
     return result
 
@@ -745,6 +770,7 @@ def multiples(company, price_=None):
     shares = share_count(company, price_)
     cap = combine("price × share_count", [("price", price_), ("share_count", shares)], lambda p, s: p * s)
     ev = combine("market_cap + ev_bridge", [("market_cap", cap), ("ev_bridge", bridge(company))], lambda c, b: c + b)
+    ev["review_status"] = "needs_review"  # built from unverified figures; only a person can verify it
     ebitda, basis = chosen_ebitda(company)
     revenue, income = part(company, "revenue"), part(company, "net_income")
     return {
