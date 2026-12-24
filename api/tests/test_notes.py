@@ -138,6 +138,16 @@ class ShareAwards(unittest.TestCase):
         self.assertEqual(out["rsus_outstanding"]["value"], 7)
         self.assertIn("restricted_stock_excluded", out["rsus_outstanding"]["flags"])
 
+    def test_leaving_restricted_stock_out_needs_review(self):  # some "restricted shares" are not issued yet
+        found = filing(fact(OPTIONS, 1), fact(STRIKE, 1, unit="per"), fact(UNITS, 100, AwardType="RestrictedStock"))
+        out = multiples(run(found, filing(), cover(1000)), price(10, "2026-01-02", "test price"))
+        self.assertEqual(out["share_count"]["review_status"], "needs_review")
+
+    def test_more_awards_than_shares_is_not_believed(self):  # a filer's scale error: thousands tagged as millions
+        found = filing(fact(UNITS, 781_000_000), fact(OPTIONS, 40), fact(STRIKE, 7.5, unit="per"))
+        out = run(found, filing(), cover(69_000_000))
+        self.assertEqual((out["rsus_outstanding"]["status"], out["options_outstanding"]["value"]), ("NA", 40))
+
     def test_breakdowns_that_may_overlap_are_na(self):
         found = filing(fact(UNITS, 10, AwardType="RestrictedStockUnits"), fact(UNITS, 10, PlanName="A"))
         self.assertEqual(run(found, filing())["rsus_outstanding"]["status"], "NA")
