@@ -1,4 +1,4 @@
-"""Finance leases, share awards, read from the whole filing.
+"""Finance leases, share awards and stock splits, read from the whole filing.
 
 Company facts leave out every value tagged with a dimension (award type, plan), so the notes are read
 from the filing's own inline XBRL.
@@ -14,6 +14,8 @@ LEASE_TAG = re.compile(r"(Finance|Financing|Capital)Lease")
 LESSOR_TAG = re.compile(r"SalesType|DirectFinancing")
 UNIT_AWARD = re.compile(r"RestrictedStock|RestrictedShare|Restricted\w*Unit|RSU|Performance|PSU|PhantomUnit|DeferredStockUnit")
 RESTRICTED_STOCK = re.compile(r"Restricted(Stock|Share)(?!\w*(Unit|RSU))")  # issued already: in the share count
+SPLIT_TEXT = re.compile(r"(effected|became effective|was effective)[^.]{0,80}\bstock split|"
+                        r"\bstock split[^.]{0,80}(was effected|became effective|was effective)", re.I)
 
 
 def additive(facts, axes):
@@ -85,6 +87,24 @@ def exercise_price(parts, prices):
             return None
         weighted += value * own.pop()
     return weighted / total if total else None
+
+
+def split_signal(annual, quarterly):
+    """Why a stock split may have happened, or None. Looks at the latest filing."""
+    latest = quarterly or annual
+    facts, _, text = latest.tagged
+    if any(f["tag"] == "us-gaap:StockholdersEquityNoteStockSplitConversionRatio1" for f in facts):
+        return "the filing tags a split ratio"
+    if SPLIT_TEXT.search(text):
+        return "the filing says a stock split took effect"
+    if quarterly:  # the same count for the same date, restated
+        for tag in ("CommonStockSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"):
+            before = {(f.get("start"), f["end"]): f["val"] for f in annual.company("us-gaap", tag, "shares")}
+            for f in quarterly.company("us-gaap", tag, "shares"):
+                old = before.get((f.get("start"), f["end"]))
+                if old and f["val"] and not 2 / 3 < f["val"] / old < 1.5:
+                    return f"a share count at {f['end']} was restated from {old:,} to {f['val']:,}"
+    return None
 
 
 def confirms_no_leases(sources):

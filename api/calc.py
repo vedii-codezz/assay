@@ -33,6 +33,7 @@ FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda",
            "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "net_debt",
            "shares_outstanding", "options_outstanding", "option_exercise_price", "rsus_outstanding"]
 SHARE_AWARD = "ShareBasedCompensationArrangementByShareBasedPaymentAward"
+SHARE_GAP = 0.10  # cover page against balance sheet: a bigger difference is flagged (provisional)
 DILUTION = {  # name: (tag, unit)
     "options_outstanding": (SHARE_AWARD + "OptionsOutstandingNumber", "shares"),
     "option_exercise_price": (SHARE_AWARD + "OptionsOutstandingWeightedAverageExercisePrice", "USD/shares"),
@@ -449,6 +450,7 @@ def share_figures(annual, quarterly):
     Company facts leave out per-class counts, so a company with several classes may show none: NA.
     """
     latest = quarterly or annual
+    split = notes.split_signal(annual, quarterly)
 
     def one(name, source, tag, rows, unit, flags=()):
         if len({f["val"] for f in rows}) != 1 or rows[0]["val"] < 0:
@@ -468,6 +470,15 @@ def share_figures(annual, quarterly):
         out[name] = one(name, latest, "CommonStockSharesOutstanding", sheet, "shares", ["shares_from_balance_sheet"])
     if out[name]["value"] == 0:
         out[name] = figure(na_reason="missing_input", na_detail="the share count is zero")
+    count = out[name]["value"]
+    if count and cover and len({f["val"] for f in sheet}) == 1 and sheet[0]["val"]:
+        if abs(count / sheet[0]["val"] - 1) > SHARE_GAP:
+            out[name]["flags"].append("share_count_gap")
+            out[name]["review"].append(f"cover page {count:,}; balance sheet {sheet[0]['val']:,}")
+    if count and split:
+        out[name]["flags"].append("possible_split")
+        out[name]["review"].append(split)
+
     read = {s: notes.awards(s, [SHARE_AWARD + "OptionsOutstandingNumber"], DILUTION["option_exercise_price"][0],
                             [DILUTION["rsus_outstanding"][0], SHARE_AWARD + "NonOptionEquityInstrumentsOutstandingNumber"])
             for s in (quarterly, annual) if s}
@@ -483,6 +494,9 @@ def share_figures(annual, quarterly):
             return source, None, figure(na_reason="not_extracted",
                                         na_detail=f"the {form} tags {name} only with dimensions that cannot be safely added")
         older = quarterly and source is annual
+        if older and split:  # never mix pre-split awards with post-split shares
+            return source, None, figure(na_reason="not_extracted",
+                                        na_detail=f"{name} is only in the 10-K, and a split may have happened since: {split}")
         flags = ["dilution_from_annual_report"] if older else []
         if kind == "units" and found["excluded"]:
             flags.append("restricted_stock_excluded")
@@ -662,7 +676,7 @@ def share_count(company, price_):
     formula = "shares_outstanding + RSUs + options × (price − exercise price) ÷ price"
     result = combine("basic shares only" if len(missing) == 2 else formula, named, count,
                      flags=flags, review=missing, unit="shares")
-    if "dilution_missing" in result["flags"]:
+    if {"dilution_missing", "share_count_gap", "possible_split"} & set(result["flags"]):
         result["review_status"] = "needs_review"
     return result
 
