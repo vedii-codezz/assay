@@ -31,7 +31,7 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 - Total debt: the filer's combined debt tag if present; else every liability line whose tag or label is debt, borrowings, notes, loans, debentures, mortgages, bonds, commercial paper or a credit facility. "Net of …", "including …" and "includes …" wording is ignored. Interest, deferred, receivable, derivative, warrant, tax and operating lease lines are not debt.
 - No debt line: zero, flagged `no_debt_reported`, unless a debt balance is tagged elsewhere in the filing (then NA).
 - Net debt is total debt − cash. The next three items are separate and not inside it.
-- Finance leases: balance sheet lines, else the tagged amount at that date, else NA. A tagged amount equal to the operating lease lines is NA, and so is any amount where the balance sheet adds operating and finance leases together. Flagged `already_in_total_debt` when a debt line says it includes them; an amount from the notes is otherwise flagged `may_be_in_total_debt`. Operating leases are left out.
+- Finance leases: balance sheet lines, else the tagged amount at that date, else zero only if the filings show none, else NA (see [DATA_MODEL.md](../DATA_MODEL.md#calculated-values)). A tagged amount equal to the operating lease lines is NA, and so is any amount where the balance sheet adds operating and finance leases together. Flagged `already_in_total_debt` when a debt line says it includes them; an amount from the notes is otherwise flagged `may_be_in_total_debt`. Operating leases are left out.
 - Preferred stock (including mezzanine) and minority interests (including redeemable): balance sheet lines, else zero flagged `ev_item_not_reported`.
 
 ## Added after the first fresh sample (round 2)
