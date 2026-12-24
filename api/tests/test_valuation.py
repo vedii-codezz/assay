@@ -292,12 +292,12 @@ class Averages(Check):
 
     def test_needs_review_counts(self):
         count = lambda metric, peers=FOUR: valuation(peers, subject(), metric)["needs_review"]
-        self.assertEqual(count("ev_ebitda"), {"ebitda": 5, "net_debt": 5})  # four peers and the subject
-        self.assertEqual(count("ev_revenue"), {"ebitda": 0, "net_debt": 5})
-        self.assertEqual(count("pe"), {"ebitda": 0, "net_debt": 1})  # only the subject's, for implied EV
+        self.assertEqual(count("ev_ebitda"), {"ebitda": 5, "net_debt": 5, "share_count": 0})  # four peers and the subject
+        self.assertEqual(count("ev_revenue"), {"ebitda": 0, "net_debt": 5, "share_count": 0})
+        self.assertEqual(count("pe"), {"ebitda": 0, "net_debt": 1, "share_count": 0})  # only the subject's, for implied EV
         checked = peer("A", 10)
         checked["ebitda"]["review_status"] = "verified"  # set by a person, never by code
-        self.assertEqual(count("ev_ebitda", [checked] + FOUR[1:]), {"ebitda": 4, "net_debt": 5})
+        self.assertEqual(count("ev_ebitda", [checked] + FOUR[1:]), {"ebitda": 4, "net_debt": 5, "share_count": 0})
 
     def test_every_input_says_its_unit(self):
         units = {"price": "USD/shares", "value_per_share_without_one": "USD/shares", "shares_outstanding": "shares",

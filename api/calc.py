@@ -443,16 +443,12 @@ def review_debt(result, source, sheet):
         result["review"] += [f"{label or tag}: {v:,}" for tag, label, v in sheet["financing"]]
 
 
-def share_figures(facts, annual, quarterly):
+def share_figures(annual, quarterly):
     """Shares outstanding from the latest filing's cover page, and disclosed options and RSUs.
 
     Company facts leave out per-class counts, so a company with several classes may show none: NA.
     """
     latest = quarterly or annual
-
-    def found(source, taxonomy, tag, unit):
-        rows = facts.get("facts", {}).get(taxonomy, {}).get(tag, {}).get("units", {}).get(unit, [])
-        return [f for f in rows if f["accn"] == source.filing["accessionNumber"]]
 
     def one(name, source, tag, rows, unit, flags=()):
         if len({f["val"] for f in rows}) != 1 or rows[0]["val"] < 0:
@@ -462,27 +458,51 @@ def share_figures(facts, annual, quarterly):
                       period=(None, f["end"]), flags=flags)
 
     out, name = {}, "shares_outstanding"
-    cover = found(latest, "dei", "EntityCommonStockSharesOutstanding", "shares")
+    sheet = [f for f in latest.company("us-gaap", "CommonStockSharesOutstanding", "shares")
+             if f["end"] == latest.filing["reportDate"]]
+    cover = latest.company("dei", "EntityCommonStockSharesOutstanding", "shares")
     if cover:
         newest = [f for f in cover if f["end"] == max(c["end"] for c in cover)]
         out[name] = one(name, latest, "dei:EntityCommonStockSharesOutstanding", newest, "shares")
     else:
-        sheet = [f for f in found(latest, "us-gaap", "CommonStockSharesOutstanding", "shares")
-                 if f["end"] == latest.filing["reportDate"]]
         out[name] = one(name, latest, "CommonStockSharesOutstanding", sheet, "shares", ["shares_from_balance_sheet"])
     if out[name]["value"] == 0:
         out[name] = figure(na_reason="missing_input", na_detail="the share count is zero")
+    read = {s: notes.awards(s, [SHARE_AWARD + "OptionsOutstandingNumber"], DILUTION["option_exercise_price"][0],
+                            [DILUTION["rsus_outstanding"][0], SHARE_AWARD + "NonOptionEquityInstrumentsOutstandingNumber"])
+            for s in (quarterly, annual) if s}
 
-    def at_period_end(source, tag, unit):
-        return [f for f in found(source, "us-gaap", tag, unit) if "start" not in f and f["end"] == source.filing["reportDate"]]
+    def award(name, kind):
+        source = next((s for s, found in read.items() if found[kind] != []), latest)
+        found, form = read[source], source.filing["form"]
+        parts = found[kind]
+        tag = found["unit_tag"] if kind == "units" else SHARE_AWARD + "OptionsOutstandingNumber"
+        if parts == []:
+            return source, None, figure(na_reason="missing_input", na_detail=f"no {name} tagged in the {form}")
+        if parts is None:
+            return source, None, figure(na_reason="not_extracted",
+                                        na_detail=f"the {form} tags {name} only with dimensions that cannot be safely added")
+        older = quarterly and source is annual
+        flags = ["dilution_from_annual_report"] if older else []
+        if kind == "units" and found["excluded"]:
+            flags.append("restricted_stock_excluded")
+        value = sum(v for v, _ in parts)
+        cite = lambda members: source.cite(tag, {"end": source.filing["reportDate"]}, notes.label(members))
+        return source, parts, figure(value, "as reported" if len(parts) == 1 else "sum of the tagged parts",
+                                     [term(name, v, cite(m), "shares") for v, m in parts],
+                                     period=(None, source.filing["reportDate"]), flags=flags)
 
-    # Options and their price come from one filing: the latest that discloses them.
-    for names in (("options_outstanding", "option_exercise_price"), ("rsus_outstanding",)):
-        source = next((s for s in (quarterly, annual) if s and at_period_end(s, *DILUTION[names[0]])), latest)
-        flags = ["dilution_from_annual_report"] if quarterly and source is annual else []
-        for n in names:
-            tag, unit = DILUTION[n]
-            out[n] = one(n, source, tag, at_period_end(source, tag, unit), unit, flags)
+    source, parts, out["options_outstanding"] = award("options_outstanding", "options")
+    name = "option_exercise_price"
+    price_ = notes.exercise_price(parts, read[source]["prices"]) if parts else None
+    if price_ is None:
+        out[name] = figure(na_reason="missing_input", na_detail=f"no {name} for the options in the {source.filing['form']}")
+    else:
+        tag = DILUTION[name][0]
+        out[name] = figure(price_, "as reported, weighted by options",
+                           [term(name, price_, source.cite(tag, {"end": source.filing["reportDate"]}), "USD/shares")],
+                           period=(None, source.filing["reportDate"]), flags=out["options_outstanding"]["flags"])
+    out["rsus_outstanding"] = award("rsus_outstanding", "units")[2]
     return out
 
 
@@ -546,7 +566,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
                    "basis": "calculated"},
         "net_income": flows["net_income"],
         **items,
-        **share_figures(facts, annual, quarterly),
+        **share_figures(annual, quarterly),
         "cash": cash,
         "net_debt": total("total_debt − cash", [("total_debt", 1, total_debt), ("cash", -1, cash)],
                           flags=total_debt["flags"] + cash["flags"]),
@@ -623,9 +643,11 @@ def share_count(company, price_):
         named.append(("dilutive_shares", company["dilutive_shares"]))
         return combine("shares_outstanding + dilutive_shares", named, lambda s, d: s + d, unit="shares")
     options, strike, rsus = (part(company, n) for n in ("options_outstanding", "option_exercise_price", "rsus_outstanding"))
-    missing = [f"{n}: not disclosed" for n, f in (("options_outstanding", options), ("rsus_outstanding", rsus))
+    missing = [f"{n}: {f['na_detail']}" for n, f in (("options_outstanding", options), ("rsus_outstanding", rsus))
                if f["value"] is None]
     flags = ["dilution_missing"] if missing else []
+    if len(missing) == 2:
+        flags.append("basic_shares_only")
     if rsus["value"] is not None:
         named.append(("rsus_outstanding", rsus))
     if options["value"]:
@@ -637,8 +659,12 @@ def share_count(company, price_):
             extra += options["value"] * max(price_["value"] - strike["value"], 0) / price_["value"]
         return shares + extra
 
-    return combine("shares_outstanding + RSUs + options × (price − exercise price) ÷ price", named, count,
-                   flags=flags, review=missing, unit="shares")
+    formula = "shares_outstanding + RSUs + options × (price − exercise price) ÷ price"
+    result = combine("basic shares only" if len(missing) == 2 else formula, named, count,
+                     flags=flags, review=missing, unit="shares")
+    if "dilution_missing" in result["flags"]:
+        result["review_status"] = "needs_review"
+    return result
 
 
 def bridge(company):
@@ -813,10 +839,12 @@ def valuation(peers, subject, metric, average_method="harmonic"):
     subjects_debt = [part(subject, "net_debt")]
     peer_debt = [part(p, "net_debt") for p, _ in used_pairs] if metric != "pe" else []
     ebitdas = [chosen_ebitda(p)[0] for p, _ in used_pairs] + [driver] if metric == "ev_ebitda" else []
+    counts = [r["share_count"] for _, r in used_pairs] + [shares]
     return {
         "metric": metric, "average_method": average_method, "currency": "USD",
         "rows": rows, "n_used": len(used), "n_total": len(rows), "flags": flags, **averages, "q1": q1, "q3": q3,
         "implied_enterprise_value": ev, "implied_equity_value": equity, "implied_value_per_share": per_share,
         "range_low": implied(q1)[2], "range_high": implied(q3)[2], **ends,
-        "needs_review": {"ebitda": unverified(ebitdas), "net_debt": unverified(peer_debt + subjects_debt)},
+        "needs_review": {"ebitda": unverified(ebitdas), "net_debt": unverified(peer_debt + subjects_debt),
+                         "share_count": sum(f.get("review_status") == "needs_review" for f in counts)},
     }
