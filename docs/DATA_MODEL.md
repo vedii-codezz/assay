@@ -246,7 +246,10 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 
 - **Shares:** the latest filing's cover-page count, never an older filing's; else its balance sheet count, flagged. Several different counts, or none (usual with several share classes), give NA. A cover count more than 10% (provisional) from the balance sheet count is flagged `share_count_gap`.
 - **Stock splits:** a tagged split ratio, a sentence saying a split took effect, or a share count restated by 1.5 times or more flags `possible_split`. Options and RSUs found only in the earlier 10-K are then not used.
-- **Dilution:** options and RSUs are read from the filing itself (company facts leave out values tagged by award type or plan). Amounts are added only when the tags show they cannot overlap; otherwise NA. Restricted stock is left out as already issued; that is a judgement, so it needs review. An award count above the share count is NA. Options disclosed without a price give NA. With neither options nor RSUs the count is `basic_shares_only`. Any missing dilution, gap, split or excluded restricted stock makes `share_count` `needs_review`.
+- **Dilution:** options and RSUs are read from the filing itself (company facts leave out values tagged by award type or plan). Amounts are added only when the tags show they cannot overlap; otherwise NA. Two plan totals where one is the other rounded are one count. An award count above the share count is NA. Options disclosed without a price give NA. With neither options nor RSUs the count is `basic_shares_only`. Any missing dilution, gap, split, unclear restricted stock or possibly cash-only award makes `share_count` `needs_review`.
+- **Restricted stock:** what the filing says decides, from the latest 10-K and 10-Q. Not yet issued (issued on vesting): counted. Already issued or outstanding: left out. Both or neither: left out, `restricted_stock_unclear`, needs review, with the number and its effect on the share count. A part of a restricted stock total (a performance-based row) is restricted stock too.
+- **Cash-only awards:** left out when the tag or member says cash. When the text speaks of cash-only awards but the tags do not show which, they are kept, `cash_settled_unclear`, needs review. "May be settled in cash" does not count.
+- **Enterprise value** is always `needs_review`.
 - **Finance leases:** the balance sheet line, else the tagged amount (total, or current plus long-term). Where the filer tags which balance sheet line holds it, an amount inside a debt line is not added again. With no amount, zero (`no_finance_leases_reported`) only if the 10-K and 10-Q were both read, tag no lease amount, and either never mention finance leases or state there are none. Otherwise NA.
 - **Entered values** (price, subject figures) need a source note, and are not used without one.
 - **Too few:** an average needs 1 usable multiple, sensitivity 2, the Q1 to Q3 range 4 (provisional).
@@ -331,7 +334,11 @@ A flagged figure still has a value and stays in averages.
 | `partly_in_total_debt` | Only the part of the finance lease outside the debt lines is counted |
 | `share_count_gap` | The cover-page count differs from the balance sheet count by more than 10% |
 | `possible_split` | The filing shows or suggests a stock split |
-| `restricted_stock_excluded` | Restricted stock was not counted again as a unit award |
+| `restricted_stock_excluded` | The filing says restricted stock is issued, so it is not counted again |
+| `restricted_stock_counted` | The filing says restricted stock is not yet issued, so it is counted |
+| `restricted_stock_unclear` | The filing does not settle it; restricted stock is left out |
+| `cash_settled_excluded` | Awards tagged as cash-settled are left out |
+| `cash_settled_unclear` | Counted awards may include cash-only ones |
 | `average_outside_range` | The chosen average is outside Q1 to Q3 |
 
 A calculated figure also carries `review`: the label and amount of each line that the last few flags are about.

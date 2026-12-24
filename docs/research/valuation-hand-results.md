@@ -4,20 +4,21 @@ Ten companies drawn at random (seed 20261224) from the 54 cached, excluding the 
 
 Limits: the same model wrote the code and read the filings; the lease survey had already shown sentences from a few of these; and the cached companies are the ones the rules were written around. This is not a test on new companies.
 
-A missing value scores NA, also where the true value is zero.
+**This was not an independent test.** A missing value scores NA, also where the true value is zero.
 
-| Run | Correct | NA | Flagged wrong | Unflagged wrong | File |
-| --- | ---: | ---: | ---: | ---: | --- |
-| First run | 67 | 19 | 6 | 6 | [csv](valuation-hand-results-first.csv) |
-| Same code, on the filings that were read | 82 | 11 | 3 | 2 | |
-| After the fixes | 82 | 11 | 5 | 0 | [csv](valuation-hand-results.csv) |
+"Original scoring" counts no flag about restricted stock or cash-only awards as a warning, as in the first run. "Later scoring" does.
 
-The last row's "0 unflagged" comes from changing what counts as a warning after seeing the results. **Scored the original way, 2 are still unflagged and wrong.** An earlier version of this page counted some NAs as correct.
+| Run | Scoring | Correct | NA | Flagged wrong | Unflagged wrong | File |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| First run | original | 67 | 19 | 6 | 6 | [csv](valuation-hand-results-first.csv) |
+| Same code, on the filings that were read | original | 82 | 11 | 3 | 2 | |
+| Current code | original | 83 | 11 | 3 | 1 | |
+| Current code | later | 83 | 11 | 4 | 0 | [csv](valuation-hand-results.csv) |
+
+The one unflagged error under original scoring is Vital Energy's 403,000 cash-settled performance units, still counted; the tags do not say they are cash-settled. They are now flagged `cash_settled_unclear`.
 
 - **First run:** Varex and Valaris had filed again after their documents were cached, so the code used filings that were not read and not on disk. They are now scored as of 2026-11-01.
-- **The two unflagged errors** are still wrong values. They now carry a warning because excluding restricted stock became a warning:
-  - Village Farms: 2,357,030 restricted share grants are not issued yet, but were left out as if they were.
-  - Vital Energy: 403,000 cash-settled performance units were counted. The tags do not say they are cash-settled, so no general rule catches it, and the flag it now has is about something else.
+- **Village Farms** is now correct: its filing says restricted shares are issued on vesting, so its 2,357,030 are counted.
 - **Fixed:** Valaris tags 781 million unit awards where the table means 781 thousand. A count above the share count is now NA.
 
 Other misses after the fixes:
@@ -35,17 +36,23 @@ Enterprise value: 5 correct, 3 NA, 2 flagged wrong. Finance leases: 7 correct, 3
 
 ## Coverage on the 54 cached companies
 
-| | Before | After |
-| --- | ---: | ---: |
-| Enterprise value | 13 | 28 |
-| Market cap | 48 | 49 |
-| Finance leases NA | 40 | 22 |
-| `dilution_missing` | 52 | 28 |
-| `basic_shares_only` | 27 | 5 |
+| | Original | Before the nine downloads | After downloads and rules |
+| --- | ---: | ---: | ---: |
+| Enterprise value | 13 | 28 | 34 |
+| Finance leases NA | 40 | 22 | 19 |
+| `dilution_missing` | 52 | 28 | 26 |
+| `basic_shares_only` | 27 | 5 | 2 |
 
-The 26 without an enterprise value: finance leases mentioned or tagged without a usable amount (12), a needed filing not downloaded (9), share count missing because of several share classes (5). With the filings present it is 28 of 45.
+All 34 enterprise values are marked needs review. The 20 without one: finance leases mentioned or tagged without a usable amount (17), share count missing because of several share classes (3: Genie Energy, Versant, Alteryx; some of the 17 have this too).
 
-Revenue, operating income, D&A, EBITDA, net income, debt, preferred stock, minority interests, cash, net debt and share counts are identical before and after for all 54.
+The nine downloads changed only those nine companies. The rules then changed:
+
+| Company | Unit awards | Why |
+| --- | --- | --- |
+| Village Farms | 0 to 2,357,030 | restricted shares are issued on vesting |
+| Aviat Networks | 275,000 to 620,000 | the same |
+| Adeia | 1,691,000 to 0 | performance rows of its restricted stock table; issue status unclear |
+| Cerus | 38,556,000 to 19,256,000 | "19.3 million" in the text was added to the table's 19,256,000 |
 
 Found after the scoring, outside the ten: CVR Partners holds the long-term part of its finance lease in debt and the current part ($847,000) outside it, which was being left out. Fixed.
 

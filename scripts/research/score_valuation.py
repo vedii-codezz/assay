@@ -1,6 +1,8 @@
 """Score api/ against docs/research/valuation-hand-truth.csv. No network; needs the filing cache.
 
-    python3 scripts/research/score_valuation.py [out.csv]
+    python3 scripts/research/score_valuation.py [--original] [out.csv]
+
+--original scores as the first run did: a flag about restricted stock or cash-only awards is not a warning.
 
 The share price is a made-up TEST price, used only to compare enterprise values.
 """
@@ -22,6 +24,9 @@ ITEMS = {"shares": "shares_outstanding", "options": "options_outstanding", "exer
 # These describe a value; they do not warn that it may be wrong.
 NOT_WARNINGS = {"includes_finance_leases", "already_in_total_debt", "no_finance_leases_reported",
                 "ev_item_not_reported", "no_debt_reported"}
+# Became warnings after the first results were seen.
+LATER_WARNINGS = {"restricted_stock_excluded", "restricted_stock_counted", "restricted_stock_unclear",
+                  "cash_settled_excluded", "cash_settled_unclear"}
 
 
 def run(cik):
@@ -53,6 +58,11 @@ def enterprise_value(t):
 
 
 def main():
+    if "--original" in sys.argv:
+        sys.argv.remove("--original")
+        NOT_WARNINGS.update(LATER_WARNINGS)
+    else:
+        NOT_WARNINGS.update({"restricted_stock_counted"})  # the filing supports the count
     rows = []
     for t in csv.DictReader(open(ROOT / "docs/research/valuation-hand-truth.csv")):
         ours = run(int(t["cik"]))

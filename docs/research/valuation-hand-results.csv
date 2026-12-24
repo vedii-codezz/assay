@@ -1,13 +1,13 @@
 company,item,by_hand,code,verdict,flags
 Vital Energy,shares,38689952,38689952,correct,
 Vital Energy,options,0,,NA,
-Vital Energy,unit_awards,0,403000,flagged wrong,restricted_stock_excluded
+Vital Energy,unit_awards,0,403000,flagged wrong,restricted_stock_excluded cash_settled_unclear
 Vital Energy,finance_leases,0,,NA,
 Vital Energy,preferred,0,0,correct,
 Vital Energy,noncontrolling,0,0,correct,ev_item_not_reported
 Vital Energy,debt,2282320000,2282320000,correct,
 Vital Energy,cash,14697000,14697000,correct,
-Vital Energy,enterprise_value_at_test_price,2654522520,,NA,restricted_stock_excluded dilution_missing ev_item_not_reported
+Vital Energy,enterprise_value_at_test_price,2654522520,,NA,restricted_stock_excluded cash_settled_unclear dilution_missing ev_item_not_reported
 Cytek Biosciences,shares,130783967,130783967,correct,
 Cytek Biosciences,options,9201347,9201347,correct,
 Cytek Biosciences,exercise_price,7.58,7.580000000000001,correct,
@@ -60,13 +60,13 @@ Varex Imaging,enterprise_value_at_test_price,714140000,714140000.0,correct,
 NeoGenomics,shares,129389465,129389465,correct,
 NeoGenomics,options,8001754,8001754,correct,
 NeoGenomics,exercise_price,12.70,12.7,correct,
-NeoGenomics,unit_awards,310716,310716,correct,restricted_stock_excluded
+NeoGenomics,unit_awards,310716,310716,correct,restricted_stock_unclear
 NeoGenomics,finance_leases,5855000,5855000,correct,
 NeoGenomics,preferred,0,0,correct,ev_item_not_reported
 NeoGenomics,noncontrolling,0,0,correct,ev_item_not_reported
 NeoGenomics,debt,374688000,374688000,correct,
 NeoGenomics,cash,139281000,139281000,correct,
-NeoGenomics,enterprise_value_at_test_price,1538263810,1538263810.0,correct,restricted_stock_excluded ev_item_not_reported
+NeoGenomics,enterprise_value_at_test_price,1538263810,1538263810.0,correct,restricted_stock_unclear ev_item_not_reported
 Quantum Computing,shares,226931758,226931758,correct,
 Quantum Computing,options,5776000,5776000,correct,
 Quantum Computing,exercise_price,4.50,4.5,correct,
@@ -90,10 +90,10 @@ Rocky Brands,enterprise_value_at_test_price,190017890,190017890.0,correct,diluti
 Village Farms,shares,122319352,122319352,correct,
 Village Farms,options,6005245,6005245,correct,
 Village Farms,exercise_price,3.44,3.44,correct,
-Village Farms,unit_awards,2357030,0,flagged wrong,restricted_stock_excluded
+Village Farms,unit_awards,2357030,2357030,correct,restricted_stock_counted
 Village Farms,finance_leases,inside debt,,NA,
 Village Farms,preferred,0,0,correct,ev_item_not_reported
 Village Farms,noncontrolling,6408000,6408000,correct,
 Village Farms,debt,38680000,38680000,correct,
 Village Farms,cash,79289000,79289000,correct,
-Village Farms,enterprise_value_at_test_price,1251957227,,NA,restricted_stock_excluded ev_item_not_reported
+Village Farms,enterprise_value_at_test_price,1251957227,,NA,restricted_stock_counted ev_item_not_reported
