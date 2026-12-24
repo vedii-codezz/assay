@@ -501,6 +501,9 @@ def share_figures(annual, quarterly):
         if kind == "units" and found["excluded"]:
             flags.append("restricted_stock_excluded")
         value = sum(v for v, _ in parts)
+        if count and value > count:  # seen: thousands tagged as millions
+            return source, None, figure(na_reason="not_extracted",
+                                        na_detail=f"{name} tagged in the {form} ({value:,}) exceeds shares outstanding")
         cite = lambda members: source.cite(tag, {"end": source.filing["reportDate"]}, notes.label(members))
         return source, parts, figure(value, "as reported" if len(parts) == 1 else "sum of the tagged parts",
                                      [term(name, v, cite(m), "shares") for v, m in parts],
@@ -676,7 +679,7 @@ def share_count(company, price_):
     formula = "shares_outstanding + RSUs + options × (price − exercise price) ÷ price"
     result = combine("basic shares only" if len(missing) == 2 else formula, named, count,
                      flags=flags, review=missing, unit="shares")
-    if {"dilution_missing", "share_count_gap", "possible_split"} & set(result["flags"]):
+    if {"dilution_missing", "share_count_gap", "possible_split", "restricted_stock_excluded"} & set(result["flags"]):
         result["review_status"] = "needs_review"
     return result
 

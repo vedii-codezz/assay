@@ -1,0 +1,99 @@
+company,item,by_hand,code,verdict,flags
+Vital Energy,shares,38689952,38689952,correct,
+Vital Energy,options,0,,correct,
+Vital Energy,unit_awards,0,403000,unflagged wrong,restricted_stock_excluded
+Vital Energy,finance_leases,0,,correct,
+Vital Energy,preferred,0,0,correct,
+Vital Energy,noncontrolling,0,0,correct,ev_item_not_reported
+Vital Energy,debt,2282320000,2282320000,correct,
+Vital Energy,cash,14697000,14697000,correct,
+Vital Energy,enterprise_value_at_test_price,2654522520,,NA,restricted_stock_excluded dilution_missing ev_item_not_reported
+Cytek Biosciences,shares,130783967,130783967,correct,
+Cytek Biosciences,options,9201347,9201347,correct,
+Cytek Biosciences,exercise_price,7.58,7.580000000000001,correct,
+Cytek Biosciences,unit_awards,6011749,6011749,correct,
+Cytek Biosciences,finance_leases,0,0,correct,no_finance_leases_reported
+Cytek Biosciences,preferred,0,0,correct,ev_item_not_reported
+Cytek Biosciences,noncontrolling,0,0,correct,ev_item_not_reported
+Cytek Biosciences,debt,99000,99000,correct,uncounted_borrowing_line
+Cytek Biosciences,cash,66806000,66806000,correct,
+Cytek Biosciences,enterprise_value_at_test_price,1323517420,1323517419.74,correct,uncounted_borrowing_line ev_item_not_reported no_finance_leases_reported
+Valaris,shares,69435807,69443058,correct,
+Valaris,options,0,,correct,
+Valaris,unit_awards,1288000,781507000,flagged wrong,dilution_from_annual_report
+Valaris,finance_leases,0,,correct,
+Valaris,preferred,0,,correct,
+Valaris,noncontrolling,-2900000,,NA,
+Valaris,debt,1087600000,,NA,
+Valaris,cash,541200000,525100000,flagged wrong,statement_not_read
+Valaris,enterprise_value_at_test_price,1250738070,,NA,dilution_from_annual_report dilution_missing
+Paradium.AI,shares,47610653,47610653,correct,
+Paradium.AI,options,2996449,3081612,flagged wrong,dilution_from_annual_report
+Paradium.AI,exercise_price,8.94,8.94,correct,dilution_from_annual_report
+Paradium.AI,unit_awards,0,,correct,
+Paradium.AI,finance_leases,0,0,correct,no_finance_leases_reported
+Paradium.AI,preferred,0,0,correct,ev_item_not_reported
+Paradium.AI,noncontrolling,0,0,correct,ev_item_not_reported
+Paradium.AI,debt,97418000,97418000,correct,
+Paradium.AI,cash,10135000,10135000,correct,
+Paradium.AI,enterprise_value_at_test_price,566565766,566656038.72,correct,dilution_from_annual_report dilution_missing ev_item_not_reported no_finance_leases_reported
+Flexsteel,shares,4161973,4161973,correct,
+Flexsteel,options,50485,50485,correct,
+Flexsteel,exercise_price,12.04,12.039999999999997,correct,
+Flexsteel,unit_awards,189000,,NA,
+Flexsteel,finance_leases,0,0,correct,no_finance_leases_reported
+Flexsteel,preferred,0,0,correct,ev_item_not_reported
+Flexsteel,noncontrolling,0,0,correct,ev_item_not_reported
+Flexsteel,debt,0,0,correct,no_debt_reported
+Flexsteel,cash,4407000,4407000,correct,
+Flexsteel,enterprise_value_at_test_price,39102730,37212730.0,flagged wrong,dilution_missing no_debt_reported ev_item_not_reported no_finance_leases_reported
+Varex Imaging,shares,42100000,42500000,unflagged wrong,
+Varex Imaging,options,1625000,1464000,unflagged wrong,
+Varex Imaging,exercise_price,24.88,26.12,unflagged wrong,
+Varex Imaging,unit_awards,2564000,2560000,unflagged wrong,
+Varex Imaging,finance_leases,5700000,5600000,flagged wrong,may_be_in_total_debt
+Varex Imaging,preferred,0,,correct,
+Varex Imaging,noncontrolling,13900000,,NA,
+Varex Imaging,debt,347100000,,NA,
+Varex Imaging,cash,99200000,94800000,flagged wrong,statement_not_read
+Varex Imaging,enterprise_value_at_test_price,714140000,,NA,may_be_in_total_debt
+NeoGenomics,shares,129389465,129389465,correct,
+NeoGenomics,options,8001754,8001754,correct,
+NeoGenomics,exercise_price,12.70,12.7,correct,
+NeoGenomics,unit_awards,310716,310716,correct,restricted_stock_excluded
+NeoGenomics,finance_leases,5855000,5855000,correct,
+NeoGenomics,preferred,0,0,correct,ev_item_not_reported
+NeoGenomics,noncontrolling,0,0,correct,ev_item_not_reported
+NeoGenomics,debt,374688000,374688000,correct,
+NeoGenomics,cash,139281000,139281000,correct,
+NeoGenomics,enterprise_value_at_test_price,1538263810,1538263810.0,correct,restricted_stock_excluded ev_item_not_reported
+Quantum Computing,shares,226931758,226931758,correct,
+Quantum Computing,options,5776000,5776000,correct,
+Quantum Computing,exercise_price,4.50,4.5,correct,
+Quantum Computing,unit_awards,0,0,correct,restricted_stock_excluded
+Quantum Computing,finance_leases,0,,correct,
+Quantum Computing,preferred,0,0,correct,
+Quantum Computing,noncontrolling,0,0,correct,ev_item_not_reported
+Quantum Computing,debt,0,0,correct,no_debt_reported
+Quantum Computing,cash,174280000,174280000,correct,
+Quantum Computing,enterprise_value_at_test_price,2126805580,,NA,restricted_stock_excluded no_debt_reported ev_item_not_reported
+Rocky Brands,shares,7530767,7530767,correct,
+Rocky Brands,options,150050,150050,correct,dilution_from_annual_report
+Rocky Brands,exercise_price,29.62,29.62,correct,dilution_from_annual_report
+Rocky Brands,unit_awards,97422,97422,correct,dilution_from_annual_report
+Rocky Brands,finance_leases,0,0,correct,no_finance_leases_reported
+Rocky Brands,preferred,0,0,correct,ev_item_not_reported
+Rocky Brands,noncontrolling,0,0,correct,ev_item_not_reported
+Rocky Brands,debt,116028000,116028000,correct,
+Rocky Brands,cash,2292000,2292000,correct,
+Rocky Brands,enterprise_value_at_test_price,190017890,190017890.0,correct,dilution_from_annual_report ev_item_not_reported no_finance_leases_reported
+Village Farms,shares,122319352,122319352,correct,
+Village Farms,options,6005245,6005245,correct,
+Village Farms,exercise_price,3.44,3.44,correct,
+Village Farms,unit_awards,2357030,0,unflagged wrong,restricted_stock_excluded
+Village Farms,finance_leases,inside debt,,correct,
+Village Farms,preferred,0,0,correct,ev_item_not_reported
+Village Farms,noncontrolling,6408000,6408000,correct,
+Village Farms,debt,38680000,38680000,correct,
+Village Farms,cash,79289000,79289000,correct,
+Village Farms,enterprise_value_at_test_price,1251957227,,NA,restricted_stock_excluded ev_item_not_reported
