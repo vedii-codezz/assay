@@ -165,17 +165,6 @@ class ShareAwards(unittest.TestCase):
                        fact(OPTIONS, 13, AwardType="RestrictedStockUnitsRSU"))
         self.assertEqual(self.awards(run(found, filing())), [40, 7.5, 13])
 
-    def test_restricted_stock_is_already_in_the_share_count(self):
-        found = filing(fact(UNITS, 100, AwardType="RestrictedStock"), fact(UNITS, 7, AwardType="PerformanceShares"))
-        out = run(found, filing())
-        self.assertEqual(out["rsus_outstanding"]["value"], 7)
-        self.assertIn("restricted_stock_excluded", out["rsus_outstanding"]["flags"])
-
-    def test_leaving_restricted_stock_out_needs_review(self):  # some "restricted shares" are not issued yet
-        found = filing(fact(OPTIONS, 1), fact(STRIKE, 1, unit="per"), fact(UNITS, 100, AwardType="RestrictedStock"))
-        out = multiples(run(found, filing(), cover(1000)), price(10, "2026-01-02", "test price"))
-        self.assertEqual(out["share_count"]["review_status"], "needs_review")
-
     def test_more_awards_than_shares_is_not_believed(self):  # a filer's scale error: thousands tagged as millions
         found = filing(fact(UNITS, 781_000_000), fact(OPTIONS, 40), fact(STRIKE, 7.5, unit="per"))
         out = run(found, filing(), cover(69_000_000))
@@ -204,6 +193,109 @@ class ShareAwards(unittest.TestCase):
         count = out["share_count"]
         self.assertEqual((count["value"], count["review_status"]), (1000, "needs_review"))
         self.assertIn("basic_shares_only", count["flags"])
+
+
+class RestrictedStock(unittest.TestCase):
+    """100 shares, 5 restricted shares, 2 performance units, 1 option struck above the $10 price."""
+
+    def run_on(self, text, restricted=5):
+        found = filing(fact(OPTIONS, 1), fact(STRIKE, 20, unit="per"), fact(UNITS, 2, AwardType="PerformanceShares"),
+                       fact(UNITS, restricted, AwardType="RestrictedStock"), text=text)
+        out = run(found, filing(), cover(100))
+        return out["rsus_outstanding"], multiples(out, price(10, "2026-01-02", "test price"))["share_count"]
+
+    def check(self, text, units, shares, flag, review):
+        figure, count = self.run_on(text)
+        self.assertEqual((figure["value"], count["value"]), (units, shares), figure)
+        self.assertIn(flag, figure["flags"])
+        self.assertEqual(count.get("review_status") == "needs_review", review, count)
+        return count
+
+    def test_not_yet_issued_is_counted(self):
+        for text in ("Restricted Common Share activity Outstanding 4 Granted 3 Vested and issued (2) Outstanding 5.",
+                     "Shares issued on vesting of restricted share awards, net of tax withholding.",
+                     "New shares are issued upon the exercise of options or vesting of restricted stock.",
+                     "Holders of RSAs receive at the end of a specified vesting period one share for each RSA."):
+            with self.subTest(text):
+                self.check(text, 7, 107, "restricted_stock_counted", False)
+
+    def test_already_issued_is_left_out(self):
+        for text in ("All restricted stock awards are treated as issued and outstanding.",
+                     "Dividends were declared for all issued and outstanding common shares including unvested restricted stock.",
+                     "There were 5 shares of common stock issued and unvested."):
+            with self.subTest(text):
+                self.check(text, 2, 102, "restricted_stock_excluded", False)
+
+    def test_unclear_is_left_out_and_shows_what_it_would_change(self):
+        for text in ("",
+                     "Restricted stock awards are not considered outstanding in basic weighted average shares.",
+                     "The Company has issued restricted stock awards to employees.",
+                     "Restricted stock and performance units are issued from authorized but unissued stock.",
+                     "Restricted share units: Vested and issued (2).",
+                     "RSAs confer voting rights. Holders of RSAs receive at the end of a vesting period one share."):
+            with self.subTest(text):
+                count = self.check(text, 2, 102, "restricted_stock_unclear", True)
+                said = " ".join(count["review"])
+                self.assertIn("5 restricted shares", said)
+                self.assertIn("4.9%", said)  # 5 more on 102
+
+    def test_none_outstanding_is_not_flagged(self):
+        figure, _ = self.run_on("", restricted=0)
+        self.assertFalse([f for f in figure["flags"] if f.startswith("restricted_stock")])
+
+    def test_performance_shares_that_are_part_of_the_restricted_total_are_restricted(self):  # 8 = 6 + 2
+        found = filing(fact(UNITS, 8, AwardType="RestrictedStock"),
+                       fact(UNITS, 6, AwardType="TimeBasedRestrictedStockAwards"),
+                       fact(UNITS, 2, AwardType="PerformanceShares"))
+        out = run(found, filing(), cover(100))
+        self.assertEqual(out["rsus_outstanding"]["value"], 0)
+        self.assertEqual(out["rsus_outstanding"]["restricted_left_out"], 8)
+
+
+class CashSettled(unittest.TestCase):
+    def count(self, *facts, text=""):
+        out = run(filing(fact(OPTIONS, 1), fact(STRIKE, 20, unit="per"), *facts, text=text), filing(), cover(100))
+        return out["rsus_outstanding"], multiples(out, price(10, "2026-01-02", "test price"))["share_count"]
+
+    def test_a_tag_that_says_cash_is_left_out(self):
+        figure, _ = self.count(fact(UNITS, 3, AwardType="PerformanceShares"),
+                               fact(UNITS, 4, AwardType="CashSettledPerformanceUnits"))
+        self.assertEqual(figure["value"], 3)
+        self.assertIn("cash_settled_excluded", figure["flags"])
+
+    def test_cash_only_awards_the_tags_do_not_show_are_flagged(self):
+        for text in ("Liability Awards: cash-settled performance share unit awards.",
+                     "The remaining units were issued as Share-Based Cash Awards."):
+            with self.subTest(text):
+                figure, count = self.count(fact(UNITS, 4, AwardType="PerformanceUnitAwards"), text=text)
+                self.assertEqual((figure["value"], count["review_status"]), (4, "needs_review"))
+                self.assertIn("cash_settled_unclear", figure["flags"])
+                self.assertIn("4 unit awards", " ".join(count["review"]))
+
+    def test_awards_that_only_may_be_settled_in_cash_are_not_flagged(self):
+        for text in ("Performance awards may be settled in cash, stock or both.",
+                     "The restricted stock units can be settled in cash.",
+                     "The convertible notes are repayable in cash up to par."):
+            with self.subTest(text):
+                figure, _ = self.count(fact(UNITS, 4, AwardType="RestrictedStockUnits"), text=text)
+                self.assertNotIn("cash_settled_unclear", figure["flags"])
+
+
+class RoundedRepeats(unittest.TestCase):
+    def test_the_same_count_rounded_in_the_text_is_counted_once(self):
+        found = filing(fact(UNITS, 19_300_000, PlanName="AllPlans"), fact(UNITS, 19_256_000, PlanName="Old"))
+        self.assertEqual(run(found, filing())["rsus_outstanding"]["value"], 19_256_000)
+
+    def test_two_small_round_counts_are_both_counted(self):
+        found = filing(fact(UNITS, 100_000, PlanName="A"), fact(UNITS, 104_000, PlanName="B"))
+        self.assertEqual(run(found, filing())["rsus_outstanding"]["value"], 204_000)
+
+
+class NeedsReview(unittest.TestCase):
+    def test_enterprise_value_from_unverified_figures_needs_review(self):
+        out = run(filing(), filing(), cover(100))
+        self.assertEqual(multiples(out, price(10, "2026-01-02", "test price"))["enterprise_value"]["review_status"],
+                         "needs_review")
 
 
 class ShareCounts(unittest.TestCase):
