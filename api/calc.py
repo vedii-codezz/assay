@@ -706,7 +706,7 @@ def share_count(company, price_):
         share = lambda n: f"{n:,} shares ({n / result['value']:.1%} of the share count)"
         if "restricted_stock_unclear" in rsus["flags"]:
             n = rsus.get("restricted_left_out")
-            result["review"].append("restricted shares left out; how many the tags do not say" if n is None
+            result["review"].append("restricted shares left out; the tagged number cannot be used (it cannot be added up, or exceeds shares outstanding)" if n is None
                                     else f"{n:,} restricted shares left out; counting them would add {share(n)}")
         if "cash_settled_unclear" in rsus["flags"]:
             result["review"].append(f"{rsus['value']:,} unit awards counted may include cash-only ones; "

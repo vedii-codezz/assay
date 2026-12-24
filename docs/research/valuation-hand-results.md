@@ -4,7 +4,7 @@ Ten companies drawn at random (seed 20261224) from the 54 cached, excluding the 
 
 Limits: the same model wrote the code and read the filings; the lease survey had already shown sentences from a few of these; and the cached companies are the ones the rules were written around. This is not a test on new companies.
 
-**This was not an independent test.** A missing value scores NA, also where the true value is zero.
+**This was not an independent test.** The wording rules for restricted stock and cash-only awards were also written after reading these filings. A missing value scores NA, also where the true value is zero.
 
 "Original scoring" counts no flag about restricted stock or cash-only awards as a warning, as in the first run. "Later scoring" does.
 
@@ -45,7 +45,7 @@ Enterprise value: 5 correct, 3 NA, 2 flagged wrong. Finance leases: 7 correct, 3
 
 All 34 enterprise values are marked needs review. The 20 without one: finance leases mentioned or tagged without a usable amount (17), share count missing because of several share classes (3: Genie Energy, Versant, Alteryx; some of the 17 have this too).
 
-The nine downloads changed only those nine companies. The rules then changed:
+Every changed value is listed in [valuation-changes.md](valuation-changes.md). The nine downloads changed only those nine companies. The rules then changed:
 
 | Company | Unit awards | Why |
 | --- | --- | --- |
