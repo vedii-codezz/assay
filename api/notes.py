@@ -36,6 +36,13 @@ SPLIT_TEXT = re.compile(r"(effected|became effective|was effective)[^.]{0,80}\bs
                         r"\bstock split[^.]{0,80}(was effected|became effective|was effective)", re.I)
 
 
+def rounded_repeat(a, b):
+    """True if a is b rounded, as in "19.3 million" in the text beside 19,256,000 in the table."""
+    digits = str(int(a))
+    unit = 10 ** (len(digits) - len(digits.rstrip("0")))
+    return a != b and len(digits.rstrip("0")) >= 3 and b % unit != 0 and abs(a - b) <= unit / 2
+
+
 def restricted_status(texts):
     """"issued", "not_issued", or "unclear" when the filings say neither or both."""
     issued, not_issued = (any(p.search(t) for t in texts) for p in (ISSUED, NOT_ISSUED))
@@ -58,6 +65,7 @@ def additive(facts, axes):
     if not by_members:
         return None if facts else []
     keep = [m for m in by_members if not any(other < m for other in by_members)]  # drop breakdowns
+    keep = [m for m in keep if not any(rounded_repeat(by_members[m], by_members[other]) for other in keep)]
     for i, a in enumerate(keep):
         for b in keep[i + 1:]:
             if not any(x == y and p != q for x, p in a for y, q in b):  # not provably separate

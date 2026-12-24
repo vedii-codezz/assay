@@ -281,6 +281,16 @@ class CashSettled(unittest.TestCase):
                 self.assertNotIn("cash_settled_unclear", figure["flags"])
 
 
+class RoundedRepeats(unittest.TestCase):
+    def test_the_same_count_rounded_in_the_text_is_counted_once(self):
+        found = filing(fact(UNITS, 19_300_000, PlanName="AllPlans"), fact(UNITS, 19_256_000, PlanName="Old"))
+        self.assertEqual(run(found, filing())["rsus_outstanding"]["value"], 19_256_000)
+
+    def test_two_small_round_counts_are_both_counted(self):
+        found = filing(fact(UNITS, 100_000, PlanName="A"), fact(UNITS, 104_000, PlanName="B"))
+        self.assertEqual(run(found, filing())["rsus_outstanding"]["value"], 204_000)
+
+
 class NeedsReview(unittest.TestCase):
     def test_enterprise_value_from_unverified_figures_needs_review(self):
         out = run(filing(), filing(), cover(100))
