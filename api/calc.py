@@ -8,8 +8,9 @@ Rules: docs/research/sec-financials-rules.md.
 """
 import re
 from datetime import date
+from functools import cached_property
 
-from . import lines
+from . import lines, notes
 from .ingest import statements
 from .ingest.edgar import latest_reports
 
@@ -54,12 +55,22 @@ class Source:
     def __init__(self, facts, filing, cik, document=None):
         self.gaap = facts.get("facts", {}).get("us-gaap", {})
         self.filing, self.cik = filing, cik
+        self.facts, self.document = facts, document
         tables = statements.parse(document) if document else []
         self.tables = tables
         self.sheet = statements.balance_sheet(tables)
         self.flow = statements.cash_flow(tables)
         self.income = statements.income_statement(tables)
         self.made = {}  # facts built from statement lines, keyed by a made-up tag
+
+    @cached_property
+    def tagged(self):
+        return statements.tagged(self.document) if self.document else ([], [], "")
+
+    def company(self, taxonomy, tag, unit):
+        """This filing's company facts for a tag."""
+        rows = self.facts.get("facts", {}).get(taxonomy, {}).get(tag, {}).get("units", {}).get(unit, [])
+        return [f for f in rows if f["accn"] == self.filing["accessionNumber"]]
 
     def all(self, tag):
         if tag in self.made:
@@ -313,6 +324,44 @@ def omitted_revenue(result, annual, quarterly):
     return result
 
 
+def leased(source, tag):
+    """[(tag, fact)] for a finance lease tag at the balance sheet date, adding up dimensions when safe."""
+    parts = notes.additive(notes.at_date(source, tag, "USD"), {"BalanceSheetLocationAxis"})
+    return [(tag, {"val": v, "label": notes.label(members)}) for v, members in parts or []]
+
+
+def settle_leases(items, sources):
+    """Use the filer's own statement of where the lease sits, or confirm from the filings that there is none."""
+    lease, debt = items["finance_lease_liabilities"], items["total_debt"]
+    latest = sources[-1]
+    if lease["value"] is None:
+        if lease["na_reason"] == "missing_input" and notes.confirms_no_leases(sources):
+            items["finance_lease_liabilities"] = zero(latest, "no_finance_leases_reported")
+            items["finance_lease_liabilities"]["formula"] = "no finance lease reported in the filings"
+        return
+    if "may_be_in_total_debt" not in lease["flags"]:
+        return
+    stated = next((s.tagged[1] for s in reversed(sources) if s.tagged[1]), [])
+    where = []  # one per amount added: True if it sits in a debt line, None if not stated
+    sheet = lines.read_balance_sheet(latest.sheet, latest.filing["reportDate"]) or {"debt": []}
+    debt_tags = {lines.name(tag) for tag, _, _ in sheet["debt"]}
+    for i in lease["inputs"]:
+        part = i["citation"]["xbrl_tag"].split("FinanceLeaseLiability")[-1]
+        found = {line in debt_tags or bool(lines.DEBT_TAG.search(line) and (debt["value"] or 0) >= i["value"])
+                 for p, line in stated if not part or p == part}
+        where.append(found.pop() if len(found) == 1 else None)
+    if None in where:
+        return
+    lease["flags"].remove("may_be_in_total_debt")
+    if all(where):
+        lease["flags"].append("already_in_total_debt")
+    elif any(where):
+        lease["inputs"] = [i for i, inside in zip(lease["inputs"], where) if not inside]
+        lease["value"] = sum(i["value"] for i in lease["inputs"])
+        lease["formula"] = "the part outside total_debt"
+        lease["flags"].append("partly_in_total_debt")
+
+
 def balance_sheet_items(source):
     """total_debt, finance_lease_liabilities, preferred_equity, noncontrolling_interest."""
     names = ("total_debt", "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest")
@@ -346,9 +395,9 @@ def balance_sheet_items(source):
         out["finance_lease_liabilities"] = summed("finance_lease_liabilities", source, sheet["leases"],
                                                   ["already_in_total_debt"] if inside else [])
     else:
-        parts = [source.instant([t]) for t in ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent")]
-        found = [source.instant(["FinanceLeaseLiability", "CapitalLeaseObligations"])]
-        found = found if found[0] else parts if all(parts) else []
+        parts = [leased(source, t) for t in ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent")]
+        found = leased(source, "FinanceLeaseLiability") or leased(source, "CapitalLeaseObligations")
+        found = found or (parts[0] + parts[1] if all(parts) else [])
         operating = sheet["operating"] if sheet else []
         if found and sheet and sheet["mixed_leases"]:
             out["finance_lease_liabilities"] = figure(
@@ -357,7 +406,7 @@ def balance_sheet_items(source):
             out["finance_lease_liabilities"] = figure(
                 na_reason="not_extracted", na_detail="the tagged finance lease amount equals the operating lease lines")
         elif found:  # from the notes: the debt lines may hold it without saying so
-            out["finance_lease_liabilities"] = summed("finance_lease_liabilities", source, [(tag, None, f["val"]) for tag, f in found],
+            out["finance_lease_liabilities"] = summed("finance_lease_liabilities", source, [(tag, f["label"], f["val"]) for tag, f in found],
                                                       ["already_in_total_debt" if inside else "may_be_in_total_debt"])
         else:
             out["finance_lease_liabilities"] = figure(na_reason="missing_input",
@@ -472,6 +521,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     da = depreciation(annual, quarterly)
     sheet = quarterly or annual
     items = balance_sheet_items(sheet)
+    settle_leases(items, sources)
     total_debt = items["total_debt"]
     found, restricted = sheet.instant(CASH), []
     if not found:  # only as a line of the balance sheet: the cash flow statement uses the same tag
