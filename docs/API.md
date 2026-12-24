@@ -107,7 +107,7 @@ The values the screen can filter on.
 ```json
 {
   "basis": "company_10k",
-  "searched": 857,
+  "searched": 857, "downloaded": 866, "unreadable": 8, "same_filing": 1, "filtered_out": 0,
   "problem": null,
   "items": [{
     "company_id": 12, "name": "…", "filing": { "…": "…" },
@@ -115,7 +115,7 @@ The values the screen can filter on.
     "why_note": "Shared terms: gauges, transmitters",
     "why_citation_id": 310,
     "why": {
-      "terms": ["gauges", "transmitters"],
+      "terms": ["gauges", "transmitters"], "forms": ["gauge", "gauges", "transmitters"], "weak": false,
       "peer": { "citation_id": 310, "passage": "…", "locator": "Item 1" },
       "subject": { "citation_id": 311, "passage": "…", "locator": "Item 1" }
     }
@@ -126,8 +126,12 @@ The values the screen can filter on.
 - `basis` is `company_10k` or `typed_description`; `why.subject` is null for a typed description.
 - `match_score` is the ranking frozen in [research/peer-finder.md](research/peer-finder.md): TF-IDF of the descriptions, plus 0.1 × SIC closeness when starting from a company. It orders the list; it is not a probability.
 - Filters narrow the list after scoring, so they never change a score. Companies with no word in common are left out, so there may be fewer than `limit`.
-- `searched` counts the companies with a readable description that pass the filters.
-- `terms` are the words that add most to the score. Each passage is a sentence of that Item 1, chosen by code; it is null if none holds a shared word. No text is generated.
+- `searched` counts the companies with a readable description that pass the filters. With `unreadable`, `same_filing` (the subject, and any company sharing its filing) and `filtered_out`, it adds up to `downloaded`.
+- `terms` are shared words worth showing, strongest first; they do not change the score. Singular and plural are one term (`forms` lists both). Each filing must use it at least 3 times, or 10 when more than a quarter of companies use it; a typed description needs it once. Names, brands and places (hardly ever lowercase, not all capitals, in few filings) are left out.
+- `weak` is true with fewer than two terms, and `why_note` starts with "Weak match".
+- Each company also has `old_filing`: its 10-K was filed more than 18 months ago. A missing `ticker` says nothing about whether it is listed.
+- `ticker` comes from SEC's company file, else the latest 10-K's cover page (common stock only; not from a combined filing).
+- Each passage is a sentence of that Item 1, chosen by code; it is null if none holds a shared word. No text is generated.
 - `problem` says why nothing can be ranked (for example, the subject's Item 1 could not be read).
 - `enterprise_value` is not returned yet: there are no prices.
 - Errors: 404.
@@ -139,7 +143,7 @@ Replaces the selection.
 { "items": [{ "company_id": 12, "included": true, "why_note": "…", "why_citation_id": 310 }] }
 ```
 
-- Leave out `why_citation_id` to have the note and citation worked out (a peer added by hand). Both stay null when nothing is shared.
+- Leave out `why_citation_id` to have the note and citation worked out (a peer added by hand). The citation stays null when nothing is shared, and the note says "Weak match".
 - 200: the saved items. Errors: 400 (unknown company, the subject, a company listed twice, or another company's citation), 404.
 
 ### POST /companies/{company_id}/prices

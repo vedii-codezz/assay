@@ -8,12 +8,52 @@ Safe to rerun: companies keep their ids, and screens and selections are left alo
 import csv
 import gzip
 import json
+import re
 import sys
 import time
 from collections import Counter
 
 from . import db
 from .research import peer_rank as R
+
+
+COMMON_STOCK = re.compile(r"(?i)common (stock|share|unit)|ordinary share|capital stock|limited partner")
+NOT_COMMON_STOCK = re.compile(r"(?i)consisting of|^\W*(redeemable )?(warrant|right)|warrants? to|preferred (stock|unit)|depositary|notes? due")
+
+
+def cover_ticker(document):
+    """The common stock's trading symbol from the 10-K cover page, or None if it is not clear."""
+    facts = {}
+    for name, context, value in (
+            (m.group(2), m.group(1), m.group(3)) for m in re.finditer(
+                r'(?s)<ix:nonNumeric\b(?=[^>]*?\bcontextRef="([^"]+)")(?=[^>]*?\bname="dei:'
+                r'(EntityCentralIndexKey|Security12bTitle|TradingSymbol)")[^>]*>(.*?)</ix:nonNumeric>', document)):
+        text = " ".join(re.sub(r"<[^>]+>", "", value).replace("&#160;", " ").split())
+        facts.setdefault(name, {}).setdefault(context, text)
+    if len(set(facts.get("EntityCentralIndexKey", {}).values())) > 1:
+        return None  # a combined filing: the symbols may be another registrant's
+    titles = facts.get("Security12bTitle", {})
+    symbols = {context: s for context, s in facts.get("TradingSymbol", {}).items()
+               if re.fullmatch(r"[A-Za-z][A-Za-z0-9.\- ]{0,6}", s) and s.upper() not in ("NONE", "NA")}
+    common = {s for context, s in symbols.items()
+              if COMMON_STOCK.search(titles.get(context, "")) and not NOT_COMMON_STOCK.search(titles[context])}
+    if not common and len(set(symbols.values())) == 1 and not any(titles.get(c) for c in symbols):
+        common = set(symbols.values())
+    return common.pop() if len(common) == 1 else None
+
+
+def proper_nouns(texts):
+    """Names, brands and places: hardly ever lowercase, not an acronym, and in few filings."""
+    seen, lower, acronym, filings = Counter(), Counter(), Counter(), Counter()
+    for text in texts:
+        words = [w for w in R.tokens(text) if w.isalpha() and len(w) > 2]
+        for w in words:
+            seen[w.lower()] += 1
+            lower[w.lower()] += w.islower()
+            acronym[w.lower()] += w.isupper()
+        filings.update({w.lower() for w in words})
+    few = max(3, len(texts) // 20)
+    return {w for w, n in seen.items() if lower[w] < 0.2 * n and acronym[w] < 0.5 * n and filings[w] <= few}
 
 
 def latest(filings):
@@ -39,7 +79,8 @@ def save(con, companies, names, ordinary):
         con.execute("UPDATE companies SET description_text = ?, description_filing_id = ?, word_counts = ? WHERE id = ?",
                     [c["text"], filing_id, json.dumps(c["counts"]), company_id])
     # "loaded" tells a running server to read the companies again
-    for key, value in (("names", names), ("ordinary", sorted(ordinary)), ("loaded", time.time_ns())):
+    proper = sorted(proper_nouns([c["text"] for c in companies]))
+    for key, value in (("names", names), ("ordinary", sorted(ordinary)), ("proper", proper), ("loaded", time.time_ns())):
         con.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", [key, json.dumps(value)])
     con.commit()
 
@@ -59,7 +100,8 @@ def downloaded():
     companies = []
     for cik, c in with_10k.items():
         info = json.loads(gzip.decompress((R.CACHE / "companies" / str(cik) / "list.json.gz").read_bytes()))
-        filing = documents[latest(c["filings"])["accessionNumber"]]
+        newest = latest(c["filings"])
+        filing = documents[newest["accessionNumber"]]
         acc = filing["accession"]
         address = (info.get("addresses") or {}).get("business") or {}
         # US states keep their code; elsewhere SEC's code ("A6") means nothing to a reader, so keep the name
@@ -67,7 +109,9 @@ def downloaded():
         state = address.get("stateOrCountry" if us else "stateOrCountryDescription")
         companies.append({
             "cik": str(cik), "name": c["name"], "former_names": "; ".join(c["names"][1:]),
-            "ticker": (info.get("tickers") or [None])[0],
+            # SEC's company file lists none for some listed companies (Sysco); the 10-K's cover page does
+            "ticker": (info.get("tickers") or [None])[0]
+            or cover_ticker(gzip.decompress(R.document(cik, newest).read_bytes()).decode("utf-8", "replace")),
             "state": state or None,
             "sic_code": c["sic"] or None, "sic_description": info.get("sicDescription") or None,
             "text": raw[acc], "counts": Counter(R.words(raw[acc], names, ordinary)),

@@ -26,7 +26,7 @@ TEXTS = {
 
 def rows():
     for i, (name, (sic, state, text)) in enumerate(TEXTS.items()):
-        body = f"Item 1. Business\n{text}\nAbout {name} and its offices in {state} since long ago, with staff."
+        body = f"Item 1. Business\n{text}\n{text}\n{text}\nAbout {name} and its offices in {state} since long ago, with staff."
         yield {"cik": str(i + 1), "name": name, "former_names": "Old Gauge Works" if i == 1 else "", "ticker": "ALPH" if i == 0 else None,
                "state": state, "sic_code": sic, "sic_description": f"SIC {sic}", "text": body,
                "counts": Counter(R.words(body, {})),
@@ -127,7 +127,7 @@ class PeerFinder(unittest.TestCase):
         kept = {p["name"]: p for p in self.get(f"/screens/{sid}")["selected_peers"]}
         self.assertEqual(kept[first["name"]]["included"], False)
         self.assertEqual(kept["Echo Bakery"]["included"], True)
-        self.assertIsNone(kept["Echo Bakery"]["why_note"])
+        self.assertEqual(kept["Echo Bakery"]["why_note"], "Weak match")  # nothing in common
         self.assertEqual(self.cid("Alpha"), subject)
 
     def test_errors(self):

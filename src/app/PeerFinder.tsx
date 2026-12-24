@@ -5,6 +5,8 @@ import { api, type Candidates, type Company, type Filters, type Peer, type Scree
 const FIELD = 'min-h-11 w-full border border-[#444] bg-black px-3 text-sm'
 const SMALL = 'min-h-8 border px-2 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 
+const OLD = 'old filing, may no longer be listed'
+
 const readId = () => Number(new URLSearchParams(location.search).get('screen')) || null
 
 export function PeerFinder() {
@@ -78,6 +80,7 @@ function CompanySearch({ label, onPick, onError }: { label: string; onPick: (c: 
             <li key={c.id}>
               <button type="button" className="min-h-11 w-full px-3 py-1 text-left text-sm hover:text-amber" onClick={() => { onPick(c); setQ('') }}>
                 {c.name} <span className="text-soft">{[c.ticker, c.state, `10-K filed ${c.filing.filed_date}`].filter(Boolean).join(' · ')}</span>
+                {c.old_filing && <span className="text-amber"> · {OLD}</span>}
               </button>
             </li>
           ))}
@@ -153,6 +156,7 @@ function Setup({ filters, onCreated, onError }: { filters?: Filters; onCreated: 
             <p className="text-sm">
               Subject: <span className="text-amber">{subject.name}</span>{' '}
               <span className="text-soft">described by its 10-K filed {subject.filing.filed_date}</span>
+              {subject.old_filing && <span className="text-amber"> · {OLD}</span>}
             </p>
           )}
         </>
@@ -240,7 +244,7 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
   const addByHand = (c: Company & { id?: number }) => {
     const companyId = c.id ?? c.company_id
     if (companyId === screen?.subject_company_id) return onError('The subject cannot be its own peer.')
-    keep({ ...picksRef.current, [companyId]: { ...c, company_id: companyId, included: true, why: { terms: [], peer: null, subject: null }, why_note: null, why_citation_id: null } })
+    keep({ ...picksRef.current, [companyId]: { ...c, company_id: companyId, included: true, why: { terms: [], forms: [], weak: false, peer: null, subject: null }, why_note: null, why_citation_id: null } })
     save()
   }
 
@@ -268,6 +272,7 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
               Ranked against {subject.name}’s <a className="src-btn inline-flex items-center" href={subject.filing.document_url} target="_blank" rel="noreferrer">{subject.filing.form} filed {subject.filing.filed_date}</a>
             </>
           ) : <>Typed description: “{screen.business_description}”</>}
+          {subject?.old_filing && <span className="text-amber"> · {OLD}</span>}
         </p>
       </div>
       <FilterFields filters={filters} sic={screen.sic_codes[0] ?? ''} state={screen.states[0] ?? ''}
@@ -276,6 +281,12 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
         <span data-testid="searched">{found ? `Searching ${found.searched} companies` : 'Searching…'}</span>
         <span><span data-testid="selected">{included} included</span> <span className="text-soft">{saved}</span></span>
       </p>
+      {found && found.searched < found.downloaded && <p className="text-xs text-soft" data-testid="not-searched">{notSearched(found)}</p>}
+      {!subject && (
+        <p className="border border-line p-3 text-sm">
+          Starting from a company usually works better than a typed description. To narrow these results, try the industry filter.
+        </p>
+      )}
       {found?.problem && <p className="border border-amber p-3 text-sm text-amber">{found.problem}</p>}
       {found && !found.problem && found.items.length === 0 && <p className="text-sm text-soft">No company matches these filters.</p>}
       {!!found?.items.length && <PeerTable caption="Top candidates" rows={found.items} ranked picks={picks} onChoose={choose} onWhy={setWhy} />}
@@ -295,23 +306,34 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
   )
 }
 
+/** Why fewer companies are searched than were downloaded, in one line. */
+function notSearched({ downloaded, unreadable, same_filing, filtered_out }: Candidates) {
+  const reasons = [
+    unreadable && `${unreadable} with no readable business description`,
+    same_filing && (same_filing === 1 ? 'the company you started from' : `${same_filing} sharing the starting company’s filing`),
+    filtered_out && `${filtered_out} outside your filters`,
+  ].filter(Boolean)
+  return `${downloaded} downloaded. Not searched: ${reasons.join(', ')}.`
+}
+
 function PeerTable({ caption, rows, ranked, picks, onChoose, onWhy }: {
   caption: string; rows: Pickable[]; ranked?: boolean; picks: Record<number, Selected>
   onChoose: (p: Pickable, included: boolean) => void; onWhy: (p: Peer) => void
 }) {
   return (
     <div className="scroll-x" role="region" aria-label={caption} tabIndex={0}>
-      <table className="sheet !text-[13px]">
+      {/* roles spelled out: the phone layout changes display, which can drop table semantics */}
+      <table role="table" className="sheet peers !text-[13px]">
         <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr><th scope="col">Use</th><th scope="col" className="!text-left">Company</th><th scope="col" className="!text-left">Why this peer</th><th scope="col" className="!text-left">Industry</th><th scope="col">State</th><th scope="col">10-K filed</th></tr>
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col">Use</th><th scope="col" className="!text-left">Company</th><th scope="col" className="!text-left">Why this peer</th><th scope="col" className="!text-left">Industry</th><th scope="col">State</th><th scope="col">10-K filed</th></tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((p, i) => {
             const pick = picks[p.company_id]?.included
             return (
-              <tr key={p.company_id} className={pick === false ? 'text-[#8a8a8a]' : ''}>
-                <td className="!py-0.5">
+              <tr role="row" key={p.company_id} className={pick === false ? 'text-[#8a8a8a]' : ''}>
+                <td role="cell" className="!py-0.5">
                   <span className="flex items-center gap-1">
                     {ranked && <span className="w-6 text-soft">{i + 1}</span>}
                     {([[true, 'in', 'Include'], [false, 'out', 'Exclude']] as const).map(([value, text, label]) => (
@@ -322,17 +344,24 @@ function PeerTable({ caption, rows, ranked, picks, onChoose, onWhy }: {
                     ))}
                   </span>
                 </td>
-                <th scope="row" className="!text-left !text-white">{p.name}{p.ticker && <span className="text-soft"> {p.ticker}</span>}</th>
-                <td className="!py-0.5 !text-left">
-                  {p.why.terms.length ? (
-                    <button className="min-h-8 text-left underline decoration-[#555] underline-offset-4 pointer-coarse:min-h-11 hover:text-amber" aria-label={`Why ${p.name}`} onClick={() => onWhy(p)}>
-                      {p.why.terms.slice(0, 3).join(', ')}
-                    </button>
+                <th role="rowheader" scope="row" className="!text-left !text-white">
+                  {p.name}{p.ticker && <span className="text-soft"> {p.ticker}</span>}
+                  {p.old_filing && <span className="block text-xs text-amber">{OLD}</span>}
+                </th>
+                <td role="cell" className="!py-0.5 !text-left">
+                  {p.why.terms.length || p.why.weak ? (
+                    <>
+                      {p.why.weak && <span className="mr-2 text-amber">weak match</span>}
+                      <button className="min-h-8 text-left underline decoration-[#555] underline-offset-4 pointer-coarse:min-h-11 hover:text-amber" aria-label={`Why this peer: ${p.name}`} onClick={() => onWhy(p)}>
+                        <span className="max-sm:hidden">{p.why.terms.slice(0, 3).join(', ') || 'see quote'}</span>
+                        <span className="sm:hidden">Why this peer</span>
+                      </button>
+                    </>
                   ) : <span className="text-soft">added by hand</span>}
                 </td>
-                <td className="!text-left">{p.sic_description ?? 'NA'}</td>
-                <td>{p.state ?? 'NA'}</td>
-                <td>{p.filing.filed_date}</td>
+                <td role="cell" className="extra !text-left">{p.sic_description ?? 'NA'}</td>
+                <td role="cell" className="extra">{p.state ?? 'NA'}</td>
+                <td role="cell" className="extra">{p.filing.filed_date}</td>
               </tr>
             )
           })}
@@ -354,7 +383,7 @@ function WhyPanel({ peer, subject, onClose }: { peer: Peer; subject: Company | n
     <section className="mt-5">
       <h3 className="sample">{company.name}</h3>
       {passage
-        ? <blockquote className="mt-2 border-l border-amber pl-4 font-serif text-xl leading-relaxed text-neutral-200">{marked(passage.passage, peer.why.terms)}</blockquote>
+        ? <blockquote className="mt-2 border-l border-amber pl-4 font-serif text-xl leading-relaxed text-neutral-200">{marked(passage.passage, peer.why.forms)}</blockquote>
         : <p className="mt-2 text-sm text-soft">No passage found with the shared terms.</p>}
       <a className="src-btn mt-1 inline-flex items-center text-sm" href={company.filing.document_url} target="_blank" rel="noreferrer">
         {company.filing.form} filed {company.filing.filed_date} · {passage?.locator ?? 'Item 1'} · {company.filing.accession_number}
@@ -367,7 +396,9 @@ function WhyPanel({ peer, subject, onClose }: { peer: Peer; subject: Company | n
         <h2 className="font-serif text-3xl">Why this peer</h2>
         <button className="box-btn !min-h-11 !px-4" onClick={onClose}>close</button>
       </div>
-      <p className="mt-4 text-sm text-soft">Main shared terms: <span className="text-white">{peer.why.terms.join(', ')}</span></p>
+      {peer.why.weak && <p className="mt-4 text-sm text-amber">Weak match: fewer than two useful terms are shared.</p>}
+      {peer.old_filing && <p className="mt-2 text-sm text-amber">{peer.name}: {OLD}.</p>}
+      {peer.why.terms.length > 0 && <p className="mt-4 text-sm text-soft">Main shared terms: <span className="text-white">{peer.why.terms.join(', ')}</span></p>}
       {subject ? quote(subject, peer.why.subject) : <p className="mt-3 text-xs text-soft">You typed the description, so only the peer's 10-K is quoted.</p>}
       {quote(peer, peer.why.peer)}
     </div>

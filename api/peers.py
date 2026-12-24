@@ -1,8 +1,10 @@
 """Ranked peer candidates and "why this peer". Every word here is computed or quoted; none is generated."""
+import calendar
 import json
 import math
 import re
 from collections import Counter
+from datetime import date
 
 from .research import peer_rank as R
 
@@ -10,6 +12,59 @@ TERMS = 6
 OPENING = 15000  # characters: the business description comes first, regulation and boilerplate later
 BOILERPLATE = re.compile(r"(?i)website|www\.|sec\.gov|forward-looking|incorporated (in|under|by reference)|"
                          r"annual report|form 10-k|table of contents|emerging growth|smaller reporting")
+# Which shared words are worth showing. None of this touches the ranking.
+USES, USES_IF_COMMON, COMMON = 3, 10, 0.25  # a word in a quarter of the filings must be used far more to mean something
+OLD_MONTHS = 18
+
+
+def singular(word, vocabulary):
+    """The singular, when it is a word that appears here; else the word itself ("saas" stays)."""
+    for ending, instead in (("ies", "y"), ("es", ""), ("s", "")):
+        if word.endswith(ending) and not word.endswith("ss"):
+            stem = word[:-len(ending)] + instead
+            if len(stem) > 2 and stem in vocabulary and (ending != "es" or stem.endswith(("s", "x", "z", "ch", "sh"))):
+                return stem
+    return word
+
+
+def useful_terms(q, d, subject, peer, vocabulary, company_counts, proper, n):
+    """(terms, {every form of them: weight}), strongest first.
+
+    q, d: ranking weights by word. subject, peer: word counts; subject is None for a typed description.
+    company_counts: how many of the n companies use each word, singular and plural together.
+    """
+    def group(words):
+        out = {}
+        for w in words:
+            out.setdefault(singular(w, vocabulary), []).append(w)
+        return out
+
+    mine, theirs, ours = group(q), group(d), group(subject or {})
+    their_bag = group(peer)
+    found = {}
+    for key in mine.keys() & theirs.keys():
+        forms = set(mine[key]) | set(theirs[key]) | set(ours.get(key, ())) | set(their_bag.get(key, ()))
+        need = USES_IF_COMMON if company_counts[key] > COMMON * n else USES
+        if sum(peer[f] for f in their_bag.get(key, ())) < need:
+            continue
+        if subject is not None and sum(subject[f] for f in ours.get(key, ())) < need:
+            continue
+        if forms & proper:  # a company, product or place name
+            continue
+        shown = max(forms, key=lambda f: (peer[f] + (subject or {}).get(f, 0), -len(f), f))
+        found[shown] = (sum(q[f] for f in mine[key]) * sum(d[f] for f in theirs[key]), forms)
+    terms = sorted(found, key=lambda t: (-found[t][0], t))[:TERMS]
+    return terms, {f: found[t][0] for t in terms for f in found[t][1]}
+
+
+def old_filing(filed, today=None):
+    """True if the 10-K was filed more than 18 months ago."""
+    today = today or date.today()
+    year, month = divmod(today.year * 12 + today.month - 1 - OLD_MONTHS, 12)
+    day = min(today.day, calendar.monthrange(year, month + 1)[1])
+    return date.fromisoformat(filed) < date(year, month + 1, day)
+
+
 # a full stop after one of these does not end a sentence
 SENTENCE_END = re.compile(r"(?<=[.!?])" + "".join(
     rf"(?<!\b{re.escape(a)}\.)" for a in ("U.S", "Inc", "Corp", "Co", "Ltd", "L.P", "No", "Dr", "St", "Mr", "Ms", "Mrs", "e.g", "i.e"))
@@ -23,6 +78,7 @@ class Index:
         meta = {r["key"]: json.loads(r["value"]) for r in con.execute("SELECT * FROM meta")}
         self.names = {k: [tuple(p) for p in v] for k, v in meta.get("names", {}).items()}
         self.ordinary = set(meta.get("ordinary", []))
+        self.proper = set(meta.get("proper", []))
         self.companies, self.bags = {}, {}
         for row in con.execute(
                 "SELECT c.id, c.cik, c.ticker, c.name, c.state, c.sic_code, c.sic_description, c.word_counts, "
@@ -31,6 +87,10 @@ class Index:
             company = dict(row)
             self.bags[company["id"]] = Counter(json.loads(company.pop("word_counts")))
             self.companies[company["id"]] = company
+        self.vocabulary = set().union(*self.bags.values()) if self.bags else set()
+        self.company_counts = Counter()
+        for bag in self.bags.values():
+            self.company_counts.update({singular(w, self.vocabulary) for w in bag})
         self._cache = {}
 
     def query(self, screen):
@@ -64,7 +124,7 @@ class Index:
         return self._cache[key]
 
     def candidates(self, screen, limit):
-        """([(company, score)], number of companies searched)."""
+        """([(company, score)], counts). The counts add up to every company downloaded."""
         scores, _, _, docs = self.scores(screen)
         sic, states = set(screen["sic_codes"]), set(screen["states"])
 
@@ -72,16 +132,22 @@ class Index:
             c = self.companies[i]
             return (not sic or c["sic_code"] in sic) and (not states or c["state"] in states)
 
-        searched = sum(1 for i in docs if self.bags[i] and passes(i))
-        return [(self.companies[i], s) for i, s in scores if passes(i)][:limit], searched
+        readable = [i for i, bag in self.bags.items() if bag]
+        searched = [i for i in readable if i in docs and passes(i)]
+        counts = {"searched": len(searched), "downloaded": len(self.bags), "unreadable": len(self.bags) - len(readable),
+                  "same_filing": sum(i not in docs for i in readable),
+                  "filtered_out": sum(i in docs and not passes(i) for i in readable)}
+        return [(self.companies[i], s) for i, s in scores if passes(i)][:limit], counts
 
     def shared(self, screen, company_id):
-        """([shared words, strongest first], {word: weight})."""
+        """(useful terms, {form: weight} to quote with)."""
+        query, subject = self.query(screen)
         _, vector, q, _ = self.scores(screen)
         d = vector(self.bags[company_id])
-        weights = {w: x * d[w] for w, x in q.items() if w in d}
-        top = sorted(weights, key=lambda w: (-weights[w], w))[:TERMS]
-        return top, {w: weights[w] for w in top}
+        terms, weights = useful_terms(q, d, self.bags[subject["id"]] if subject else None, self.bags[company_id],
+                                      self.vocabulary | set(query), self.company_counts, self.proper, len(self.bags))
+        # with no useful term a weak match is still quoted on whatever is shared
+        return terms, weights or {w: x * d[w] for w, x in q.items() if w in d}
 
 
 def passage(text, weights):

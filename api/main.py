@@ -158,6 +158,7 @@ def public(c):
     """A company as the API shows it, with the 10-K its description comes from."""
     return {"company_id": c["id"], "cik": c["cik"], "ticker": c["ticker"], "name": c["name"], "state": c["state"],
             "sic_code": c["sic_code"], "sic_description": c["sic_description"],
+            "old_filing": peers.old_filing(c["filed_date"]),
             "filing": {"accession_number": c["accession_number"], "form": c["form"], "filed_date": c["filed_date"],
                        "period_end": c["period_end"], "document_url": c["document_url"]}}
 
@@ -178,15 +179,19 @@ def why(con, idx, s, company_id):
     """Shared words and a passage from each 10-K (the peer's only, for a typed description)."""
     c = idx.companies.get(company_id)
     if not c:
-        return {"terms": [], "peer": None, "subject": None}
+        return {"terms": [], "forms": [], "weak": False, "peer": None, "subject": None}
     terms, weights = idx.shared(s, company_id)
     subject = idx.companies.get(s["subject_company_id"]) if s["subject_company_id"] else None
-    return {"terms": terms, "peer": cite(con, c, weights) if terms else None,
-            "subject": cite(con, subject, weights) if terms and subject else None}
+    return {"terms": terms, "forms": sorted(weights) if terms else [], "weak": len(terms) < 2,
+            "peer": cite(con, c, weights) if weights else None,
+            "subject": cite(con, subject, weights) if weights and subject else None}
 
 
 def note(w):
-    return f"Shared terms: {', '.join(w['terms'])}" if w["terms"] else None
+    shared = f"shared terms: {', '.join(w['terms'])}" if w["terms"] else None
+    if w["weak"]:
+        return "Weak match" + (f"; {shared}" if shared else "")
+    return shared and shared[0].upper() + shared[1:]
 
 
 def selected(con, idx, s):
@@ -271,7 +276,7 @@ def change(screen_id: int, body: ScreenFields, con: sqlite3.Connection = Depends
 def peer_candidates(screen_id: int, limit: int = Query(20, ge=1, le=100), con: sqlite3.Connection = Depends(connection)):
     s, idx = screen(con, screen_id), index(con)
     query, subject = idx.query(s)
-    found, searched = idx.candidates(s, limit)
+    found, counts = idx.candidates(s, limit)
     items = []
     for c, score in found:
         w = why(con, idx, s, c["id"])
@@ -282,7 +287,7 @@ def peer_candidates(screen_id: int, limit: int = Query(20, ge=1, le=100), con: s
     if not query:
         problem = ("This company's 10-K description could not be read. Start from a typed description instead."
                    if subject else "The description has no words to match on.")
-    return {"items": items, "searched": searched, "basis": "company_10k" if subject else "typed_description", "problem": problem}
+    return {"items": items, **counts, "basis": "company_10k" if subject else "typed_description", "problem": problem}
 
 
 @app.put("/api/v1/screens/{screen_id}/peers")

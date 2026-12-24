@@ -22,7 +22,17 @@ for (const [label, viewport, extra] of [
   const rows = page.getByRole('region', { name: 'Top candidates' }).locator('tbody tr')
   const pressed = (name) => page.getByRole('button', { name, exact: true }).getAttribute('aria-pressed')
   const saved = () => page.getByText('Saved', { exact: true }).waitFor()
-  const noSideScroll = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: page scrolls sideways`)
+  const noSideScroll = async () => {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: page scrolls sideways`)
+    // the page can fit while a table scrolls inside its own box
+    const inside = () => page.locator('.scroll-x').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length)
+    if (label === 'mobile') {
+      for (const width of [320, viewport.width]) {
+        await page.setViewportSize({ width, height: viewport.height })
+        assert.equal(await inside(), 0, `results scroll sideways at ${width}px`)
+      }
+    }
+  }
 
   await page.goto(URL)
   await page.getByLabel('Company', { exact: true }).fill('OLO')
@@ -34,6 +44,8 @@ for (const [label, viewport, extra] of [
   await rows.first().waitFor()
   assert.equal(await rows.count(), 20)
   assert.match(await page.getByTestId('searched').textContent(), /^Searching \d+ companies$/)
+  assert.match(await page.getByTestId('not-searched').textContent(), /^\d+ downloaded\. Not searched: .*the company you started from/)
+  assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Peers of Olo Inc.')
 
   const name = async (i) => (await rows.nth(i).locator('th').evaluate((th) => th.firstChild.textContent)).trim()
   const [first, second] = [await name(0), await name(1)]
@@ -47,7 +59,7 @@ for (const [label, viewport, extra] of [
   await shot('2-results-full', true)
   await noSideScroll()
 
-  await page.getByRole('button', { name: `Why ${first}`, exact: true }).click()
+  await page.getByRole('button', { name: `Why this peer: ${first}`, exact: true }).click()
   const panel = page.getByRole('dialog', { name: 'Why this peer' })
   assert.equal(await panel.locator('blockquote').count(), 2)
   assert.match(await panel.locator('a').first().getAttribute('href'), /^https:\/\/www\.sec\.gov\/Archives\//)
@@ -94,7 +106,10 @@ for (const [label, viewport, extra] of [
   await page.getByLabel('Business description').fill('Sells cloud software to restaurants for online ordering, delivery and payment processing.')
   await page.getByRole('button', { name: 'find peers' }).click()
   await rows.first().waitFor()
-  await page.getByRole('button', { name: /^Why / }).first().click()
+  assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Peers of a typed description')
+  await page.getByText('Starting from a company usually works better').waitFor()
+  await page.getByText('weak match', { exact: true }).first().waitFor()
+  await page.getByRole('button', { name: /^Why this peer: / }).first().click()
   assert.equal(await panel.locator('blockquote').count(), 1)
   await page.keyboard.press('Escape')
   await shot('5-typed')
