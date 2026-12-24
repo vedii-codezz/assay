@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from collections import Counter
+from datetime import date
 
 READY = all(importlib.util.find_spec(m) for m in ("fastapi", "httpx"))
 if READY:
@@ -84,7 +85,9 @@ class PeerFinder(unittest.TestCase):
         self.assertNotIn("Echo Bakery", names)  # nothing in common: not listed
         self.assertEqual(set(names[:2]), {"Bravo Sensors", "Delta Gauges Holdings"})
         first = out["items"][0]
-        self.assertTrue(first["why_note"].startswith("Shared terms: "))
+        self.assertIn("shared terms: ", first["why_note"].lower())
+        self.assertEqual(first["why"]["weak"], len(first["why"]["terms"]) < 2)
+        self.assertFalse(first["old_filing"] and first["filing"]["filed_date"] > date.today().isoformat())
         con = db.connect()
         for side, company in (("peer", first["company_id"]), ("subject", self.cid("Alpha"))):
             text = con.execute("SELECT description_text FROM companies WHERE id = ?", [company]).fetchone()[0]
@@ -149,6 +152,97 @@ class PeerFinder(unittest.TestCase):
         self.assertIsNone(peers.passage(text, {"bread": 1}))
         text = "Our pressure gauge was cleared for sale by the U.S. Food and Drug Administration for use by Acme Co. Plants."
         self.assertEqual(peers.passage(text, {"pressure": 1}), text)
+
+    def test_company_counts_add_up_to_the_companies_downloaded(self):
+        sid = self.screen(subject_company_id=self.cid("Alpha"))
+        for change in ({}, {"states": ["OH"]}):
+            self.send("PATCH", f"/screens/{sid}", change)
+            out = self.get(f"/screens/{sid}/peer-candidates")
+            self.assertEqual(out["downloaded"], len(TEXTS))
+            self.assertEqual(out["same_filing"], 1)  # the subject itself
+            self.assertEqual(out["downloaded"],
+                             out["searched"] + out["unreadable"] + out["same_filing"] + out["filtered_out"])
+
+
+@unittest.skipUnless(READY, "needs api/requirements.txt")
+class Terms(unittest.TestCase):
+    """100 companies; a word counts as a term when both filings use it at least three times."""
+
+    def terms(self, subject, peer, df=None, proper=(), weights=None):
+        df = df or {}
+        vocabulary = set(subject or {}) | set(peer) | set(df)
+        q = {w: 1.0 for w in (subject or peer)}
+        d = {w: 1.0 for w in peer}
+        d.update(weights or {})
+        return peers.useful_terms(q, d, subject and Counter(subject), Counter(peer), vocabulary, Counter(df), set(proper), 100)
+
+    def test_singular_and_plural_are_one_term(self):  # 2 + 2 = 4 uses; the commoner form is shown
+        terms, forms = self.terms({"restaurant": 2, "restaurants": 3}, {"restaurant": 4, "restaurants": 1})
+        self.assertEqual(terms, ["restaurant"])
+        self.assertEqual(set(forms), {"restaurant", "restaurants"})
+        self.assertEqual(self.terms({"menu": 3}, {"menus": 3})[0][0] in ("menu", "menus"), True)
+
+    def test_a_plural_is_merged_only_when_the_singular_is_a_word_here(self):
+        self.assertEqual(peers.singular("saas", {"saas"}), "saas")
+        self.assertEqual(peers.singular("companies", {"company"}), "company")
+        self.assertEqual(peers.singular("glasses", {"glass"}), "glass")
+        self.assertEqual(peers.singular("apis", {"api"}), "api")
+
+    def test_passing_words_are_not_terms(self):  # "quote" once or twice in a filing
+        self.assertEqual(self.terms({"menu": 5, "quote": 1, "pick": 2}, {"menu": 4, "quote": 9, "pick": 9})[0], ["menu"])
+
+    def test_a_word_most_filings_use_needs_ten_uses(self):
+        both = {"leverage": 8, "food": 40}
+        self.assertEqual(self.terms(both, both, df={"leverage": 60, "food": 40})[0], ["food"])
+
+    def test_names_and_brands_are_not_terms(self):
+        both = {"doordash": 5, "menu": 5}
+        self.assertEqual(self.terms(both, both, proper={"doordash"})[0], ["menu"])
+
+    def test_a_typed_description_uses_a_word_once(self):
+        self.assertEqual(self.terms(None, {"menu": 3, "quote": 1})[0], ["menu"])
+
+    def test_names_are_found_by_capitals_and_rarity(self):
+        texts = ["We deliver with DoorDash and Yelp. Our API and SaaS serve diners. DoorDash is used by diners.",
+                 "Medicare pays us. Medicare covers it. SaaS tools and API access.", "Medicare again, with SaaS and API."]
+        texts += [f"Medicare SaaS API text {n}" for n in range(5)]
+        found = load.proper_nouns(texts)
+        self.assertLessEqual({"doordash", "yelp"}, found)
+        self.assertFalse(found & {"api", "saas", "medicare", "diners"})
+
+
+@unittest.skipUnless(READY, "needs api/requirements.txt")
+class Filings(unittest.TestCase):
+    def test_a_filing_more_than_18_months_old_is_old(self):
+        today = date(2026, 12, 24)
+        self.assertTrue(peers.old_filing("2025-06-23", today))
+        self.assertFalse(peers.old_filing("2025-06-24", today))
+        self.assertTrue(peers.old_filing("2025-02-27", date(2026, 8, 31)))  # the cutoff is 28 February
+        self.assertFalse(peers.old_filing("2025-02-28", date(2026, 8, 31)))
+
+    def cover(self, *securities, ciks=("96021",)):
+        fact = lambda name, ctx, value: f'<ix:nonNumeric contextRef="{ctx}" name="dei:{name}"><span>{value}</span></ix:nonNumeric>'
+        out = [fact("EntityCentralIndexKey", f"k{i}", c) for i, c in enumerate(ciks)]
+        for i, (title, symbol) in enumerate(securities):
+            out += [fact("Security12bTitle", f"c{i}", title), fact("TradingSymbol", f"c{i}", symbol)]
+        return "<html>" + "".join(out) + "</html>"
+
+    def test_the_cover_page_gives_the_common_stock_symbol(self):
+        for securities, symbol in (
+                ([("Common Stock, $1.00 par value", "SYY")], "SYY"),
+                ([("1.25% Notes due 2027", "ABC27"), ("Common Stock", "ABC")], "ABC"),
+                ([("Units, each consisting of one share of common stock and one warrant", "XU"),
+                  ("Common stock, par value $0.0001", "X"), ("Redeemable warrants", "XW")], "X"),
+                ([("Common units representing limited partner interests", "NS"), ("Series A Preferred Units", "NSprA")], "NS"),
+                ([("5.00% Junior Subordinated Notes due 2075", "SOJD")], None),
+                ([("Common Stock", "N/A")], None),
+                ([("Class A Common Stock", "AAA"), ("Class B Common Stock", "BBB")], None)):
+            with self.subTest(securities):
+                self.assertEqual(load.cover_ticker(self.cover(*securities)), symbol)
+
+    def test_a_combined_filing_gives_no_symbol(self):  # a subsidiary must not take its parent's
+        html = self.cover(("Common Stock", "SO"), ciks=("92122", "3153"))
+        self.assertIsNone(load.cover_ticker(html))
 
 
 if __name__ == "__main__":
