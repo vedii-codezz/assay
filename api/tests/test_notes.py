@@ -4,7 +4,9 @@ Expected values are worked by hand in the comments, and were committed before th
 """
 import unittest
 
-from api.calc import financials, multiples, price
+from api.calc import bridge, financials, multiples, price
+from api.tests.filing import document
+from api.tests.test_financials import DATE, balance_sheet
 
 K = ("10-K", "2025-02-20", "k", "2024-12-31")
 Q = ("10-Q", "2025-08-01", "q", "2025-06-30")
@@ -31,12 +33,12 @@ def filing(*facts, text="", locations=()):
     for i, (tag, value, date, unit, members) in enumerate(facts):
         dims = "".join(f'<xbrldi:explicitMember dimension="us-gaap:{a}Axis">co:{m}Member</xbrldi:explicitMember>'
                        for a, m in members.items())
-        contexts.append(f'<xbrli:context id="c{i}"><xbrli:entity><xbrli:segment>{dims}</xbrli:segment></xbrli:entity>'
+        contexts.append(f'<xbrli:context id="n{i}"><xbrli:entity><xbrli:segment>{dims}</xbrli:segment></xbrli:entity>'
                         f'<xbrli:period><xbrli:instant>{date}</xbrli:instant></xbrli:period></xbrli:context>')
-        body += f'<p><ix:nonFraction name="us-gaap:{tag}" contextRef="c{i}" unitRef="{unit}" scale="0">{value:,}</ix:nonFraction></p>'
+        body += f'<p><ix:nonFraction name="us-gaap:{tag}" contextRef="n{i}" unitRef="{unit}" scale="0">{value:,}</ix:nonFraction></p>'
     for part, line in locations:
         body += (f'<ix:nonNumeric name="us-gaap:FinanceLeaseLiability{part}StatementOfFinancialPositionExtensibleList" '
-                 f'contextRef="c0">http://fasb.org/us-gaap/2025#{line}</ix:nonNumeric>')
+                 f'contextRef="n0">http://fasb.org/us-gaap/2025#{line}</ix:nonNumeric>')
     units = ('<xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>'
              '<xbrli:unit id="shares"><xbrli:measure>xbrli:shares</xbrli:measure></xbrli:unit>'
              '<xbrli:unit id="per"><xbrli:divide><xbrli:unitNumerator><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unitNumerator>'
@@ -109,6 +111,35 @@ class FinanceLeases(unittest.TestCase):
                                                 ("Noncurrent", "OtherLiabilitiesNoncurrent")]), filing())
         self.check(outside, 10)
         self.assertNotIn("may_be_in_total_debt", outside["finance_lease_liabilities"]["flags"])
+
+
+class LeasesInsideDebt(unittest.TestCase):
+    """Balance sheet debt line: 70, tagged as debt and lease obligations together. Note: 4 current + 6 long-term."""
+
+    def run_on(self, current_line, noncurrent_line, annual_states=False):
+        line = ("Long-term debt and finance lease obligations", "LongTermDebtAndCapitalLeaseObligations", 70)
+        sheet = document(balance_sheet([("Accounts payable", "AccountsPayableCurrent", 25), line])).replace(DATE, QD)
+        stated = [("Current", current_line)] + ([] if annual_states else [("Noncurrent", noncurrent_line)])
+        older = filing(lease("Noncurrent", 9, KD), locations=[("Noncurrent", noncurrent_line)]) if annual_states else filing()
+        return run(sheet + filing(lease("Current", 4), lease("Noncurrent", 6), locations=stated), older)
+
+    def added(self, out):
+        """What the bridge adds beyond net debt, preferred stock and minority interests."""
+        others = sum(out[n]["value"] for n in ("net_debt", "preferred_equity", "noncontrolling_interest"))
+        return bridge(out)["value"] - others
+
+    def test_wholly_inside_is_not_added_again(self):
+        out = self.run_on("LongTermDebtAndCapitalLeaseObligations", "LongTermDebtAndCapitalLeaseObligations")
+        self.assertEqual(self.added(out), 0)
+
+    def test_the_part_outside_debt_is_added(self):
+        out = self.run_on("OtherLiabilitiesCurrent", "LongTermDebtAndCapitalLeaseObligations")
+        self.assertEqual((out["finance_lease_liabilities"]["value"], self.added(out)), (4, 4))
+        self.assertIn("partly_in_total_debt", out["finance_lease_liabilities"]["flags"])
+
+    def test_each_part_uses_the_latest_filing_that_states_it(self):
+        out = self.run_on("OtherLiabilitiesCurrent", "LongTermDebtAndCapitalLeaseObligations", annual_states=True)
+        self.assertEqual(self.added(out), 4)
 
 
 class ShareAwards(unittest.TestCase):
