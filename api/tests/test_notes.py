@@ -121,7 +121,9 @@ class LeasesInsideDebt(unittest.TestCase):
         sheet = document(balance_sheet([("Accounts payable", "AccountsPayableCurrent", 25), line])).replace(DATE, QD)
         stated = [("Current", current_line)] + ([] if annual_states else [("Noncurrent", noncurrent_line)])
         older = filing(lease("Noncurrent", 9, KD), locations=[("Noncurrent", noncurrent_line)]) if annual_states else filing()
-        return run(sheet + filing(lease("Current", 4), lease("Noncurrent", 6), locations=stated), older)
+        cash = {"units": {"USD": [{"accn": "q", "end": QD, "val": 30}]}}
+        return run(sheet + filing(lease("Current", 4), lease("Noncurrent", 6), locations=stated), older,
+                   {"us-gaap": {"CashAndCashEquivalentsAtCarryingValue": cash}})
 
     def added(self, out):
         """What the bridge adds beyond net debt, preferred stock and minority interests."""

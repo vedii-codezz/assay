@@ -1,8 +1,8 @@
 company,item,by_hand,code,verdict,flags
 Vital Energy,shares,38689952,38689952,correct,
-Vital Energy,options,0,,correct,
+Vital Energy,options,0,,NA,
 Vital Energy,unit_awards,0,403000,flagged wrong,restricted_stock_excluded
-Vital Energy,finance_leases,0,,correct,
+Vital Energy,finance_leases,0,,NA,
 Vital Energy,preferred,0,0,correct,
 Vital Energy,noncontrolling,0,0,correct,ev_item_not_reported
 Vital Energy,debt,2282320000,2282320000,correct,
@@ -19,7 +19,7 @@ Cytek Biosciences,debt,99000,99000,correct,uncounted_borrowing_line
 Cytek Biosciences,cash,66806000,66806000,correct,
 Cytek Biosciences,enterprise_value_at_test_price,1323517420,1323517419.74,correct,uncounted_borrowing_line ev_item_not_reported no_finance_leases_reported
 Valaris,shares,69435807,69435807,correct,
-Valaris,options,0,,correct,
+Valaris,options,0,,NA,
 Valaris,unit_awards,1288000,,NA,
 Valaris,finance_leases,0,0,correct,no_finance_leases_reported
 Valaris,preferred,0,0,correct,
@@ -30,7 +30,7 @@ Valaris,enterprise_value_at_test_price,1250738070,1237858070,flagged wrong,dilut
 Paradium.AI,shares,47610653,47610653,correct,
 Paradium.AI,options,2996449,3081612,flagged wrong,dilution_from_annual_report
 Paradium.AI,exercise_price,8.94,8.94,correct,dilution_from_annual_report
-Paradium.AI,unit_awards,0,,correct,
+Paradium.AI,unit_awards,0,,NA,
 Paradium.AI,finance_leases,0,0,correct,no_finance_leases_reported
 Paradium.AI,preferred,0,0,correct,ev_item_not_reported
 Paradium.AI,noncontrolling,0,0,correct,ev_item_not_reported
@@ -71,7 +71,7 @@ Quantum Computing,shares,226931758,226931758,correct,
 Quantum Computing,options,5776000,5776000,correct,
 Quantum Computing,exercise_price,4.50,4.5,correct,
 Quantum Computing,unit_awards,0,0,correct,restricted_stock_excluded
-Quantum Computing,finance_leases,0,,correct,
+Quantum Computing,finance_leases,0,,NA,
 Quantum Computing,preferred,0,0,correct,
 Quantum Computing,noncontrolling,0,0,correct,ev_item_not_reported
 Quantum Computing,debt,0,0,correct,no_debt_reported
@@ -91,7 +91,7 @@ Village Farms,shares,122319352,122319352,correct,
 Village Farms,options,6005245,6005245,correct,
 Village Farms,exercise_price,3.44,3.44,correct,
 Village Farms,unit_awards,2357030,0,flagged wrong,restricted_stock_excluded
-Village Farms,finance_leases,inside debt,,correct,
+Village Farms,finance_leases,inside debt,,NA,
 Village Farms,preferred,0,0,correct,ev_item_not_reported
 Village Farms,noncontrolling,6408000,6408000,correct,
 Village Farms,debt,38680000,38680000,correct,

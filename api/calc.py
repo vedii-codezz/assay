@@ -340,20 +340,26 @@ def settle_leases(items, sources):
             items["finance_lease_liabilities"] = zero(latest, "no_finance_leases_reported")
             items["finance_lease_liabilities"]["formula"] = "no finance lease reported in the filings"
         return
-    if "may_be_in_total_debt" not in lease["flags"]:
+    if not {"may_be_in_total_debt", "already_in_total_debt"} & set(lease["flags"]):
         return
-    stated = next((s.tagged[1] for s in reversed(sources) if s.tagged[1]), [])
-    where = []  # one per amount added: True if it sits in a debt line, None if not stated
+    stated = {}  # part: balance sheet tags, from the latest filing that states that part
+    for source in reversed(sources):
+        found = {}
+        for part, line in source.tagged[1]:
+            found.setdefault(part, set()).add(line)
+        stated = {**found, **stated}
     sheet = lines.read_balance_sheet(latest.sheet, latest.filing["reportDate"]) or {"debt": []}
     debt_tags = {lines.name(tag) for tag, _, _ in sheet["debt"]}
+    where = []  # one per amount added: True if it sits in a debt line, None if not stated
     for i in lease["inputs"]:
         part = i["citation"]["xbrl_tag"].split("FinanceLeaseLiability")[-1]
         found = {line in debt_tags or bool(lines.DEBT_TAG.search(line) and (debt["value"] or 0) >= i["value"])
-                 for p, line in stated if not part or p == part}
+                 for p, tags in stated.items() if not part or p == part for line in tags}
         where.append(found.pop() if len(found) == 1 else None)
     if None in where:
         return
-    lease["flags"].remove("may_be_in_total_debt")
+    if all(where) or any(where):
+        lease["flags"] = [f for f in lease["flags"] if f not in ("may_be_in_total_debt", "already_in_total_debt")]
     if all(where):
         lease["flags"].append("already_in_total_debt")
     elif any(where):
@@ -361,6 +367,8 @@ def settle_leases(items, sources):
         lease["value"] = sum(i["value"] for i in lease["inputs"])
         lease["formula"] = "the part outside total_debt"
         lease["flags"].append("partly_in_total_debt")
+    elif "may_be_in_total_debt" in lease["flags"]:  # stated outside, and no debt line says it holds leases
+        lease["flags"].remove("may_be_in_total_debt")
 
 
 def balance_sheet_items(source):
@@ -689,7 +697,8 @@ def bridge(company):
     debt_flags = part(company, "net_debt")["flags"]
     leases = part(company, "finance_lease_liabilities")
     # never count a lease twice (operating leases are never added: US GAAP)
-    inside = "includes_finance_leases" in debt_flags or "already_in_total_debt" in leases["flags"]
+    inside = "partly_in_total_debt" not in leases["flags"] and (  # then the value is only the part outside
+        "includes_finance_leases" in debt_flags or "already_in_total_debt" in leases["flags"])
     named = [(n, part(company, n)) for n in BRIDGE if not (inside and n == "finance_lease_liabilities")]
     flags = ["includes_finance_leases"] if inside else []
     return combine(" + ".join(n for n, _ in named), named, lambda *v: sum(v), flags=flags)

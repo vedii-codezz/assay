@@ -38,7 +38,7 @@ def run(cik):
 
 def verdict(want, got, flags):
     if got is None:
-        return "correct" if want == 0 else "NA"  # "none" read as "not found" is not a wrong value
+        return "NA"  # "could not tell" is its own result, also where the true value is zero
     if abs(got - want) <= max(abs(want) * 0.0015, 0.005):  # the filings round to thousands or 0.1m
         return "correct"
     return "flagged wrong" if set(flags) - NOT_WARNINGS else "unflagged wrong"
@@ -59,7 +59,7 @@ def main():
         for item, name in ITEMS.items():
             if t[item] in ("", "inside debt") and item == "exercise_price":
                 continue
-            want = 0 if t[item] == "inside debt" else float(t[item])
+            want = 0 if t[item] == "inside debt" else float(t[item])  # inside debt: nothing further to add
             f = ours[name]
             rows.append((t["company"], item, t[item], f["value"], verdict(want, f["value"], f["flags"]), " ".join(f["flags"])))
         out = multiples(ours, price(TEST_PRICE, AS_OF, "TEST price, made up"))
