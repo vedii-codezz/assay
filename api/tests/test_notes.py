@@ -251,6 +251,18 @@ class RestrictedStock(unittest.TestCase):
         self.assertEqual(out["rsus_outstanding"]["value"], 0)
         self.assertEqual(out["rsus_outstanding"]["restricted_left_out"], 8)
 
+    def test_performance_restricted_stock_named_only_in_the_text_is_unclear(self):  # 3 of them; 5 issued
+        text = ("Dividends were declared for all issued and outstanding common shares including unvested restricted stock. "
+                "The number of unvested shares of performance restricted stock as of June 30 was 3.")
+        found = filing(fact(OPTIONS, 1), fact(STRIKE, 20, unit="per"), fact(UNITS, 3, PlanName="A"),
+                       fact(UNITS, 5, AwardType="RestrictedStock", PlanName="B"), text=text)
+        out = run(found, filing(), cover(100))
+        figure = out["rsus_outstanding"]
+        self.assertEqual((figure["value"], figure["restricted_left_out"]), (0, 3), figure)
+        count = multiples(out, price(10, "2026-01-02", "test price"))["share_count"]
+        self.assertEqual((count["value"], count["review_status"]), (100, "needs_review"))
+        self.assertIn("3 restricted shares", " ".join(count["review"]))
+
 
 class CashSettled(unittest.TestCase):
     def count(self, *facts, text=""):
