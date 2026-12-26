@@ -159,6 +159,7 @@ def public(c):
     return {"company_id": c["id"], "cik": c["cik"], "ticker": c["ticker"], "cover_ticker": c["cover_ticker"], "name": c["name"], "state": c["state"],
             "sic_code": c["sic_code"], "sic_description": c["sic_description"],
             "old_filing": peers.old_filing(c["filed_date"]), "unlisted": bool(c["unlisted"]),
+            "successor": c["successor"] and json.loads(c["successor"]),
             "filing": {"accession_number": c["accession_number"], "form": c["form"], "filed_date": c["filed_date"],
                        "period_end": c["period_end"], "document_url": c["document_url"]}}
 

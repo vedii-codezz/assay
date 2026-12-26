@@ -7,6 +7,7 @@ Safe to rerun: companies keep their ids, and screens and selections are left alo
 """
 import csv
 import gzip
+import html
 import json
 import re
 import sys
@@ -61,6 +62,9 @@ def settle_tickers(companies, listed):
             covers[symbol_key(c["cover"])] = c["cik"]  # the newest wins
     for c in companies:
         symbol, c["cover_ticker"] = c.pop("cover"), None
+        if c.get("successor"):  # proven by the successor's own filing
+            c["ticker"], c["unlisted"] = c["successor"]["ticker"], False
+            continue
         if symbol and not c["ticker"]:
             key = symbol_key(symbol)
             if listed.get(key) == c["cik"]:
@@ -69,6 +73,51 @@ def settle_tickers(companies, listed):
                 c["cover_ticker"] = symbol
         shown = c["ticker"] or c["cover_ticker"]
         c["unlisted"] = bool(listed and shown and symbol_key(shown) not in listed)
+
+
+def successor(submission, passages, old_name, listed):
+    """The company that replaced old_name, as an 8-K12B says it, or None if that is not proven.
+
+    Every passage must be in the filing, together they must name old_name, and SEC's ticker list
+    must give the filing's cover symbol to the company that filed it. An untagged cover page (Exxon's)
+    must show a symbol the list gives that company.
+    """
+    def head(key):
+        found = re.search(rf"{key}:\s*(.+)", submission)
+        return found.group(1).strip() if found else ""
+
+    main = re.search(r"(?s)<FILENAME>(\S+).*?<TEXT>(.*?)</TEXT>", submission)
+    if head("CONFORMED SUBMISSION TYPE") != "8-K12B" or not main or not passages:
+        return None
+    squash = lambda text: re.sub(r"[^a-z0-9]", "", text.lower())
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", main.group(2))).split())
+    if not all(" ".join(p.split()) in text for p in passages) or squash(old_name) not in squash(" ".join(passages)):
+        return None
+    cik, tagged = str(int(head("CENTRAL INDEX KEY") or 0)), cover_ticker(main.group(2))
+    symbol = next((s for s, c in listed.items() if c == cik and (
+        symbol_key(s) == symbol_key(tagged) if tagged else re.search(rf"\b{re.escape(s)}\b", text))), None)
+    if not symbol:
+        return None
+    accession, filed = head("ACCESSION NUMBER"), head("FILED AS OF DATE")
+    return {"ticker": symbol, "name": head("COMPANY CONFORMED NAME"), "filed_date": f"{filed[:4]}-{filed[4:6]}-{filed[6:]}",
+            "accession_number": accession, "passage": " … ".join(passages),
+            "document_url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{main.group(1)}"}
+
+
+def successors(names, listed):
+    """{old CIK: link} from docs/research/successors.csv, for the filings that are downloaded."""
+    with open(R.OUT / "successors.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    out = {}
+    for row in rows:
+        path = R.CACHE / "successors" / f"{row['accession']}.txt"
+        link = path.exists() and row["old_cik"] in names and successor(
+            path.read_text(errors="replace"), row["passages"].split(" || "), names[row["old_cik"]], listed)
+        if link:
+            out[row["old_cik"]] = link
+        else:
+            print(f"No successor link for CIK {row['old_cik']}: filing missing or not proven")
+    return out
 
 
 def listed_tickers():
@@ -100,11 +149,11 @@ def latest(filings):
 def save(con, companies, names, ordinary):
     """companies: dicts with cik, name, ..., text, counts and filing {accession, form, filed, period, url}."""
     for c in companies:
-        fields = ("ticker", "cover_ticker", "unlisted", "name", "former_names", "state", "sic_code", "sic_description")
+        fields = ("ticker", "cover_ticker", "unlisted", "successor", "name", "former_names", "state", "sic_code", "sic_description")
         con.execute(
             f"INSERT INTO companies (cik, {', '.join(fields)}) VALUES ({', '.join('?' * (len(fields) + 1))}) "
             f"ON CONFLICT (cik) DO UPDATE SET {', '.join(f'{f} = excluded.{f}' for f in fields)}",
-            [c["cik"], *(c[f] for f in fields)])
+            [c["cik"], *(json.dumps(c[f]) if f == "successor" and c.get(f) else c.get(f) for f in fields)])
         company_id = con.execute("SELECT id FROM companies WHERE cik = ?", [c["cik"]]).fetchone()[0]
         f = c["filing"]
         con.execute(
@@ -155,7 +204,11 @@ def downloaded():
             "filing": {"accession": acc, "form": filing["form"], "filed": filing["filed"], "period": filing["report_date"],
                        "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/{filing['document']}"},
         })
-    settle_tickers(companies, listed_tickers())
+    listed = listed_tickers()
+    links = successors({c["cik"]: c["name"] for c in companies}, listed)
+    for c in companies:
+        c["successor"] = links.get(c["cik"])
+    settle_tickers(companies, listed)
     return companies, names, ordinary
 
 

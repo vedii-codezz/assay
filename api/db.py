@@ -17,7 +17,7 @@ def connect():
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript((ROOT / "db" / "schema.sql").read_text())
     have = {r["name"] for r in con.execute("PRAGMA table_info(companies)")}
-    for column, kind in (("cover_ticker", "text"), ("unlisted", "integer NOT NULL DEFAULT 0")):
+    for column, kind in (("cover_ticker", "text"), ("unlisted", "integer NOT NULL DEFAULT 0"), ("successor", "text")):
         if column not in have:  # a database made before the column
             con.execute(f"ALTER TABLE companies ADD COLUMN {column} {kind}")
     return con

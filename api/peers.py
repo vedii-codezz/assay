@@ -15,7 +15,7 @@ BOILERPLATE = re.compile(r"(?i)website|www\.|sec\.gov|forward-looking|incorporat
 # Which shared words are worth showing. None of this touches the ranking.
 USES, USES_IF_COMMON, COMMON = 3, 10, 0.25  # a word in a quarter of the filings must be used far more to mean something
 # A word a fifth of a large industry group uses ("api" in software) does not tell its companies apart.
-# Both numbers are provisional. The size cutoff leaves small groups (oil, RVs) alone; pharma loses some good words too.
+# Used only to call a match weak; other peers show every term. Both numbers are provisional.
 GROUP_MIN, GROUP_COMMON = 100, 0.2
 OLD_MONTHS = 18
 
@@ -98,7 +98,7 @@ class Index:
         self.proper = set(meta.get("proper", []))
         self.companies, self.bags = {}, {}
         for row in con.execute(
-                "SELECT c.id, c.cik, c.ticker, c.cover_ticker, c.unlisted, c.name, c.state, c.sic_code, c.sic_description, c.word_counts, "
+                "SELECT c.id, c.cik, c.ticker, c.cover_ticker, c.unlisted, c.successor, c.name, c.state, c.sic_code, c.sic_description, c.word_counts, "
                 "f.id AS filing_id, f.accession_number, f.form, f.filed_date, f.period_end, f.document_url "
                 "FROM companies c JOIN filings f ON f.id = c.description_filing_id"):
             company = dict(row)
@@ -159,13 +159,19 @@ class Index:
         return [(self.companies[i], s) for i, s in scores if passes(i)][:limit], counts
 
     def shared(self, screen, company_id):
-        """(useful terms, {form: weight} to quote with)."""
+        """(useful terms, {form: weight} to quote with). Fewer than two terms is a weak match.
+
+        Industry words do not count towards those two, but a peer that has two shows them.
+        """
         query, subject = self.query(screen)
         _, vector, q, _ = self.scores(screen)
         d = vector(self.bags[company_id])
         common = set().union(*(self.industry_words.get(self.groups.get(c["id"]), ()) for c in (subject, self.companies[company_id]) if c))
-        terms, weights = useful_terms(q, d, self.bags[subject["id"]] if subject else None, self.bags[company_id],
-                                      self.vocabulary | set(query), self.company_counts, self.proper, len(self.bags), common)
+        args = (q, d, self.bags[subject["id"]] if subject else None, self.bags[company_id],
+                self.vocabulary | set(query), self.company_counts, self.proper, len(self.bags))
+        terms, weights = useful_terms(*args, common)
+        if len(terms) >= 2:
+            terms, weights = useful_terms(*args)
         # with no useful term a weak match is still quoted on whatever is shared
         return terms, weights or {w: x * d[w] for w, x in q.items() if w in d}
 

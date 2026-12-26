@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS companies (
   ticker                text,     -- from SEC's company files: used to search and match
   cover_ticker          text,     -- from a 10-K cover page, not yet checked: shown only
   unlisted              integer NOT NULL DEFAULT 0,  -- the symbol is not in SEC's current ticker list
+  successor             text,     -- json: the company an 8-K12B shows replaced this one, with its passage
   name                  text NOT NULL,
   former_names          text NOT NULL DEFAULT '',
   state                 text,     -- US state code, or the country / province name

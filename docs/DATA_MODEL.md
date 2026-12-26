@@ -64,6 +64,7 @@ CREATE TABLE companies (
   ticker                text,
   cover_ticker          text,  -- from a 10-K cover page, unchecked: shown, never used to search, match or price
   unlisted              boolean NOT NULL DEFAULT false,  -- the symbol is not in SEC's current ticker list
+  successor             jsonb,  -- the company an 8-K12B shows replaced this one: name, filed_date, accession_number, document_url, passage
   name                  text NOT NULL,
   country               char(2) NOT NULL DEFAULT 'US',
   state                 text,

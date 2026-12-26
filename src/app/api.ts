@@ -2,6 +2,7 @@ export type Filing = { accession_number: string; form: string; filed_date: strin
 export type Company = {
   company_id: number; cik: string; ticker: string | null; cover_ticker: string | null; name: string; state: string | null
   sic_code: string | null; sic_description: string | null; filing: Filing; old_filing: boolean; unlisted: boolean
+  successor: { name: string; filed_date: string; accession_number: string; document_url: string; passage: string } | null
 }
 export type Passage = { citation_id: number; passage: string; locator: string }
 export type Why = { terms: string[]; forms: string[]; weak: boolean; peer: Passage | null; subject: Passage | null }
