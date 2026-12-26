@@ -82,6 +82,24 @@ def main():
                 books[sid] = data
             check(f"{label}, {metric}", sid, data, query)
 
+    loss = screen("TEST subject with a loss", ids[:5], {**SUBJECT, "operating_income": -60e6, "net_income": -30e6})
+    # a public subject: filed figures, and Flexsteel's options make its share count follow its price
+    public = call("POST", "/screens", {"name": "TEST public subject", "subject_name": "Flexsteel",
+                                       "subject_company_id": ids[0]}).json()["id"]
+    call("PUT", f"/screens/{public}/peers", {"items": [{"company_id": c} for c in ids[1:7]]})
+    for label, sid, metrics in (("Subject with a loss", loss, ("ev_ebitda", "pe")),
+                                ("Public subject", public, ("ev_ebitda", "ev_revenue", "pe"))):
+        for metric in metrics:
+            data = call("GET", f"/screens/{sid}/export.xlsx?metric={metric}").content
+            check(f"{label}, {metric}", sid, data, f"?metric={metric}")
+    book = load_workbook(io.BytesIO(call("GET", f"/screens/{public}/export.xlsx").content))
+    book["Valuation"]["B11"] = 62.25
+    moved = io.BytesIO()
+    book.save(moved)
+    price(0, 62.25)
+    check("Public subject, its price changed to 62.25", public, moved.getvalue(), "?metric=ev_ebitda")
+    price(0, 40)
+
     book = load_workbook(io.BytesIO(books[full]))
     row = next(n for n in range(2, 20) if "FLEXSTEEL" in str(book["Peers"][f"A{n}"].value))
     book["Peers"][f"B{row}"] = 55.5  # Flexsteel has options, so its share count moves too

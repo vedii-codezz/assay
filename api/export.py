@@ -13,7 +13,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
-from .calc import MIN_FOR_RANGE
+from .calc import MIN_FOR_RANGE, MIN_FOR_SENSITIVITY
 
 INPUT, FORMULA, BOLD = Font(color="0000FF"), Font(color="000000"), Font(bold=True)
 FORMATS = {"currency": "#,##0", "shares": "#,##0", "USD/shares": "#,##0.00", "ev_revenue": '0.00"x"', "ev_ebitda": '0.0"x"',
@@ -61,8 +61,10 @@ def widths(sheet, *sizes):
 
 
 def guard(cells, calculate):
-    """NA unless every cell holds a number."""
-    return f'IF(AND({",".join(f"ISNUMBER({c})" for c in cells)}),{calculate},"NA")'
+    """calculate if every cell holds a number; else calc.combine's order: NM only when nothing is NA or empty."""
+    every = ",".join(f"ISNUMBER({c})" for c in cells)
+    usable = ",".join(f'OR(ISNUMBER({c}),{c}="NM")' for c in cells)
+    return f'IF(AND({every}),{calculate},IF(AND({usable}),"NM","NA"))'
 
 
 def ratio(top, bottom):
@@ -91,7 +93,8 @@ class Sources:
 
     def add(self, company, item, cell=None):
         c = item.get("citation") or {}
-        key = (company, item["name"], item["value"], c.get("accession_number"), c.get("xbrl_tag"), c.get("period_end"), cell)
+        key = (company, item["name"], item["value"], item["unit"], c.get("note"), c.get("accession_number"),
+               c.get("xbrl_tag"), c.get("period_end"), cell)
         if key in self.seen:
             return self.seen[key]
         row = self.sheet.max_row + 1
@@ -99,7 +102,9 @@ class Sources:
         put(1, company)
         put(2, item["name"].replace("_", " "))
         value = self.sheet.cell(row, 3)
-        if cell:  # typed on another sheet, where it can be changed
+        if item["unit"] == "text":  # a buyer or a date: never a formula
+            text(value, item["value"])
+        elif cell:  # typed on another sheet, where it can be changed
             formula(value, cell, item["unit"] if item["unit"] in FORMATS else None)
         else:
             number(value, item["value"], item["unit"] if item["unit"] in FORMATS else None)
@@ -118,10 +123,11 @@ class Sources:
             link(self.sheet.cell(row, 9), c.get("document_url") or "source detail not available")
         else:
             put(6, "source detail not available")
+            put(7, item.get("why") or "source detail not available")
         self.seen[key] = f"Sources!$C${row}"
         return self.seen[key]
 
-    def expression(self, company, figure):
+    def expression(self, company, figure, name):
         """(Excel expression, its value) for a figure that does not depend on a price; None if it has no value.
 
         A figure turned NM for a negative denominator keeps its inputs, so its number is still written and
@@ -129,16 +135,20 @@ class Sources:
         """
         if figure["value"] is None and figure["status"] != "NM":
             return None
-        if not figure["inputs"]:
-            return (f"{figure['value']}", figure["value"]) if figure["value"] is not None else None
+        if not figure["inputs"]:  # no line was filed, such as no debt: cite that rather than write a bare number
+            if figure["value"] is None:
+                return None
+            why = figure["formula"] or ", ".join(figure["flags"]).replace("_", " ")
+            return self.add(company, {"name": name, "value": figure["value"], "unit": "currency", "why": why}), figure["value"]
         parts = []
         for i in figure["inputs"]:
             if "from" in i:
-                part = self.expression(company, i["from"])
+                part = self.expression(company, i["from"], i["name"])
                 if part is None:
                     return None
             else:
-                part = (self.add(company, i), i["value"])
+                # a typed figure's term is only called “entered”: name it after the figure it is
+                part = (self.add(company, {**i, "name": name} if i["name"] == "entered" else i), i["value"])
             parts.append((i["name"], *part))
         how = figure["formula"] or ""
         if how.startswith("offer price ×"):  # treasury stock method, as api/deals.py
@@ -175,7 +185,7 @@ def cell_or_na(cell, got, unit):
 def share_formula(sources, company, shares, price_cell):
     """calc.share_count over cells, so a new price moves the treasury stock method."""
     parts = {i["name"]: i for i in shares["inputs"]}
-    get = lambda name: parts.get(name) and sources.expression(company, parts[name]["from"])
+    get = lambda name: parts.get(name) and sources.expression(company, parts[name]["from"], name)
     outstanding, typed, rsus = get("shares_outstanding"), get("dilutive_shares"), get("rsus_outstanding")
     if not outstanding:
         return None
@@ -218,10 +228,10 @@ def peers_sheet(sheet, sources, rows):
         count = share_formula(sources, company, shares, f"B{n}")
         cell_or_na(sheet.cell(n, 5), count and (count,), "shares")
         formula(sheet.cell(n, 6), guard([f"B{n}", f"E{n}"], f"B{n}*E{n}"), "currency")
-        cell_or_na(sheet.cell(n, 7), sources.expression(company, bridge), "currency")
+        cell_or_na(sheet.cell(n, 7), sources.expression(company, bridge, "ev_bridge"), "currency")
         formula(sheet.cell(n, 8), guard([f"F{n}", f"G{n}"], f"F{n}+G{n}"), "currency")
         for column, multiple in ((9, "ev_revenue"), (10, "ev_ebitda"), (11, "pe")):
-            cell_or_na(sheet.cell(n, column), sources.expression(company, r[multiple]["inputs"][1]["from"]), "currency")
+            cell_or_na(sheet.cell(n, column), sources.expression(company, r[multiple]["inputs"][1]["from"], DRIVERS[multiple]), "currency")
         for column, multiple, top, bottom in ((12, "ev_revenue", "H", "I"), (13, "ev_ebitda", "H", "J"), (14, "pe", "F", "K")):
             formula(sheet.cell(n, column), ratio(f"{top}{n}", f"{bottom}{n}"), multiple)
             shown = get_column_letter(column)
@@ -265,8 +275,8 @@ def valuation_sheet(sheet, sources, out):
     else:
         sheet.cell(row, 2).font = INPUT
     count = share_formula(sources, company, subject["figures"]["share_count"], "B11")
-    for row, name, got, unit in ((12, DRIVERS[metric], sources.expression(company, driver), "currency"),
-                                 (13, "Debt and other claims, net of cash", sources.expression(company, owed), "currency"),
+    for row, name, got, unit in ((12, DRIVERS[metric], sources.expression(company, driver, DRIVERS[metric]), "currency"),
+                                 (13, "Debt and other claims, net of cash", sources.expression(company, owed, "ev_bridge"), "currency"),
                                  (14, "Share count", count and (count,), "shares")):
         text(sheet.cell(row, 1), name)
         cell_or_na(sheet.cell(row, 2), got, unit)
@@ -277,8 +287,7 @@ def valuation_sheet(sheet, sources, out):
     def implied(at_row, multiple):
         """Writes multiple, enterprise value, equity value and value per share across one row."""
         formula(sheet.cell(at_row, 2), multiple, metric)
-        value = guard([f"B{at_row}", "$B$12"], f'IF($B$12>0,B{at_row}*$B$12,"NM")').replace(
-            ',"NA")', f',IF(AND(ISNUMBER(B{at_row}),$B$12="NM"),"NM","NA"))')
+        value = guard([f"B{at_row}", "$B$12"], f'IF($B$12>0,B{at_row}*$B$12,"NM")')
         if of_metric:
             formula(sheet.cell(at_row, 4), value, "currency")
             formula(sheet.cell(at_row, 3), guard([f"D{at_row}", "$B$13"], f"D{at_row}+$B$13"), "currency")
@@ -306,7 +315,7 @@ def valuation_sheet(sheet, sources, out):
             formula(sheet.cell(row, 8 + other_row), '""' if other_row == n else f"Peers!${helper}${other_row + 2}", metric)
         rest = f"H{row}:{get_column_letter(7 + peers)}{row}"
         all_used = f"Peers!${helper}$2:${helper}${last}"
-        implied(row, f'IF(AND(ISNUMBER({source}),COUNT({all_used})>=2),{statistic(method, rest)},"")')
+        implied(row, f'IF(AND(ISNUMBER({source}),COUNT({all_used})>={MIN_FOR_SENSITIVITY}),{statistic(method, rest)},"")')
         for column in range(3, 6):
             cell = sheet.cell(row, column)
             cell.value = f'=IF(ISNUMBER(B{row}),{cell.value[1:]},"")'
@@ -315,7 +324,9 @@ def valuation_sheet(sheet, sources, out):
     for row, name, function in ((26 + peers, "Sensitivity low (value per share)", "MIN"),
                                 (27 + peers, "Sensitivity high (value per share)", "MAX")):
         text(sheet.cell(row, 1), name)
-        formula(sheet.cell(row, 2), f'IF(COUNT({ends})=0,"NA",{function}({ends}))', "USD/shares")
+        # as calc.valuation: one peer whose leaving out gives no value stops both ends
+        formula(sheet.cell(row, 2), f'IF(COUNTIF({ends},"NA")>0,"NA",IF(COUNTIF({ends},"NM")>0,"NM",'
+                                    f'IF(COUNT({ends})=0,"NA",{function}({ends}))))', "USD/shares")
         cells[name] = f"Valuation!$B${row}"
     return cells
 
@@ -331,9 +342,10 @@ def deals_sheet(sheet, sources, listing):
         for column, value in ((1, name), (2, d["acquirer_name"]), (3, d["announced_date"])):
             text(sheet.cell(n, column), value)
         parts = {m: d[m]["inputs"] for m in METRICS}
-        for column, figure in ((4, d["enterprise_value"]), (5, d["equity_value"]), (6, parts["ev_revenue"][1]["from"]),
-                               (7, parts["ev_ebitda"][1]["from"]), (8, parts["pe"][1]["from"])):
-            cell_or_na(sheet.cell(n, column), sources.expression(name, figure), "currency")
+        for column, label, figure in ((4, "enterprise value", d["enterprise_value"]), (5, "equity value", d["equity_value"]),
+                                      (6, "revenue", parts["ev_revenue"][1]["from"]), (7, "EBITDA", parts["ev_ebitda"][1]["from"]),
+                                      (8, "net income", parts["pe"][1]["from"])):
+            cell_or_na(sheet.cell(n, column), sources.expression(name, figure, label), "currency")
         for column, multiple, top, bottom in ((9, "ev_revenue", "D", "F"), (10, "ev_ebitda", "D", "G"), (11, "pe", "E", "H")):
             formula(sheet.cell(n, column), ratio(f"{top}{n}", f"{bottom}{n}"), multiple)
         text(sheet.cell(n, 12), "needs review")

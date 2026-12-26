@@ -11,7 +11,7 @@ except ImportError:
     openpyxl = None
 
 if READY and openpyxl:
-    from api import deals
+    from api import deals, export
     from api.calc import figure
     from api.tests import workbook
 
@@ -70,6 +70,62 @@ class Export(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/v1/screens/{self.sid}/export.xlsx?metric=nope").status_code, 400)
         self.keep(out=("Alpha", "Bravo", "Cedar", "Delta", "Echo"))
         self.assertEqual(self.client.get(f"/api/v1/screens/{self.sid}/export.xlsx").status_code, 422)
+
+    def changed(self, data, sheet, cell, value):
+        book = openpyxl.load_workbook(io.BytesIO(data))
+        book[sheet][cell] = value
+        out = io.BytesIO()
+        book.save(out)
+        return out.getvalue()
+
+    def test_typed_figures_of_equal_value_have_their_own_cells(self):
+        self.inputs(operating_income=20, depreciation_amortization=20, revenue=900, net_income=20, total_debt=10, cash=10,
+                    preferred_equity=0, noncontrolling_interest=0, finance_lease_liabilities=0, shares_outstanding=10,
+                    dilutive_shares=10)
+        sources = openpyxl.load_workbook(io.BytesIO(self.export()))["Sources"]
+        names = [sources[f"B{n}"].value for n in range(2, sources.max_row + 1) if sources[f"F{n}"].value == "entered by you"]
+        for name in ("operating income", "depreciation amortization", "total debt", "cash", "shares outstanding",
+                     "dilutive shares", "preferred equity", "noncontrolling interest"):
+            self.assertIn(name, names)
+
+    def test_deal_text_is_never_a_formula(self):
+        listing = deals.listing(deals.load())
+        listing["items"][0]["acquirer_name"] = "=1+1"
+        book = openpyxl.load_workbook(io.BytesIO(export.workbook(self.valuation(), listing)))
+        cells = [c for s in book for r in s.iter_rows() for c in r if c.value == "=1+1"]
+        self.assertTrue(cells and all(c.data_type == "s" for c in cells))
+
+    @unittest.skipUnless(READY and openpyxl and workbook.SOFFICE, "LibreOffice not installed: recalculation not checked")
+    def test_one_typed_figure_changed_in_the_workbook(self):
+        data = self.export()
+        sources = openpyxl.load_workbook(io.BytesIO(data))["Sources"]
+        row = next(n for n in range(2, sources.max_row + 1) if sources[f"B{n}"].value == "cash")
+        data = self.changed(data, "Sources", f"C{row}", 35)
+        self.inputs(operating_income=80, depreciation_amortization=20, revenue=900, net_income=60, total_debt=50, cash=35,
+                    preferred_equity=0, noncontrolling_interest=0, finance_lease_liabilities=0, shares_outstanding=10,
+                    dilutive_shares=1)
+        self.check(data, "?metric=ev_ebitda")
+
+    @unittest.skipUnless(READY and openpyxl and workbook.SOFFICE, "LibreOffice not installed: recalculation not checked")
+    def test_a_loss_making_subject_is_nm_not_na(self):
+        self.inputs(operating_income=-80, depreciation_amortization=20, revenue=900, net_income=-60, total_debt=50, cash=10,
+                    preferred_equity=0, noncontrolling_interest=0, finance_lease_liabilities=0, shares_outstanding=10,
+                    dilutive_shares=1)
+        for query in ("?metric=ev_ebitda", "?metric=pe"):
+            self.assertEqual(self.valuation(query)["implied_value_per_share"]["status"], "NM")
+            self.check(self.export(query), query)
+
+    @unittest.skipUnless(READY and openpyxl and workbook.SOFFICE, "LibreOffice not installed: recalculation not checked")
+    def test_a_public_subject_and_its_price(self):
+        self.sid = self.screen(subject_company_id=self.cid("Echo"))
+        self.on_disk["5"] = base.figures(options_outstanding=30, option_exercise_price=4, rsus_outstanding=2, net_debt=40)
+        self.keep("Alpha", "Bravo", "Cedar", "Delta")
+        self.price("Echo", 11)
+        for query in ("?metric=ev_ebitda", "?metric=ev_revenue", "?metric=pe"):
+            self.check(self.export(query), query)
+        data = self.changed(self.export(), "Valuation", "B11", 25)
+        self.price("Echo", 25)
+        self.check(data, "?metric=ev_ebitda")
 
     def check(self, data, query):
         book = workbook.recalculate(data)
