@@ -60,7 +60,7 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - Calmer and denser than the landing page: no 3D, no scroll motion.
 - Instrument Serif for the screen title only; Inter everywhere else.
 - 13px tables, 32px rows, full width, 16px gutters. Source figures keep a 44px touch target on touch devices.
-- Left nav: Setup, Peer Finder, Precedent Deals, Valuation.
+- Left nav: Home (saved screens), Peer Finder (setup, then peers), Precedent Deals, Valuation.
 - Source Trail is a right side panel, so the table stays visible.
 - Every NA and NM shows its reason on focus and hover. Flags show the same way, in amber.
 - Price cells are editable and require a source note.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Logo, Modal } from '../ui.tsx'
+import { Modal } from '../ui.tsx'
 import { api, type Candidates, type Company, type Filters, type Peer, type Screen, type Selected } from './api.ts'
 
 const FIELD = 'min-h-11 w-full border border-[#444] bg-black px-3 text-sm'
@@ -25,47 +25,24 @@ function Successor({ company: c, className }: { company: Company; className?: st
 /** A symbol read from a cover page is shown as such: it has not been checked. */
 const coverTicker = (c: Company) => c.cover_ticker && `${c.cover_ticker} · ticker from 10-K filed ${c.filing.filed_date}`
 
-const readId = () => Number(new URLSearchParams(location.search).get('screen')) || null
-
-export function PeerFinder() {
-  const [id, setId] = useState(readId)
+export function PeerFinder({ id, onOpen }: { id: number | null; onOpen: (id: number) => void }) {
   const [filters, setFilters] = useState<Filters>()
   const [error, setError] = useState('')
 
+  useEffect(() => setError(''), [id])
   useEffect(() => {
     api<Filters>('/filters').then(setFilters, (e: Error) => setError(e.message))
-    const back = () => setId(readId())
-    addEventListener('popstate', back)
-    return () => removeEventListener('popstate', back)
   }, [])
 
-  const open = (next: number | null) => {
-    history.pushState(null, '', next ? `?screen=${next}` : location.pathname)
-    setError('')
-    setId(next)
-  }
-
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
-      <header className="border-line px-4 py-3 md:border-r md:py-6">
-        <a href="/" className="flex min-h-11 items-center" aria-label="ASSAY home"><Logo /></a>
-        <nav aria-label="Screens" className="mt-2 flex flex-wrap gap-x-5 text-sm md:mt-8 md:flex-col">
-          <button className="flex min-h-11 items-center text-left hover:text-amber" onClick={() => open(null)}>New screen</button>
-          <span aria-current="page" className="flex min-h-11 items-center text-amber">Peer Finder</span>
-          {['Precedent Deals', 'Valuation'].map((n) => (
-            <span key={n} className="flex min-h-11 items-center text-[#8a8a8a]">{n} (not built)</span>
-          ))}
-        </nav>
-      </header>
-      <main className="min-w-0 px-4 py-6">
-        {error && <p role="alert" className="mb-4 border border-amber p-3 text-sm text-amber">{error}</p>}
-        {id ? <Finder key={id} id={id} filters={filters} onError={setError} /> : <Setup filters={filters} onCreated={open} onError={setError} />}
-        <p className="mt-10 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-soft">
-          Searches only the {filters?.companies ?? ''} companies downloaded to this computer, not every US company. Not built
-          yet: size filter, share prices, multiples, Precedent Deals, Valuation, Source Trail and Excel Export.
-        </p>
-      </main>
-    </div>
+    <>
+      {error && <p role="alert" className="mb-4 border border-amber p-3 text-sm text-amber">{error}</p>}
+      {id ? <Finder key={id} id={id} filters={filters} onError={setError} /> : <Setup filters={filters} onCreated={onOpen} onError={setError} />}
+      <p className="mt-10 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-soft">
+        Searches only the {filters?.companies ?? ''} companies downloaded to this computer, not every US company. Not built
+        yet: size filter, share prices, multiples and Excel Export.
+      </p>
+    </>
   )
 }
 

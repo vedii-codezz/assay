@@ -33,3 +33,22 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   if (!response.ok) throw new Error(data.error?.message ?? DOWN)
   return data as T
 }
+
+/** A row of the saved-screens list. docs/API.md has no such endpoint yet. */
+export type SavedScreen = { id: number; name: string; subject_name: string; as_of_date: string; peer_count: number }
+
+export type Metric = 'ev_ebitda' | 'ev_revenue' | 'pe'
+export type Method = 'harmonic' | 'median' | 'mean'
+/** A number that may be missing (docs/API.md, Figure), without its inputs. */
+export type Figure = { value: number | null; status: 'ok' | 'NA' | 'NM'; na_reason: string | null; na_detail: string | null; flags: string[] }
+export type Row = {
+  company: { company_id: number; name: string }; price: { close: number; price_date: string } | null
+  enterprise_value: Figure; ev_revenue: Figure; ev_ebitda: Figure; pe: Figure; flags: string[]; needs_review: string[]
+}
+type Summary = 'harmonic_mean' | 'median' | 'mean' | 'q1' | 'q3' | 'multiple_without_low' | 'multiple_without_high'
+  | 'implied_enterprise_value' | 'implied_equity_value' | 'implied_value_per_share' | 'sensitivity_low' | 'sensitivity_high'
+  | 'range_low' | 'range_low_enterprise_value' | 'range_low_equity_value' | 'range_high' | 'range_high_enterprise_value' | 'range_high_equity_value'
+/** GET /screens/{id}/valuation, as the Valuation backend (pull request 11) returns it. */
+export type Valued = Record<Summary, Figure> & {
+  rows: Row[]; n_used: number; n_total: number; flags: string[]; needs_review: { ebitda: number; net_debt: number; share_count: number }
+}

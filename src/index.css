@@ -79,6 +79,38 @@
     .peers .extra { display: none; }
   }
 
+  /* Valuation: where the table does not fit (measured on its box), each peer is a card of labelled figures */
+  .val-wrap { container-type: inline-size; }
+  .val { white-space: normal; }
+  .val .fields { display: flex; gap: 0.25rem; justify-content: flex-end; }
+  .val .fields input[type=number] { width: 6rem; }
+  .val .fields input[type=date] { width: 9.5rem; }
+  .val.sheet th, .val.sheet td { padding-inline: 0.6rem; }
+  @container (max-width: 58rem) {
+    .val, .val tbody { display: block; }
+    .val thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .val tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem;
+      border: 1px solid var(--color-line); padding: 0.75rem; }
+    .val.sheet th, .val.sheet td { display: block; border: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+    .val th, .val .price { grid-column: 1 / -1; }
+    .val td::before { content: attr(data-label); display: block; color: #8f8f8f; font-size: 0.75rem; }
+    .val .fields { flex-wrap: wrap; justify-content: flex-start; }
+    .val .fields input[type] { width: auto; flex: 1 1 7rem; }
+  }
+  @container (min-width: 30rem) and (max-width: 58rem) {
+    .val tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 639px) {
+    /* implied value: label on top, then low, chosen and high side by side */
+    .range, .range tbody { display: block; white-space: normal; }
+    .range thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .range tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--color-line); margin-bottom: 0.5rem; }
+    .range th, .range td { display: block; border: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+    .range th { grid-column: 1 / -1; }
+    .range td::before { content: attr(data-label); display: block; color: #8f8f8f; font-size: 0.75rem; }
+  }
+
   dialog {
     margin: auto; padding: 0; color: #fff; background: #070707; border: 1px solid #3a3a3a;
     width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);

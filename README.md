@@ -4,7 +4,7 @@
 
 ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
 
-**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and the valuation calculations (`api/calc.py`), which have no screen or endpoint yet.
+**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and the valuation calculations (`api/calc.py`), which have no endpoint yet. The app also shows Home and a Valuation screen on made-up sample data, which need no API.
 
 ## Users
 
