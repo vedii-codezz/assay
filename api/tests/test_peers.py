@@ -28,6 +28,7 @@ def rows():
     for i, (name, (sic, state, text)) in enumerate(TEXTS.items()):
         body = f"Item 1. Business\n{text}\n{text}\n{text}\nAbout {name} and its offices in {state} since long ago, with staff."
         yield {"cik": str(i + 1), "name": name, "former_names": "Old Gauge Works" if i == 1 else "", "ticker": "ALPH" if i == 0 else None,
+               "cover_ticker": "CEDR" if name == "Cedar Valves" else None,
                "state": state, "sic_code": sic, "sic_description": f"SIC {sic}", "text": body,
                "counts": Counter(R.words(body, {})),
                "filing": {"accession": f"acc-{i}", "form": "10-K", "filed": "2026-02-01", "period": "2025-12-31",
@@ -153,6 +154,11 @@ class PeerFinder(unittest.TestCase):
         text = "Our pressure gauge was cleared for sale by the U.S. Food and Drug Administration for use by Acme Co. Plants."
         self.assertEqual(peers.passage(text, {"pressure": 1}), text)
 
+    def test_a_cover_page_ticker_is_shown_but_not_matched(self):
+        cedar = self.get("/companies?q=Cedar")["items"][0]
+        self.assertEqual((cedar["ticker"], cedar["cover_ticker"]), (None, "CEDR"))
+        self.assertEqual(self.get("/companies?q=CEDR")["items"], [])
+
     def test_company_counts_add_up_to_the_companies_downloaded(self):
         sid = self.screen(subject_company_id=self.cid("Alpha"))
         for change in ({}, {"states": ["OH"]}):
@@ -239,6 +245,29 @@ class Filings(unittest.TestCase):
                 ([("Class A Common Stock", "AAA"), ("Class B Common Stock", "BBB")], None)):
             with self.subTest(securities):
                 self.assertEqual(load.cover_ticker(self.cover(*securities)), symbol)
+
+    def check_tickers(self, companies, listed=None):
+        """companies: (cik, SEC ticker, cover symbol, filed). Returns {cik: (ticker, cover_ticker)}."""
+        found = [{"cik": c, "ticker": t, "cover": s, "filing": {"filed": f}} for c, t, s, f in companies]
+        load.settle_tickers(found, listed or {})
+        return {c["cik"]: (c["ticker"], c["cover_ticker"]) for c in found}
+
+    def test_the_sec_ticker_comes_first(self):
+        self.assertEqual(self.check_tickers([("1", "AAA", "OLD", "2026-02-01")]), {"1": ("AAA", None)})
+
+    def test_a_cover_symbol_stays_unchecked(self):
+        self.assertEqual(self.check_tickers([("1", None, "SYY", "2026-08-21")]), {"1": (None, "SYY")})
+
+    def test_a_symbol_that_is_now_another_companys_is_left_out(self):
+        self.assertEqual(self.check_tickers([("1", None, "B", "2024-02-01")], {"B": "9"}), {"1": (None, None)})
+        out = self.check_tickers([("1", None, "BRK.B", "2024-02-01"), ("2", "BRK-B", None, "2026-02-01")])
+        self.assertEqual(out["1"], (None, None))
+        out = self.check_tickers([("1", None, "XYZ", "2023-02-01"), ("2", None, "XYZ", "2026-02-01")])
+        self.assertEqual(out, {"1": (None, None), "2": (None, "XYZ")})
+
+    def test_the_sec_list_confirms_a_cover_symbol(self):
+        self.assertEqual(self.check_tickers([("96021", None, "SYY", "2026-08-21")], {"SYY": "96021"}),
+                         {"96021": ("SYY", None)})
 
     def test_a_combined_filing_gives_no_symbol(self):  # a subsidiary must not take its parent's
         html = self.cover(("Common Stock", "SO"), ciks=("92122", "3153"))
