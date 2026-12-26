@@ -103,10 +103,17 @@
 
 | Company | Value | Before | After | Why |
 | --- | --- | ---: | ---: | --- |
-| CERUS CORP | rsus_outstanding | 38,556,000 | 19,256,000 | a rounded repeat was counted twice (outside the two rules) |
-| CERUS CORP | share_count | 248,217,064 | 228,917,064 | a rounded repeat was counted twice (outside the two rules) |
-| CERUS CORP | market_cap | 2,482,170,640 | 2,289,170,640 | a rounded repeat was counted twice (outside the two rules) |
-| CERUS CORP | enterprise_value | 2,529,831,640 | 2,336,831,640 | a rounded repeat was counted twice (outside the two rules) |
+| Riley Exploration Permian, Inc. | rsus_outstanding | 406,470 | 0 | performance restricted stock; the filing does not say it is issued |
+| Riley Exploration Permian, Inc. | share_count | 22,527,964 | 22,121,494 | performance restricted stock; the filing does not say it is issued |
+| Riley Exploration Permian, Inc. | market_cap | 225,279,640 | 221,214,940 | performance restricted stock; the filing does not say it is issued |
+| Riley Exploration Permian, Inc. | enterprise_value | 438,762,640 | 434,697,940 | performance restricted stock; the filing does not say it is issued |
+| Riley Exploration Permian, Inc. | ev_revenue | 0.7588 | 0.7518 | performance restricted stock; the filing does not say it is issued |
+| Riley Exploration Permian, Inc. | ev_ebitda | 1.1735 | 1.1626 | performance restricted stock; the filing does not say it is issued |
+| Riley Exploration Permian, Inc. | pe | 2.2543 | 2.2136 | performance restricted stock; the filing does not say it is issued |
+| CERUS CORP | rsus_outstanding | 38,556,000 | 19,256,000 | one count was added twice: the text's rounded figure and the table's |
+| CERUS CORP | share_count | 248,217,064 | 228,917,064 | one count was added twice: the text's rounded figure and the table's |
+| CERUS CORP | market_cap | 2,482,170,640 | 2,289,170,640 | one count was added twice: the text's rounded figure and the table's |
+| CERUS CORP | enterprise_value | 2,529,831,640 | 2,336,831,640 | one count was added twice: the text's rounded figure and the table's |
 | AVIAT NETWORKS, INC. | rsus_outstanding | 275,000 | 620,000 | restricted shares are issued on vesting |
 | AVIAT NETWORKS, INC. | share_count | 13,188,812 | 13,533,812 | restricted shares are issued on vesting |
 | AVIAT NETWORKS, INC. | market_cap | 131,888,120 | 135,338,120 | restricted shares are issued on vesting |

@@ -28,6 +28,12 @@ NOT_ISSUED = re.compile("|".join([
     r"\bissued\b[^.]{0,80}?\b(?:up)?on\b[^.]{0,60}?\bvesting of (?:the )?" + RS,
     RS + r"[^.]{0,120}?\b(?:not (?:yet )?(?:been )?issued(?! any)|(?:will|shall) be issued (?:up)?on vesting)",
     RS + r"[\s\S]{0,300}?\breceive at the end of[^.]{0,80}?vesting period"]), re.I)
+def named_performance_restricted(texts, count):
+    """True if a filing calls exactly this many shares performance restricted stock (the tags may not)."""
+    said = re.compile(rf"performance restricted (?:stock|shares)\b(?!\s+units?\b)[^.]{{0,250}}?(?<![\d,]){count:,}(?![\d,])", re.I)
+    return any(said.search(t) for t in texts)
+
+
 # Awards that only pay cash. "May be settled in cash" is a choice, not this.
 CASH_ONLY = re.compile(r"\bcash[- ]settled (?:[a-z-]+ ){0,4}(?:units?|awards?|RSUs?|PSUs?)\b|\bshare[- ]based cash awards\b|"
                        r"\b(?:units?|awards?)\b[^.]{0,60}?\b(?:(?:settled|payable|paid) (?:only|solely) in cash|"

@@ -52,6 +52,7 @@ Every changed value is listed in [valuation-changes.md](valuation-changes.md). T
 | Village Farms | 0 to 2,357,030 | restricted shares are issued on vesting |
 | Aviat Networks | 275,000 to 620,000 | the same |
 | Adeia | 1,691,000 to 0 | performance rows of its restricted stock table; issue status unclear |
+| Riley | 406,470 to 0 | performance restricted stock; the filing does not say it is issued |
 | Cerus | 38,556,000 to 19,256,000 | "19.3 million" in the text was added to the table's 19,256,000 |
 
 Found after the scoring, outside the ten: CVR Partners holds the long-term part of its finance lease in debt and the current part ($847,000) outside it, which was being left out. Fixed.

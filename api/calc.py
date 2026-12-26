@@ -518,6 +518,10 @@ def share_figures(annual, quarterly):
         if kind == "units" and found["cash"]:
             flags.append("cash_settled_excluded")
         value = sum(v for v, _ in parts)
+        doubtful = 0  # performance restricted stock the tags do not mark: whether it is issued is not stated
+        if kind == "units" and status != "not_issued" and value and notes.named_performance_restricted(texts, value):
+            doubtful, value, parts = value, 0, [(0, ())]
+            flags.append("restricted_stock_unclear")
         if count and value > count:  # seen: thousands tagged as millions
             return source, None, figure(na_reason="not_extracted",
                                         na_detail=f"{name} tagged in the {form} ({value:,}) exceeds shares outstanding")
@@ -530,6 +534,8 @@ def share_figures(annual, quarterly):
                 result["flags"].append("cash_settled_unclear")
             if status != "not_issued" and restricted != 0:
                 result["restricted_left_out"] = restricted
+            if doubtful:  # the ones left in doubt, not those the filing says are issued
+                result["restricted_left_out"] = doubtful
         return source, parts, result
 
     source, parts, out["options_outstanding"] = award("options_outstanding", "options")
