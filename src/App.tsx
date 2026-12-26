@@ -21,11 +21,15 @@ const SECTIONS = [
 function Header() {
   const [open, setOpen] = useState(false)
   const [onPaper, setOnPaper] = useState(false)
+  const [clear, setClear] = useState(false)
   useEffect(() => {
     const check = () => {
       const why = document.getElementById('why')!.getBoundingClientRect()
-      // paper starts a little above the section, where the black stage fades
-      setOnPaper(why.top < innerHeight * 1.25 && why.bottom > 60)
+      // the moving opening turns to paper before the section arrives; the still one does not
+      const fade = document.querySelector('[data-fade]')
+      setOnPaper(why.top < (fade ? innerHeight * 1.25 : 60) && why.bottom > 60)
+      // no header shade while the page is between black and paper: either colour would show as a band
+      setClear(!!fade && why.top > 60 && why.top < innerHeight * 1.45)
     }
     check()
     addEventListener('scroll', check, { passive: true })
@@ -36,7 +40,7 @@ function Header() {
       data-paper={onPaper}
       className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-60% via-75% to-transparent px-3 pt-4 pb-8 sm:px-10 sm:pt-7 ${
         onPaper ? 'from-paper via-paper/90 text-black [&_:focus-visible]:outline-black' : 'from-black via-black/90'
-      }`}
+      } ${clear ? '!bg-none' : ''}`}
     >
       <a href="#top" className="pointer-events-auto flex min-h-11 items-center" aria-label="ASSAY, back to top">
         <Logo />

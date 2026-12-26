@@ -75,7 +75,12 @@ export default function Scene({ name }: { name: keyof typeof scenes }) {
     <div ref={ref} className="absolute inset-0" aria-hidden="true" data-scene={name} data-live={live && ready} data-active={active}>
       <picture>
         <source media="(max-aspect-ratio: 1/1)" srcSet={`/${name}-tall.jpg`} />
-        <img src={`/${name}.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700" style={{ opacity: live && ready ? 0 : 1 }} />
+        <img
+          src={`/${name}.jpg`}
+          alt=""
+          // cover would push the bar off a squarish window, so the hero's tall still is shown whole there
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${name === 'hero' ? '[@media(min-aspect-ratio:3/5)_and_(max-aspect-ratio:1/1)]:object-contain' : ''}`}
+          style={{ opacity: live && ready ? 0 : 1 }} />
       </picture>
       {live && (
         <Fallback onError={lose}>

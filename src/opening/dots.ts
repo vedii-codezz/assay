@@ -91,11 +91,14 @@ export function look(p: number) {
 export type Box = { x: number; y: number; half: number }
 
 /** Where the object goes on screen: beside the words on wide screens, under them on tall ones. */
-export const wide = (w: number, h: number) => w >= 1024 && w > h
+export const wide = (w: number, h: number) => w >= 768 && w > h
 export const boxFor = (w: number, h: number): Box =>
   wide(w, h)
     ? { x: w * 0.71, y: h * 0.52, half: Math.min(w * 0.24, h * 0.38) }
-    : { x: w * 0.5, y: h * 0.7, half: Math.min(w * 0.43, h * 0.25) }
+    : // wider than a phone but not tall (a narrow window): lower and smaller, clear of the hero button
+      w > 640 && h < 900
+      ? { x: w * 0.5, y: h * 0.76, half: Math.min(w * 0.43, h * 0.2) }
+      : { x: w * 0.5, y: h * 0.7, half: Math.min(w * 0.43, h * 0.25) }
 
 export function draw(g: CanvasRenderingContext2D, p: number, box: Box) {
   const shown = smooth(0.05, 0.3, p)

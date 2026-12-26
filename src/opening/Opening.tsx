@@ -13,9 +13,9 @@ const STATIC_QUERY = '(prefers-reduced-motion: reduce), (max-height: 480px)'
 const Key = ({ children }: { children: ReactNode }) => <span className="text-amber">{children}</span>
 
 const STEPS: ReactNode[] = [
-  <>866 companies. <Key>one</Key> question.</>,
-  <>find the ones that <Key>compare.</Key></>,
-  <>see the line that <Key>proves</Key> it.</>,
+  <><span className="block">866 companies.</span> <span className="block"><Key>one</Key> question.</span></>,
+  <><span className="block">find the ones</span> <span className="block">that <Key>compare.</Key></span></>,
+  <><span className="block">see the line</span> <span className="block">that <Key>proves</Key> it.</span></>,
 ]
 const DESCRIPTIONS = [
   'A field of 866 dots.',
@@ -44,7 +44,7 @@ function Figure({ step }: { step: number }) {
 /** Words on one side (wide screens) or on top (tall ones), with a dark cloud behind so they read over dots. */
 function Words({ children }: { children: ReactNode }) {
   return (
-    <div data-opening-text className="relative z-10 px-5 pt-[max(15svh,6rem)] text-center sm:px-10 lg:landscape:w-[48%] lg:landscape:pt-0 lg:landscape:pl-[5vw] lg:landscape:text-left">
+    <div data-opening-text className="relative z-10 px-5 pt-[max(15svh,6rem)] text-center sm:px-10 md:landscape:w-[48%] md:landscape:pt-0 md:landscape:pl-[5vw] md:landscape:text-left">
       <div aria-hidden="true" className="pointer-events-none absolute -inset-x-4 -inset-y-6 -z-10 bg-black/85 blur-2xl" />
       {children}
     </div>
@@ -53,8 +53,8 @@ function Words({ children }: { children: ReactNode }) {
 
 /** The bar's picture; on short portrait screens it sits lower, clear of the button. */
 const ART = 'absolute inset-0 [@media(max-height:620px)_and_(orientation:portrait)]:translate-y-16'
-const STEP = 'relative flex min-h-svh flex-col justify-start lg:landscape:justify-center'
-const HEAD = 'mx-auto max-w-[9em] text-[clamp(2.8rem,11vw,5rem)] lg:landscape:mx-0 lg:landscape:text-[clamp(3rem,6vw,6.5rem)]'
+const STEP = 'relative flex min-h-svh flex-col justify-start md:landscape:justify-center'
+const HEAD = 'mx-auto max-w-[9em] text-[clamp(2.8rem,11vw,5rem)] md:landscape:mx-0 md:landscape:text-[clamp(3rem,6vw,6.5rem)]'
 
 function HeroWords() {
   return (
@@ -62,7 +62,7 @@ function HeroWords() {
       <h1 className={HEAD.replace('max-w-[9em]', 'max-w-[11em]')}>
         <span className="block">know what it’s</span> <span className="block">really <Key>worth.</Key></span>
       </h1>
-      <p className="lede !text-neutral-200 lg:landscape:!mx-0 lg:landscape:!text-left">
+      <p className="lede !text-neutral-200 md:landscape:!mx-0 md:landscape:!text-left">
         ASSAY finds the right comparables and links every multiple to its source.
       </p>
       <a href="#demo" className="box-btn mt-8 bg-black/50">
@@ -145,7 +145,7 @@ function Moving({ onFail }: { onFail: () => void }) {
         <div className="h-svh" />
       </div>
       {/* above the words, so they leave with the black instead of turning unreadable on paper */}
-      <div ref={paper} className="pointer-events-none sticky bottom-0 z-20 -mt-[100svh] h-svh bg-paper opacity-0" />
+      <div ref={paper} data-fade className="pointer-events-none sticky bottom-0 z-20 -mt-[100svh] h-svh bg-paper opacity-0" />
     </section>
   )
 }
@@ -162,11 +162,11 @@ function Still() {
         </div>
       </div>
       {STEPS.map((title, i) => (
-        <div key={i} className="flex min-h-svh flex-col items-center justify-center gap-10 px-5 py-20 text-center lg:landscape:flex-row lg:landscape:text-left">
-          <div className="lg:landscape:w-1/2 lg:landscape:pl-[calc(5vw-1.25rem)]">
+        <div key={i} className="flex min-h-svh flex-col items-center justify-center gap-10 px-5 py-20 text-center md:landscape:flex-row md:landscape:text-left">
+          <div className="md:landscape:w-1/2 md:landscape:pl-[calc(5vw-1.25rem)]">
             <h2 className={HEAD}>{title}</h2>
           </div>
-          <div className="aspect-square w-full max-w-xl lg:landscape:w-1/2">
+          <div className="aspect-square w-full max-w-xl md:landscape:w-1/2">
             <Figure step={i} />
           </div>
         </div>
