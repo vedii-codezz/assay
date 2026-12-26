@@ -129,18 +129,99 @@ for (const [width, height] of [[320, 568], [360, 560], [375, 553], [390, 664], [
 {
   const { page, context } = await open({ width: 1440, height: 900 })
   const button = page.locator('#top a[href="#demo"]')
-  for (let i = 0; i < 6 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 8 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
   assert.equal(await button.evaluate((e) => e === document.activeElement && getComputedStyle(e).outlineStyle), 'solid', 'focus on the hero button')
   await context.close()
 }
 
-// the live scale: press, turn, keys, rest; and on a phone a swipe that starts on it scrolls the page
+// the two objects: each opens its own panel; the button gets focus back
+const PANELS = [['value', 'what it’s really worth.', '#demo'], ['sources', 'every number has a source.', '#product']]
+const spot = (page, id) => page.locator(`[data-part="spot-${id}"]`)
+const panel = (page) => page.locator('dialog.hero-panel[open]')
+const focused = (locator) => locator.evaluate((e) => e === document.activeElement)
+const closed = async (page, what) => { await page.waitForTimeout(150); assert.equal(await panel(page).count(), 0, what) }
+
+// the live scale: clicks, drags, press, turn, keys, rest; and on a phone a swipe that starts on it scrolls the page
 const tilt = (page) => page.evaluate(() => scaleStats.move.tilt)
 const middle = async (page, part) => { const b = await page.locator(`[data-part="${part}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
 {
   const { page, context } = await open({ width: 1440, height: 900 })
   await page.locator('#top[data-live]').waitFor({ timeout: 20000 })
   await page.waitForTimeout(1500)
+  for (const back of [false, true]) {
+    if (back) { await page.locator('[data-part="turn"]').fill('180'); await page.waitForTimeout(2500) }
+    for (const [id, title] of PANELS) {
+      const [sx, sy] = await middle(page, `spot-${id}`)
+      await page.mouse.move(sx, sy)
+      assert.equal(await spot(page, id).locator('span').evaluate((e) => new Promise((r) => setTimeout(() => r(getComputedStyle(e).opacity), 400))), '1', `${id}: label on hover`)
+      assert.equal(await page.locator('[data-part="view"]').evaluate((e) => getComputedStyle(e).cursor), 'pointer')
+      await page.mouse.down(); await page.mouse.up()
+      await panel(page).filter({ hasText: title }).waitFor()
+      const b = await panel(page).boundingBox()
+      assert.ok(sx < b.x - 22 || sx > b.x + b.width + 22, `${id}: the panel covers the object`)
+      await page.screenshot({ path: `shots/desktop-panel-${id}${back ? '-back' : ''}.png` })
+      await page.keyboard.press('Escape')
+      await closed(page, `${id}: Escape closes`)
+      assert.ok(await focused(spot(page, id)), `${id}: focus returns`)
+      await page.evaluate(() => document.activeElement.blur())
+    }
+    if (back) await page.screenshot({ path: 'shots/desktop-hero-back.png' })
+  }
+  await page.locator('[data-part="turn"]').fill('0')
+  await page.waitForTimeout(2500)
+
+  // close button, a click outside, and the panel's link
+  for (const [id, , href] of PANELS) {
+    await spot(page, id).focus(); await page.keyboard.press('Enter')
+    await panel(page).waitFor()
+    assert.ok(await panel(page).evaluate((e) => e.contains(document.activeElement)), 'focus moves into the panel')
+    await panel(page).getByRole('button', { name: 'close' }).click()
+    await closed(page, 'the close button')
+    await spot(page, id).press(' ')
+    await panel(page).waitFor()
+    await page.mouse.click(700, 120)
+    await closed(page, 'a click outside')
+    await spot(page, id).press('Enter')
+    await panel(page).locator('a').click()
+    await page.waitForFunction((h) => Math.abs(document.querySelector(h).getBoundingClientRect().top) < 140, href, { timeout: 8000 })
+    await closed(page, 'the link closes it')
+    await to(page, '#top')
+  }
+
+  // a drag from an object, even back to where it began, and a long hold open nothing
+  const [ox, oy] = await middle(page, 'spot-sources')
+  await page.mouse.move(ox, oy); await page.mouse.down()
+  await page.mouse.move(ox + 120, oy + 30, { steps: 6 }); await page.mouse.move(ox, oy, { steps: 6 }); await page.mouse.up()
+  await closed(page, 'a drag is not a click')
+  await page.waitForTimeout(2500)
+  await page.mouse.move(...(await middle(page, 'spot-sources'))); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up()
+  await closed(page, 'a hold is not a click')
+
+  // one full sweep goes past the back; count the frames drawn while dragging
+  await page.locator('[data-part="turn"]').fill('0')
+  await page.waitForTimeout(2500)
+  await page.mouse.move(100, 700); await page.mouse.down()
+  const before = await page.evaluate(() => [scaleStats.frames, performance.now(), scaleStats.move.turn])
+  for (let i = 1; i <= 180; i++) { await page.mouse.move(100 + i * 7, 700); await page.waitForTimeout(8) }
+  const after = await page.evaluate(() => [scaleStats.frames, performance.now(), scaleStats.move.turn])
+  await page.mouse.up()
+  console.log('fps while dragging, 1440x900:', Math.round(((after[0] - before[0]) / (after[1] - before[1])) * 1000))
+  assert.ok(after[2] - before[2] > 2 * Math.PI, 'turns all the way round')
+  await page.waitForTimeout(3000)
+  await page.locator('[data-part="turn"]').fill('0')
+  await page.waitForTimeout(2500)
+
+  // after a glide the slider starts from where the scale ended up
+  await page.mouse.move(100, 700); await page.mouse.down(); await page.mouse.move(200, 700, { steps: 5 }); await page.mouse.up()
+  await page.waitForTimeout(3000)
+  const rest = await page.evaluate(() => scaleStats.move.turn)
+  await page.locator('[data-part="turn"]').focus(); await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(2000)
+  const step = (await page.evaluate(() => scaleStats.move.turn)) - rest
+  assert.ok(Math.abs(step) < 0.05, `an arrow key after a glide jumps ${step}`)
+  await page.locator('[data-part="turn"]').fill('0'); await page.evaluate(() => document.activeElement.blur())
+  await page.waitForTimeout(2500)
+
   const [x, y] = await middle(page, 'pressL')
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -152,9 +233,10 @@ const middle = async (page, part) => { const b = await page.locator(`[data-part=
   await page.screenshot({ path: 'shots/desktop-hero-held.png' })
   await page.mouse.up()
   await page.locator('[data-part="turn"]').focus()
+  const from = await page.evaluate(() => scaleStats.move.turn)
   await page.keyboard.press('Home')
   await page.waitForTimeout(1200)
-  assert.ok((await page.evaluate(() => scaleStats.move.turn)) < -0.5, 'keys turn it')
+  assert.ok(Math.abs((await page.evaluate(() => scaleStats.move.turn)) - from) > 0.5, 'keys turn it')
   await page.locator('[data-part="pressR"]').focus()
   await page.keyboard.down(' ')
   await page.waitForTimeout(1200)
@@ -174,8 +256,32 @@ const middle = async (page, part) => { const b = await page.locator(`[data-part=
   await page.locator('#top[data-live]').waitFor({ timeout: 20000 })
   await page.waitForTimeout(2500)
   const cdp = await context.newCDPSession(page)
-  const [x, y] = await middle(page, 'pressR')
-  const touch = (type, dy = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - dy }] })
+  for (const [id, title] of PANELS) {
+    await page.touchscreen.tap(...(await middle(page, `spot-${id}`)))
+    await panel(page).filter({ hasText: title }).waitFor()
+    const b = await panel(page).boundingBox()
+    assert.ok(b.x === 0 && b.width === 390 && Math.abs(b.y + b.height - 844) < 2, 'a bottom sheet on phones')
+    await page.screenshot({ path: `shots/mobile-panel-${id}.png` })
+    await panel(page).getByRole('button', { name: 'close' }).tap()
+    await closed(page, 'closes by touch')
+    await page.waitForTimeout(1500)
+  }
+  await page.evaluate(() => document.activeElement.blur())
+  let [x, y] = await middle(page, 'spot-sources')
+  const touch = (type, dy = 0, dx = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y: y - dy }] })
+  // a sideways swipe turns the scale without scrolling, and the marks follow
+  await touch('touchStart')
+  for (let i = 1; i <= 12; i++) { await touch('touchMove', 0, -i * 12); await page.waitForTimeout(16) }
+  await touch('touchEnd')
+  await page.waitForTimeout(2000)
+  assert.ok((await page.evaluate(() => scaleStats.move.turn)) < -0.6, 'a sideways swipe turns it')
+  assert.equal(await page.evaluate(() => scrollY), 0)
+  await closed(page, 'a swipe opens nothing')
+  assert.ok(Math.abs((await middle(page, 'spot-sources'))[0] - x) > 20, 'the mark moves with the paper')
+  await page.screenshot({ path: 'shots/mobile-hero-turned.png' })
+  await page.locator('[data-part="turn"]').evaluate((e) => { e.value = 0; e.dispatchEvent(new Event('input')) })
+  await page.waitForTimeout(2500)
+  ;[x, y] = await middle(page, 'pressR')
   await touch('touchStart')
   await page.waitForTimeout(900)
   assert.ok((await tilt(page)) < -0.05, 'a held touch tips it')
@@ -185,6 +291,7 @@ const middle = async (page, part) => { const b = await page.locator(`[data-part=
   await touch('touchEnd')
   await page.waitForTimeout(500)
   assert.ok((await page.evaluate(() => scrollY)) > 150, 'swiping up on the scale scrolls the page')
+  await closed(page, 'scrolling opens nothing')
   assert.equal(await page.evaluate(() => scaleStats.move.press), 0, 'scrolling lets go of the pan')
   await context.close()
 }
@@ -356,6 +463,17 @@ for (const [mode, extra, breakGl, width, height] of [['reduced', { reducedMotion
     assert.ok(loaded && src.endsWith(`/${name}${width > height ? '' : '-tall'}.jpg`), `${label}: ${name} still is ${src}`)
   }
   assert.equal(requests.filter((u) => /Stage-|Deals-|scale.*glb/.test(u)).length, 0, `${label}: no scene chunks`)
+  // without the 3D, the two buttons still work over the still picture
+  await to(page, '#top')
+  for (const [id, title] of PANELS) {
+    await spot(page, id).click()
+    await panel(page).filter({ hasText: title }).waitFor()
+    await page.screenshot({ path: `shots/${label}-panel-${id}.png` })
+    await page.keyboard.press('Escape')
+    await closed(page, `${label}: Escape closes`)
+    assert.ok(await focused(spot(page, id)), `${label}: focus returns`)
+  }
+  await page.evaluate(() => document.activeElement.blur())
   if (mode === 'reduced') {
     // a still picture: nothing animating, no controls, and no zoom on scroll
     await to(page, '#top', 0.3)

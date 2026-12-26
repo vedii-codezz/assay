@@ -23,7 +23,7 @@ function run(root, tallQuery) {
   const $ = name => root.querySelector(`[data-part="${name}"]`)
   const off = new AbortController(), { signal } = off
   let disposeView = () => {}
-  const end = () => { off.abort(); disposeView(); delete root.dataset.live; $('controls').hidden = $('hint').hidden = true }
+  const end = () => { off.abort(); disposeView(); delete root.dataset.live; root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
   build().catch(e => { if (!signal.aborted) { console.warn('3D scale unavailable, keeping the still picture', e); end() } })
   return end
 
@@ -104,7 +104,8 @@ function run(root, tallQuery) {
       mat.customProgramCacheKey = () => body + ao
       return mat
     }
-    const glowAmount = { value: 1 }
+    const glowAmount = { value: 1 }, lit = { value: 0 }
+    const spots = [$('spot-value'), $('spot-sources')]            // left pan first
     const metal = (k, ao) => extend(new THREE.MeshStandardMaterial({ metalness: 1, roughness: .3 }), k, 'float grime;', `
       grime=lin(vAo.x,.30,.9)*mix(.45,1.,lin(fbm(vP*22.),.32,.58));
       vec3 lo=mix(vec3(.045,.027,.013),vec3(.020,.013,.007),vAo.w),hi=mix(vec3(.57,.388,.168),vec3(.128,.086,.04),vAo.w);
@@ -137,7 +138,17 @@ function run(root, tallQuery) {
       o.material = o.name === 'Amber' ? amberMat(k) : o.name === 'Paper' ? paper(k) : metal(o.isInstancedMesh ? .3 : k, !o.isInstancedMesh)
       o.frustumCulled = false
     })
+    part.Paper.material.emissive.setRGB(.76, .55, .3); part.Paper.material.emissiveIntensity = 0
     const beam = part.Beam, hang = [part.HangerL, part.HangerR]
+    // the model's engraving is on the front of the beam only: copy those raised triangles to the back
+    const front = part.BeamMetal, at = front.geometry.attributes.position, all = front.geometry.index.array
+    const raised = v => { const x = Math.abs(at.getX(v)) * front.scale.x, z = at.getZ(v) * front.scale.x; return x > .06 && x < .52 && z > .0125 && z < .0165 }
+    const relief = new THREE.BufferGeometry(), keep = []
+    for (let i = 0; i < all.length; i += 3) if (raised(all[i]) && raised(all[i + 1]) && raised(all[i + 2])) keep.push(all[i], all[i + 1], all[i + 2])
+    for (const [name, a] of Object.entries(front.geometry.attributes)) relief.setAttribute(name, a)
+    relief.setIndex(keep)
+    const back = new THREE.Mesh(relief, front.material); back.position.copy(front.position).x *= -1; back.scale.copy(front.scale); back.rotation.y = Math.PI
+    back.frustumCulled = false; beam.add(back)
     hang[0].add(glow); glow.position.set(0, -.47, .02)
     // unseen, generous shapes to press on
     const pads = hang.map((h, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .3, 16)); m.position.y = -.50; m.visible = false; m.userData.side = i ? 1 : -1; h.add(m); return m })
@@ -160,8 +171,8 @@ function run(root, tallQuery) {
     const plane = new THREE.PlaneGeometry(2, 2), pass = (mat, s = new THREE.Scene()) => { s.add(new THREE.Mesh(plane, mat)); return s }
     pass(mirrorMat, sheet)
     // the scale is drawn to `now`; at rest, frames are averaged in `sum` until the grain is gone
-    const target = samples => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
-    const now2d = target(4), sum = [target(0), target(0)]; sum.forEach(t => { t.depthBuffer = false })
+    const target = (samples, filter = THREE.NearestFilter) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, minFilter: filter, magFilter: filter })
+    const now2d = target(4, THREE.LinearFilter), sum = [target(0), target(0)]; sum.forEach(t => { t.depthBuffer = false })
     const quad = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', plain = { depthTest: false, depthWrite: false, vertexShader: quad }
     const blendMat = new THREE.ShaderMaterial({ ...plain, uniforms: { a: { value: null }, b: { value: now2d.texture }, k: { value: 1 } }, blending: THREE.NoBlending,
       fragmentShader: 'varying vec2 u;uniform sampler2D a,b;uniform float k;void main(){vec4 old=texture2D(a,u),c=texture2D(b,u);bool ok=c.r>=0.&&c.g>=0.&&c.b>=0.&&c.a>=0.&&c.r<4.&&c.g<4.&&c.b<4.;gl_FragColor=k==1.?(ok?c:vec4(0.)):mix(old,ok?c:old,k);}' })
@@ -173,7 +184,7 @@ function run(root, tallQuery) {
     const blend = pass(blendMat), show = pass(showMat)
 
     // ---- size: reproduce the same crop as the pictures
-    let quality = 0, view, W = 1, H = 1, settled = 0
+    let quality = 0, view, W = 1, H = 1, settled = 0, arm = 180
     const pads2d = [$('pressL'), $('pressR')]
     const resize = () => {
       W = hero.clientWidth; H = hero.clientHeight
@@ -188,6 +199,7 @@ function run(root, tallQuery) {
       const f = quality ? .35 : .5; rt.setSize(Math.ceil(W * dpr * f), Math.ceil(H * dpr * f)); for (const t of [now2d, ...sum]) t.setSize(canvas.width, canvas.height)
       const e = V(0, FLOOR, .43).project(cam), up = V(0, 1 + FLOOR, .43).project(cam)
       mirrorMat.uniforms.edge.value = e.y / 2 + .5; mirrorMat.uniforms.unit.value = (up.y - e.y) / 2
+      arm = V(.6, .29, 0).project(cam).x * W / 2                 // drag this far to turn one radian
       pads2d.forEach((b, i) => { const p = V(i ? .6 : -.6, .29, 0).project(cam), r = V((i ? .6 : -.6) + .3, .29, 0).project(cam)
         b.style.left = (p.x * .5 + .5) * 100 + '%'; b.style.top = (.5 - p.y * .5) * 100 + '%'; b.style.width = b.style.height = (r.x - p.x) * W + 'px' })
       settled = 0; wake()
@@ -196,9 +208,16 @@ function run(root, tallQuery) {
     // ---- drawing: only while something moves
     let running = false, last = 0, seen = true, hot = 0, slow = 0, count = 0
     const pose = () => {
-      table.rotation.y = move.turn; beam.rotation.z = move.tilt
+      table.rotation.set(move.tip, move.turn, 0); beam.rotation.z = move.tilt
       hang.forEach((h, i) => h.rotation.set(move.swing[i][0], 0, -move.tilt + move.swing[i][1]))
-      glowAmount.value += ((1 + .3 * hot) - glowAmount.value) * .12; glow.intensity = .55 * glowAmount.value
+      glowAmount.value += ((hot === -1 ? 1.3 : 1) - glowAmount.value) * .12; glow.intensity = .55 * glowAmount.value
+      lit.value += ((hot === 1 ? .14 : 0) - lit.value) * .12; part.Paper.material.emissiveIntensity = lit.value
+    }
+    // the object buttons ride on the amber and the paper; where they overlap, the farther one fades
+    const place = () => {
+      const seenAt = [part.Amber, part.Paper].map(o => { const p = o.getWorldPosition(V(0, 0, 0)), far = p.distanceTo(cam.position); p.project(cam); return { x: (p.x * .5 + .5), y: (.5 - p.y * .5), far } })
+      spots.forEach((b, i) => { const p = seenAt[i], q = seenAt[1 - i]; b.style.left = p.x * 100 + '%'; b.style.top = p.y * 100 + '%'; b.style.bottom = 'auto'
+        b.toggleAttribute('data-far', p.far > q.far && Math.hypot((p.x - q.x) * W, (p.y - q.y) * H) < 44) })
     }
     const REST = 96                                             // frames averaged once it stops
     let turnwise = 0, began = 0
@@ -212,7 +231,10 @@ function run(root, tallQuery) {
     const present = t => { showMat.uniforms.t.value = t.texture; gl.setRenderTarget(null); gl.clear(); gl.render(sheet, flat); gl.render(show, flat) }
     const draw = all => {
       pose()
+      const small = all || !move.turning ? 1 : Math.min(1, Math.sqrt(1.5e6 / (canvas.width * canvas.height)))   // fewer pixels while it moves on big screens
+      now2d.setSize(Math.round(canvas.width * small), Math.round(canvas.height * small))
       if (all || ++turnwise % 2) mirror(); else world.updateMatrixWorld()
+      place()
       ;[table, beam, ...hang].forEach((o, i) => rays.uIn.value[i].copy(o.matrixWorld).invert())
       gl.setRenderTarget(now2d); gl.clear(); gl.render(scene, cam); present(now2d); settled = 0
     }
@@ -228,10 +250,10 @@ function run(root, tallQuery) {
     const frame = now => {
       const ms = now - last; last = now
       move.advance(Math.min(ms / 1000, .05)); stats.frames++
-      if (move.still && Math.abs(glowAmount.value - 1 - .3 * hot) < .004) { if (quality > 2 ? (draw(true), true) : refine()) { running = false; gl.setAnimationLoop(null); stats.refined = true } return }
+      if (move.still && Math.abs(glowAmount.value - (hot === -1 ? 1.3 : 1)) < .004 && Math.abs(lit.value - (hot === 1 ? .14 : 0)) < .002) { if (quality > 2 ? (draw(true), true) : refine()) { running = false; gl.setAnimationLoop(null); stats.refined = true } return }
       stats.refined = false; draw()
       if (ms > 0 && ms < 400) { stats.ms = stats.ms * .92 + ms * .08; count++; slow = ms > 30 ? slow + ms / 30 : Math.max(0, slow - 1) }
-      if (count > 12 && slow > 30) {                            // too slow: lower the detail twice, then stop tracing rays, then keep the still picture
+      if (held === null && count > 12 && slow > 30) {                            // too slow: lower the detail twice, then stop tracing rays, then keep the still picture
         slow = count = 0
         if (++quality > 3) { console.warn('3D scale too slow here, using the still picture'); return end() }
         resize()
@@ -244,25 +266,45 @@ function run(root, tallQuery) {
     const ray = new THREE.Raycaster(), pt = new THREE.Vector2()
     const padAt = e => { const b = canvas.getBoundingClientRect(); pt.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2)
       ray.ray.origin.copy(cam.position); ray.ray.direction.set(pt.x, pt.y, .5).unproject(cam).sub(cam.position).normalize(); return ray.intersectObjects(pads)[0]?.object.userData.side ?? 0 }
-    let held = null, x0 = 0
+    let held = null, side = 0, pick = 0, x0 = 0, y0 = 0, from = [0, 0], since = 0, travel = 0, trail = []
     const used = () => $('hint').classList.add('done')
-    const drop = () => { if (held === null) return; held = null; move.release(); canvas.classList.remove('turning'); wake() }
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI
+    const hover = over => {
+      canvas.classList.toggle('over', !!over); spots.forEach((b, i) => b.toggleAttribute('data-hot', over === (i ? 1 : -1)))
+      if (over !== hot) { hot = over; wake() }
+    }
+    const drop = e => {
+      if (held === null) return
+      held = null; move.release(); canvas.classList.remove('turning')
+      const now = performance.now(), recent = trail.filter(([t]) => now - t < 90)
+      move.letGo(recent.reduce((a, [, d]) => a + d, 0) / .09)
+      // only a short press that stayed put counts as a click; a scroll ends in pointercancel
+      pick = e.type === 'pointerup' && travel < (e.pointerType === 'touch' ? 10 : 5) && now - since < 500 ? side : 0
+      wake()
+    }
     const on = (t, n, f, o) => t.addEventListener(n, f, { signal, ...o })
     on(canvas, 'pointerdown', e => {
       if (held !== null || e.button) return
-      held = e.pointerId; x0 = e.clientX; canvas.setPointerCapture(held)
-      const side = padAt(e); if (side) { move.pressPan(side); used() }
+      held = e.pointerId; x0 = e.clientX; y0 = e.clientY; from = [x0, y0]; since = performance.now(); travel = 0; trail = []; canvas.setPointerCapture(held)
+      move.grab(); side = padAt(e); pick = 0; if (side) { move.pressPan(side); used() }
+      if (e.pointerType === 'touch') hover(0)
       wake()
     })
     on(canvas, 'pointermove', e => {
-      if (held === null) { const over = padAt(e); canvas.classList.toggle('over', !!over); const h = +(over === -1); if (h !== hot) { hot = h; wake() } return }
+      if (held === null) { if (e.pointerType !== 'touch') hover(padAt(e)); return }
       if (e.pointerId !== held) return
-      const dx = e.clientX - x0; x0 = e.clientX
-      if (dx) { move.turnBy(dx * 2.2 / Math.min(W, 1100)); $('turn').value = move.turnTo * 180 / Math.PI; canvas.classList.add('turning'); used(); wake() }
+      const dx = e.clientX - x0, dy = e.clientY - y0; x0 = e.clientX; y0 = e.clientY
+      const was = travel; travel = Math.max(travel, Math.hypot(x0 - from[0], y0 - from[1]))
+      if (travel < 5) return
+      if (was < 5 && performance.now() - since < 250) move.release()   // a drag, not a hold: let the pan go
+      trail.push([performance.now(), dx / arm]); if (trail.length > 20) trail.shift()
+      move.turnBy(dx / arm, dy / arm * .3); $('turn').value = wrap(move.turnTo); canvas.classList.add('turning'); used(); wake()
     })
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(canvas, n, e => e.pointerId === held && drop())
-    on(canvas, 'pointerleave', () => { if (hot) { hot = 0; wake() } })
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(canvas, n, e => e.pointerId === held && drop(e))
+    on(canvas, 'click', () => { if (pick) spots[pick < 0 ? 0 : 1].click(); pick = 0 })
+    on(canvas, 'pointerleave', () => hover(0))
     on(canvas, 'contextmenu', e => e.preventDefault())
+    spots.forEach((b, i) => on(b, 'click', () => { move.pressPan(i ? 1 : -1); move.release(); used(); wake() }))   // the pan dips as the panel opens
     // ---- keyboard and screen readers
     pads2d.forEach((b, i) => {
       const side = i ? 1 : -1, down = () => { move.pressPan(side); used(); wake() }, up = () => { move.release(); wake() }
@@ -270,7 +312,8 @@ function run(root, tallQuery) {
       on(b, 'keyup', up); on(b, 'blur', up)
       on(b, 'click', () => { down(); up() })                    // assistive tools send a plain click
     })
-    on($('turn'), 'input', e => { move.turnTo = e.target.value * Math.PI / 180; used(); wake() })
+    on($('turn'), 'focus', e => { e.target.value = wrap(move.turnTo) })   // a glide moves on after the last drag
+    on($('turn'), 'input', e => { move.face(e.target.value * Math.PI / 180); used(); wake() })
 
     on(canvas, 'webglcontextlost', e => { e.preventDefault(); if (!signal.aborted) end() })
     const ro = new ResizeObserver(resize); ro.observe(hero)
