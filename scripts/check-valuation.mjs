@@ -158,6 +158,15 @@ for (const [label, viewport, extra] of [
   assert.match(await panel.innerText(), /\$42\.6m \+ \$6\.9m − \$9\.0m → \$40\.5m/)
   await shot('4-inputs')
   await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden' })
+  // from an average to one peer and on to its filing figures, each naming that company
+  await summary.getByRole('button', { name: /^Harmonic mean/ }).click()
+  await panel.getByRole('button', { name: new RegExp(`^Source of ${flex}`, 'i') }).click()
+  await panel.getByRole('button', { name: 'Source of ebitda' }).click()
+  await panel.getByRole('button', { name: 'Source of operating income' }).click()
+  assert.match(await panel.innerText(), new RegExp(`Company\\s+${flex}`, 'i'))
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden' })
 
   // left out of the averages, still on screen, after a reload too
   const chosen = summary.getByRole('button', { name: /^Harmonic mean/ })

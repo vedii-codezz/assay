@@ -93,7 +93,7 @@ def one(deal, rows, filings):
     revenue, income = (v.get(n) or figure(na_reason="missing_input", na_detail=deal["not_used"] or f"{n} not found")
                        for n in ("revenue", "net_income"))
     ebitda = total("operating income + depreciation and amortisation",
-                   [("operating income", absent("operating_income")), ("D&A", absent("da"))], lambda a, b: a + b)
+                   [("operating income", absent("operating_income")), (NAMES["da"], absent("da"))], lambda a, b: a + b)
     multiples = {
         "ev_revenue": ratio("ev_revenue", "enterprise_value", ev, "revenue", revenue, []),
         "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue)),

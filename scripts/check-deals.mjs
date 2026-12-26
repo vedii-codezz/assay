@@ -63,6 +63,16 @@ for (const [label, viewport, extra] of [
   await dialog.waitFor({ state: 'hidden' })
   assert.equal(await figure.evaluate((e) => e === document.activeElement), true, 'focus did not return')
 
+  // several lines under one name are bracketed, and a warning says why
+  await page.getByRole('button', { name: /^Varex Imaging: EV\/EBITDA/ }).press('Enter')
+  assert.match(await dialog.getByRole('list').first().innerText(), /\(\$23\.2m \+ \$4\.0m\) \+ \(\$17\.3m \+ \$3\.3m\) − \(\$17\.6m \+ \$2\.9m\) → \$27\.3m/)
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: /^RXO: EV\/EBITDA/ }).press('Enter')
+  await dialog.getByText('The multiple is extreme and can distort the averages.').waitFor()
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+
   // a date is a fact with its passage; a tag that was never stored says so
   await page.getByRole('button', { name: /^Varex Imaging: announced/ }).press('Enter')
   await dialog.getByText(/issued a joint press release announcing/).waitFor()

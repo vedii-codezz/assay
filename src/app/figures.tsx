@@ -1,7 +1,7 @@
 /** Figures, their NA reasons and the Source Trail panel, shared by Valuation and Precedent Deals. No maths here. */
 import { Fragment } from 'react'
 import { type Citation, type Figure, type Input, type Metric } from './api.ts'
-import { byColour } from './flags.ts'
+import { byColour, REASONS } from './flags.ts'
 
 export const BTN = 'min-h-11 border border-[#555] px-3 text-xs hover:border-amber hover:text-amber disabled:text-[#8a8a8a]'
 export const words = (code: string) => code.replaceAll('_', ' ').replace(/\bebitda\b/gi, 'EBITDA').replace(/\bev\b/gi, 'EV')
@@ -91,6 +91,9 @@ function Source({ citation: c, company }: { citation: Citation; company?: string
   )
 }
 
+/** Several lines under one name are one term of the formula. */
+const bracketed = (v: string[]) => (v.length > 1 ? `(${v.join(' + ')})` : v[0])
+
 const PERIOD = /(full year|year to date a year earlier|year to date|FY|current YTD|prior YTD)$/
 
 /** The calculations under a figure, deepest first, each with the numbers put into its formula. */
@@ -115,8 +118,8 @@ function steps(f: Figure, name: string, metric?: Metric, seen = new Set<string>(
     numbers = numbers.replaceAll(key, `{${n}}`)
     return there
   }).every(Boolean)
-  numbers = all ? numbers.replace(/\{(\d+)\}/g, (_, n) => values.get(names[Number(n)])!.join(' + '))
-    : f.inputs.map((i) => (i.value === null ? i.from?.status ?? 'NA' : show(i.value, i.unit, metric))).join(formula.startsWith('sum') ? ' + ' : ', ')
+  numbers = all ? numbers.replace(/\{(\d+)\}/g, (_, n) => bracketed(values.get(names[Number(n)])!))
+    : f.inputs.map((i) => (i.value === null ? i.from?.status ?? 'NA' : show(i.value, i.unit, metric))).join(formula.startsWith('sum') || (formula.includes(' + ') && !/[−×÷]/.test(formula)) ? ' + ' : ', ')
   const step = { name, formula, numbers, result: f.value === null ? f.status : show(f.value, unitOf(f), metric) }
   if (seen.has(name + numbers)) return before
   seen.add(name + numbers)
@@ -153,7 +156,12 @@ export function SourceTrail({ path, resolve, onOpen, onBack, onClose }: {
           <p className="mt-3 text-xl">{f.value === null ? f.status : show(f.value, unitOf(f), metric)}</p>
           {f.value === null && <p className="text-sm break-words text-amber">{f.na_detail ? words(f.na_detail) : MISSING}</p>}
           {f.review_status === 'needs_review' && <p className="mt-2 text-sm text-soft">Needs review: no person has checked this</p>}
-          <Flags codes={f.flags} className="mt-2 text-sm" />
+          {f.flags.map((c) => (
+            <p key={c} className="mt-2 text-sm">
+              <Flags codes={[c]} className="" />
+              <span className="block text-xs text-soft">{REASONS[c] ?? MISSING}</span>
+            </p>
+          ))}
           {f.review.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-soft">{f.review.map((r) => <li key={r}>{r}</li>)}</ul>}
           {worked.length > 0 && (
             <section className="mt-4">

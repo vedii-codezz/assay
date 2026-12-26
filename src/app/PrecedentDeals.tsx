@@ -121,7 +121,7 @@ export function PrecedentDeals() {
         )}
 
       <Modal className="panel" open={path.length > 0} onClose={() => setPath([])} label="Source Trail">
-        {path.length > 0 && <SourceTrail path={path} resolve={(i) => i.from ?? data?.items.find((d) => d.target_name === i.name)?.[path[0].metric === 'ev_ebitda' ? 'ev_ebitda' : 'ev_revenue']}
+        {path.length > 0 && <SourceTrail key={path.length} path={path} resolve={(i) => i.from ?? data?.items.find((d) => d.target_name === i.name)?.[path[0].metric === 'ev_ebitda' ? 'ev_ebitda' : 'ev_revenue']}
           onOpen={(title, figure, metric, company) => setPath([...path, { title, figure, metric, company }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
       </Modal>
     </div>

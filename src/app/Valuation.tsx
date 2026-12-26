@@ -367,7 +367,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                 <th role="rowheader" scope="row">{label}</th>
                 {([['Low (Q1)', low], [method, mid], ['High (Q3)', high]] as const).map(([at, f]) => (
                   <td role="cell" key={at} data-label={at} className={at === method ? 'text-amber' : ''}>
-                    <Value figure={f} title={`${label} at ${at}`} metric={out.metric} onOpen={open} large={!i} />
+                    <Value figure={f} title={`${label} at ${at}`} company={subject.name} metric={out.metric} onOpen={open} large={!i} />
                   </td>
                 ))}
               </tr>
@@ -376,9 +376,9 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         </table>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 text-sm">
           <span>Sensitivity, value per share leaving one peer out:</span>
-          <Value figure={out.sensitivity_low} title="Sensitivity low" metric={out.metric} onOpen={open} />
+          <Value figure={out.sensitivity_low} company={subject.name} title="Sensitivity low" metric={out.metric} onOpen={open} />
           <span>to</span>
-          <Value figure={out.sensitivity_high} title="Sensitivity high" metric={out.metric} onOpen={open} />
+          <Value figure={out.sensitivity_high} company={subject.name} title="Sensitivity high" metric={out.metric} onOpen={open} />
           <span className="text-soft"> · {withoutOne}</span>
         </div>
         <div className="mt-2 empty:hidden"><Flags codes={impliedFlags} className="text-sm" /></div>
@@ -394,7 +394,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
       </section>
 
       <Modal className="panel" open={path.length > 0} onClose={() => setPath([])} label="Source Trail">
-        {path.length > 0 && <SourceTrail path={path} resolve={resolve} onOpen={(title, figure, metric, company) => setPath([...path, { title, figure, metric, company }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
+        {path.length > 0 && <SourceTrail key={path.length} path={path} resolve={resolve} onOpen={(title, figure, metric, company) => setPath([...path, { title, figure, metric, company }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
       </Modal>
     </div>
   )
