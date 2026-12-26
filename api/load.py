@@ -47,7 +47,7 @@ def symbol_key(symbol):
 
 
 def settle_tickers(companies, listed):
-    """Set "ticker" and "cover_ticker". listed: {symbol: cik} from SEC's company_tickers.json, if downloaded.
+    """Set "ticker", "cover_ticker" and "unlisted" (the symbol is not in the downloaded list). listed: {symbol: cik} from SEC's company_tickers.json, if downloaded.
 
     A cover symbol becomes the ticker only when that list gives it to the same company. It is dropped
     when the list, another company's SEC ticker or a newer cover page gives it to someone else.
@@ -61,13 +61,14 @@ def settle_tickers(companies, listed):
             covers[symbol_key(c["cover"])] = c["cik"]  # the newest wins
     for c in companies:
         symbol, c["cover_ticker"] = c.pop("cover"), None
-        if c["ticker"] or not symbol:
-            continue
-        key = symbol_key(symbol)
-        if listed.get(key) == c["cik"]:
-            c["ticker"] = symbol
-        elif owner.get(key, c["cik"]) == c["cik"] and covers[key] == c["cik"]:
-            c["cover_ticker"] = symbol
+        if symbol and not c["ticker"]:
+            key = symbol_key(symbol)
+            if listed.get(key) == c["cik"]:
+                c["ticker"] = symbol
+            elif owner.get(key, c["cik"]) == c["cik"] and covers[key] == c["cik"]:
+                c["cover_ticker"] = symbol
+        shown = c["ticker"] or c["cover_ticker"]
+        c["unlisted"] = bool(listed and shown and symbol_key(shown) not in listed)
 
 
 def listed_tickers():
@@ -99,7 +100,7 @@ def latest(filings):
 def save(con, companies, names, ordinary):
     """companies: dicts with cik, name, ..., text, counts and filing {accession, form, filed, period, url}."""
     for c in companies:
-        fields = ("ticker", "cover_ticker", "name", "former_names", "state", "sic_code", "sic_description")
+        fields = ("ticker", "cover_ticker", "unlisted", "name", "former_names", "state", "sic_code", "sic_description")
         con.execute(
             f"INSERT INTO companies (cik, {', '.join(fields)}) VALUES ({', '.join('?' * (len(fields) + 1))}) "
             f"ON CONFLICT (cik) DO UPDATE SET {', '.join(f'{f} = excluded.{f}' for f in fields)}",

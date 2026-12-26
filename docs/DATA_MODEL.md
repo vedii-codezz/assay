@@ -63,6 +63,7 @@ CREATE TABLE companies (
   cik                   text NOT NULL UNIQUE,
   ticker                text,
   cover_ticker          text,  -- from a 10-K cover page, unchecked: shown, never used to search, match or price
+  unlisted              boolean NOT NULL DEFAULT false,  -- the symbol is not in SEC's current ticker list
   name                  text NOT NULL,
   country               char(2) NOT NULL DEFAULT 'US',
   state                 text,

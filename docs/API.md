@@ -131,6 +131,8 @@ The values the screen can filter on.
 - `weak` is true with fewer than two terms, and `why_note` starts with "Weak match".
 - Each company also has `old_filing`: its 10-K was filed more than 18 months ago. A missing `ticker` says nothing about whether it is listed.
 - `ticker` comes from SEC's company file. When that lists none, `cover_ticker` is the common stock symbol on the latest 10-K's cover page (not from a combined filing). It is shown as "ticker from 10-K filed <date>" and is not used to search, match or price. It is left out when another company now has the symbol.
+- `unlisted` is true when the symbol shown is not in SEC's current ticker list (`company_tickers.json`, if downloaded). The screen then says "not in SEC's current ticker list, may no longer be listed", in place of the old-filing warning: one warning per company.
+- A word that a fifth or more of the companies in the subject's or the peer's 2-digit SIC group use is not a useful term, for groups of 100 companies or more (provisional). Fewer than two useful terms is a weak match.
 - To check cover symbols against SEC's current list, download it once and run the loader again: a match becomes `ticker`, a symbol now belonging to another company is dropped. `curl --compressed -A "$SEC_USER_AGENT" https://www.sec.gov/files/company_tickers.json -o ~/.cache/assay-sec/company_tickers.json`
 - Each passage is a sentence of that Item 1, chosen by code; it is null if none holds a shared word. No text is generated.
 - `problem` says why nothing can be ranked (for example, the subject's Item 1 could not be read).

@@ -213,7 +213,7 @@ class Terms(unittest.TestCase):
         self.assertEqual(self.terms(both, both, common={"api"})[0], ["menu"])
 
     def test_industry_words_are_found_only_in_large_groups(self):  # a fifth of 100 or more companies
-        software = [Counter({"apis" if n < 20 else "api" if n < 0 else "other": 1, "menu": int(n < 19)}) for n in range(100)]
+        software = [Counter(["apis"] * (n < 20) + ["menu"] * (n < 19) + ["other"]) for n in range(100)]
         oil = [Counter({"drilling": 9}) for _ in range(99)]
         bags = dict(enumerate(software + oil))
         groups = {i: "73" if i < 100 else "13" for i in bags}

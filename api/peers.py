@@ -14,6 +14,9 @@ BOILERPLATE = re.compile(r"(?i)website|www\.|sec\.gov|forward-looking|incorporat
                          r"annual report|form 10-k|table of contents|emerging growth|smaller reporting")
 # Which shared words are worth showing. None of this touches the ranking.
 USES, USES_IF_COMMON, COMMON = 3, 10, 0.25  # a word in a quarter of the filings must be used far more to mean something
+# A word a fifth of a large industry group uses ("api" in software) does not tell its companies apart.
+# Provisional. Only large groups: in a small one such words ("drilling", "dealer") are what peers have in common.
+GROUP_MIN, GROUP_COMMON = 100, 0.2
 OLD_MONTHS = 18
 
 
@@ -27,11 +30,25 @@ def singular(word, vocabulary):
     return word
 
 
-def useful_terms(q, d, subject, peer, vocabulary, company_counts, proper, n):
+def industry_words(bags, groups, vocabulary):
+    """{2-digit SIC group: words too common there to be useful}, for groups of GROUP_MIN companies or more."""
+    out = {}
+    for group, size in Counter(groups.values()).items():
+        if group and size >= GROUP_MIN:
+            used = Counter()
+            for i, bag in bags.items():
+                if groups[i] == group:
+                    used.update({singular(w, vocabulary) for w in bag})
+            out[group] = {w for w, n in used.items() if n >= GROUP_COMMON * size}
+    return out
+
+
+def useful_terms(q, d, subject, peer, vocabulary, company_counts, proper, n, common=frozenset()):
     """(terms, {every form of them: weight}), strongest first.
 
     q, d: ranking weights by word. subject, peer: word counts; subject is None for a typed description.
     company_counts: how many of the n companies use each word, singular and plural together.
+    common: words too common in the industry of the subject or the peer.
     """
     def group(words):
         out = {}
@@ -42,7 +59,7 @@ def useful_terms(q, d, subject, peer, vocabulary, company_counts, proper, n):
     mine, theirs, ours = group(q), group(d), group(subject or {})
     their_bag = group(peer)
     found = {}
-    for key in mine.keys() & theirs.keys():
+    for key in (mine.keys() & theirs.keys()) - common:
         forms = set(mine[key]) | set(theirs[key]) | set(ours.get(key, ())) | set(their_bag.get(key, ()))
         need = USES_IF_COMMON if company_counts[key] > COMMON * n else USES
         if sum(peer[f] for f in their_bag.get(key, ())) < need:
@@ -81,7 +98,7 @@ class Index:
         self.proper = set(meta.get("proper", []))
         self.companies, self.bags = {}, {}
         for row in con.execute(
-                "SELECT c.id, c.cik, c.ticker, c.cover_ticker, c.name, c.state, c.sic_code, c.sic_description, c.word_counts, "
+                "SELECT c.id, c.cik, c.ticker, c.cover_ticker, c.unlisted, c.name, c.state, c.sic_code, c.sic_description, c.word_counts, "
                 "f.id AS filing_id, f.accession_number, f.form, f.filed_date, f.period_end, f.document_url "
                 "FROM companies c JOIN filings f ON f.id = c.description_filing_id"):
             company = dict(row)
@@ -91,6 +108,8 @@ class Index:
         self.company_counts = Counter()
         for bag in self.bags.values():
             self.company_counts.update({singular(w, self.vocabulary) for w in bag})
+        self.groups = {i: (c["sic_code"] or "")[:2] for i, c in self.companies.items()}
+        self.industry_words = industry_words(self.bags, self.groups, self.vocabulary)
         self._cache = {}
 
     def query(self, screen):
@@ -144,8 +163,9 @@ class Index:
         query, subject = self.query(screen)
         _, vector, q, _ = self.scores(screen)
         d = vector(self.bags[company_id])
+        common = set().union(*(self.industry_words.get(self.groups.get(c["id"]), ()) for c in (subject, self.companies[company_id]) if c))
         terms, weights = useful_terms(q, d, self.bags[subject["id"]] if subject else None, self.bags[company_id],
-                                      self.vocabulary | set(query), self.company_counts, self.proper, len(self.bags))
+                                      self.vocabulary | set(query), self.company_counts, self.proper, len(self.bags), common)
         # with no useful term a weak match is still quoted on whatever is shared
         return terms, weights or {w: x * d[w] for w, x in q.items() if w in d}
 
