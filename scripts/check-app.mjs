@@ -112,7 +112,7 @@ for (const [label, viewport, extra] of [
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Peers of a typed description')
   await page.getByText('Starting from a company usually works better').waitFor()
   await page.getByText('weak match', { exact: true }).first().waitFor()
-  await page.getByText('SYY · ticker from 10-K filed').waitFor()
+  await page.getByText('OLO · ticker from 10-K filed').waitFor()
   await page.getByRole('button', { name: /^Why this peer: / }).first().click()
   assert.equal(await panel.locator('blockquote').count(), 1)
   await page.keyboard.press('Escape')
