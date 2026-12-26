@@ -7,6 +7,9 @@ const SMALL = 'min-h-8 border px-2 text-xs pointer-coarse:min-h-11 pointer-coars
 
 const OLD = 'old filing, may no longer be listed'
 
+/** A symbol read from a cover page is shown as such: it has not been checked. */
+const coverTicker = (c: Company) => c.cover_ticker && `${c.cover_ticker} · ticker from 10-K filed ${c.filing.filed_date}`
+
 const readId = () => Number(new URLSearchParams(location.search).get('screen')) || null
 
 export function PeerFinder() {
@@ -79,7 +82,7 @@ function CompanySearch({ label, onPick, onError }: { label: string; onPick: (c: 
           {items.map((c) => (
             <li key={c.id}>
               <button type="button" className="min-h-11 w-full px-3 py-1 text-left text-sm hover:text-amber" onClick={() => { onPick(c); setQ('') }}>
-                {c.name} <span className="text-soft">{[c.ticker, c.state, `10-K filed ${c.filing.filed_date}`].filter(Boolean).join(' · ')}</span>
+                {c.name} <span className="text-soft">{[c.ticker ?? coverTicker(c), c.state, `10-K filed ${c.filing.filed_date}`].filter(Boolean).join(' · ')}</span>
                 {c.old_filing && <span className="text-amber"> · {OLD}</span>}
               </button>
             </li>
@@ -346,6 +349,7 @@ function PeerTable({ caption, rows, ranked, picks, onChoose, onWhy }: {
                 </td>
                 <th role="rowheader" scope="row" className="!text-left !text-white">
                   {p.name}{p.ticker && <span className="text-soft"> {p.ticker}</span>}
+                  {p.cover_ticker && <span className="block text-xs text-soft">{coverTicker(p)}</span>}
                   {p.old_filing && <span className="block text-xs text-amber">{OLD}</span>}
                 </th>
                 <td role="cell" className="!py-0.5 !text-left">

@@ -23,12 +23,15 @@ for (const [label, viewport, extra] of [
   const pressed = (name) => page.getByRole('button', { name, exact: true }).getAttribute('aria-pressed')
   const saved = () => page.getByText('Saved', { exact: true }).waitFor()
   const noSideScroll = async () => {
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: page scrolls sideways`)
+    const fits = (width) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+      .then((ok) => assert.ok(ok, `${label}: page scrolls sideways at ${width}px`))
+    await fits(viewport.width)
     // the page can fit while a table scrolls inside its own box
     const inside = () => page.locator('.scroll-x').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length)
     if (label === 'mobile') {
       for (const width of [320, viewport.width]) {
         await page.setViewportSize({ width, height: viewport.height })
+        await fits(width)
         assert.equal(await inside(), 0, `results scroll sideways at ${width}px`)
       }
     }
@@ -109,6 +112,7 @@ for (const [label, viewport, extra] of [
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Peers of a typed description')
   await page.getByText('Starting from a company usually works better').waitFor()
   await page.getByText('weak match', { exact: true }).first().waitFor()
+  await page.getByText('SYY · ticker from 10-K filed').waitFor()
   await page.getByRole('button', { name: /^Why this peer: / }).first().click()
   assert.equal(await panel.locator('blockquote').count(), 1)
   await page.keyboard.press('Escape')

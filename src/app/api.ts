@@ -1,6 +1,6 @@
 export type Filing = { accession_number: string; form: string; filed_date: string; period_end: string; document_url: string }
 export type Company = {
-  company_id: number; cik: string; ticker: string | null; name: string; state: string | null
+  company_id: number; cik: string; ticker: string | null; cover_ticker: string | null; name: string; state: string | null
   sic_code: string | null; sic_description: string | null; filing: Filing; old_filing: boolean
 }
 export type Passage = { citation_id: number; passage: string; locator: string }

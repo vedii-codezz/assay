@@ -156,7 +156,7 @@ def now():
 
 def public(c):
     """A company as the API shows it, with the 10-K its description comes from."""
-    return {"company_id": c["id"], "cik": c["cik"], "ticker": c["ticker"], "name": c["name"], "state": c["state"],
+    return {"company_id": c["id"], "cik": c["cik"], "ticker": c["ticker"], "cover_ticker": c["cover_ticker"], "name": c["name"], "state": c["state"],
             "sic_code": c["sic_code"], "sic_description": c["sic_description"],
             "old_filing": peers.old_filing(c["filed_date"]),
             "filing": {"accession_number": c["accession_number"], "form": c["form"], "filed_date": c["filed_date"],

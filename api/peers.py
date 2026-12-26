@@ -81,7 +81,7 @@ class Index:
         self.proper = set(meta.get("proper", []))
         self.companies, self.bags = {}, {}
         for row in con.execute(
-                "SELECT c.id, c.cik, c.ticker, c.name, c.state, c.sic_code, c.sic_description, c.word_counts, "
+                "SELECT c.id, c.cik, c.ticker, c.cover_ticker, c.name, c.state, c.sic_code, c.sic_description, c.word_counts, "
                 "f.id AS filing_id, f.accession_number, f.form, f.filed_date, f.period_end, f.document_url "
                 "FROM companies c JOIN filings f ON f.id = c.description_filing_id"):
             company = dict(row)

@@ -130,7 +130,8 @@ The values the screen can filter on.
 - `terms` are shared words worth showing, strongest first; they do not change the score. Singular and plural are one term (`forms` lists both). Each filing must use it at least 3 times, or 10 when more than a quarter of companies use it; a typed description needs it once. Names, brands and places (hardly ever lowercase, not all capitals, in few filings) are left out.
 - `weak` is true with fewer than two terms, and `why_note` starts with "Weak match".
 - Each company also has `old_filing`: its 10-K was filed more than 18 months ago. A missing `ticker` says nothing about whether it is listed.
-- `ticker` comes from SEC's company file, else the latest 10-K's cover page (common stock only; not from a combined filing).
+- `ticker` comes from SEC's company file. When that lists none, `cover_ticker` is the common stock symbol on the latest 10-K's cover page (not from a combined filing). It is shown as "ticker from 10-K filed <date>" and is not used to search, match or price. It is left out when another company now has the symbol.
+- To check cover symbols against SEC's current list, download it once and run the loader again: a match becomes `ticker`, a symbol now belonging to another company is dropped. `curl --compressed -A "$SEC_USER_AGENT" https://www.sec.gov/files/company_tickers.json -o ~/.cache/assay-sec/company_tickers.json`
 - Each passage is a sentence of that Item 1, chosen by code; it is null if none holds a shared word. No text is generated.
 - `problem` says why nothing can be ranked (for example, the subject's Item 1 could not be read).
 - `enterprise_value` is not returned yet: there are no prices.

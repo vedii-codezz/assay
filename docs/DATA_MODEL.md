@@ -62,6 +62,7 @@ CREATE TABLE companies (
   id                    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   cik                   text NOT NULL UNIQUE,
   ticker                text,
+  cover_ticker          text,  -- from a 10-K cover page, unchecked: shown, never used to search, match or price
   name                  text NOT NULL,
   country               char(2) NOT NULL DEFAULT 'US',
   state                 text,

@@ -2,7 +2,8 @@
 CREATE TABLE IF NOT EXISTS companies (
   id                    integer PRIMARY KEY,
   cik                   text NOT NULL UNIQUE,
-  ticker                text,
+  ticker                text,     -- from SEC's company files: used to search and match
+  cover_ticker          text,     -- from a 10-K cover page, not yet checked: shown only
   name                  text NOT NULL,
   former_names          text NOT NULL DEFAULT '',
   state                 text,     -- US state code, or the country / province name

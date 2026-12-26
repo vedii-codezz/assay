@@ -42,6 +42,42 @@ def cover_ticker(document):
     return common.pop() if len(common) == 1 else None
 
 
+def symbol_key(symbol):
+    return symbol.upper().replace(".", "-").replace(" ", "-")
+
+
+def settle_tickers(companies, listed):
+    """Set "ticker" and "cover_ticker". listed: {symbol: cik} from SEC's company_tickers.json, if downloaded.
+
+    A cover symbol becomes the ticker only when that list gives it to the same company. It is dropped
+    when the list, another company's SEC ticker or a newer cover page gives it to someone else.
+    """
+    listed = {symbol_key(s): cik for s, cik in listed.items()}
+    owner = {symbol_key(c["ticker"]): c["cik"] for c in companies if c["ticker"]}
+    owner.update(listed)
+    covers = {}
+    for c in sorted(companies, key=lambda c: c["filing"]["filed"]):
+        if not c["ticker"] and c["cover"]:
+            covers[symbol_key(c["cover"])] = c["cik"]  # the newest wins
+    for c in companies:
+        symbol, c["cover_ticker"] = c.pop("cover"), None
+        if c["ticker"] or not symbol:
+            continue
+        key = symbol_key(symbol)
+        if listed.get(key) == c["cik"]:
+            c["ticker"] = symbol
+        elif owner.get(key, c["cik"]) == c["cik"] and covers[key] == c["cik"]:
+            c["cover_ticker"] = symbol
+
+
+def listed_tickers():
+    """SEC's current ticker list, {} until someone downloads it (docs/API.md)."""
+    path = R.CACHE / "company_tickers.json"
+    if not path.exists():
+        return {}
+    return {row["ticker"]: str(row["cik_str"]) for row in json.loads(path.read_text()).values()}
+
+
 def proper_nouns(texts):
     """Names, brands and places: hardly ever lowercase, not an acronym, and in few filings."""
     seen, lower, acronym, filings = Counter(), Counter(), Counter(), Counter()
@@ -63,7 +99,7 @@ def latest(filings):
 def save(con, companies, names, ordinary):
     """companies: dicts with cik, name, ..., text, counts and filing {accession, form, filed, period, url}."""
     for c in companies:
-        fields = ("ticker", "name", "former_names", "state", "sic_code", "sic_description")
+        fields = ("ticker", "cover_ticker", "name", "former_names", "state", "sic_code", "sic_description")
         con.execute(
             f"INSERT INTO companies (cik, {', '.join(fields)}) VALUES ({', '.join('?' * (len(fields) + 1))}) "
             f"ON CONFLICT (cik) DO UPDATE SET {', '.join(f'{f} = excluded.{f}' for f in fields)}",
@@ -109,15 +145,16 @@ def downloaded():
         state = address.get("stateOrCountry" if us else "stateOrCountryDescription")
         companies.append({
             "cik": str(cik), "name": c["name"], "former_names": "; ".join(c["names"][1:]),
+            "ticker": (info.get("tickers") or [None])[0],
             # SEC's company file lists none for some listed companies (Sysco); the 10-K's cover page does
-            "ticker": (info.get("tickers") or [None])[0]
-            or cover_ticker(gzip.decompress(R.document(cik, newest).read_bytes()).decode("utf-8", "replace")),
+            "cover": None if info.get("tickers") else cover_ticker(gzip.decompress(R.document(cik, newest).read_bytes()).decode("utf-8", "replace")),
             "state": state or None,
             "sic_code": c["sic"] or None, "sic_description": info.get("sicDescription") or None,
             "text": raw[acc], "counts": Counter(R.words(raw[acc], names, ordinary)),
             "filing": {"accession": acc, "form": filing["form"], "filed": filing["filed"], "period": filing["report_date"],
                        "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/{filing['document']}"},
         })
+    settle_tickers(companies, listed_tickers())
     return companies, names, ordinary
 
 
