@@ -12,6 +12,7 @@ The Peer Finder and Valuation endpoints below are built (`api/main.py`). Everyth
 | --- | --- | --- |
 | Peer Finder | GET | `/companies` |
 | Peer Finder | GET | `/filters` |
+| Peer Finder | GET | `/screens` |
 | Peer Finder | POST | `/screens` |
 | Peer Finder | GET | `/screens/{screen_id}` |
 | Peer Finder | PATCH | `/screens/{screen_id}` |
@@ -77,6 +78,11 @@ A **company** in responses is `{ "company_id", "cik", "ticker", "name", "state",
 The values the screen can filter on.
 
 - 200: `{ "sic": [{ "code", "description", "count" }], "states": [{ "code", "count" }], "companies": 866 }`
+
+### GET /screens
+Every saved screen, newest first (by when it was created). Read-only; no paging.
+
+- 200: `{ "items": [{ "id", "name", "subject_name", "as_of_date", "peer_count" }] }`. `peer_count` counts the included peers. No screens gives an empty list.
 
 ### POST /screens
 

@@ -21,7 +21,7 @@ export type Citation = {
   period_start?: string | null; period_end?: string
 }
 export type Figure = {
-  value: number | null; status: 'ok' | 'NA' | 'NM'; na_detail: string | null; formula: string | null; unit?: string
+  value: number | null; status: 'ok' | 'NA' | 'NM'; na_reason: string | null; na_detail: string | null; formula: string | null; unit?: string
   flags: string[]; review: string[]; inputs: Input[]; review_status?: string
 }
 export type Input = { name: string; value: number | null; unit: string; citation: Citation | null; from?: Figure }
@@ -59,6 +59,9 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   } catch {
     throw new Error(DOWN)
   }
-  if (!response.ok) throw new Error(data.error?.message ?? DOWN)
+  if (!response.ok) throw Object.assign(new Error(data.error?.message ?? DOWN), { code: data.error?.code as string | undefined })
   return data as T
 }
+
+/** A row of GET /screens. */
+export type SavedScreen = { id: number; name: string; subject_name: string; as_of_date: string; peer_count: number }
