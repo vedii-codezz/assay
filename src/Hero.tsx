@@ -27,7 +27,7 @@ const SPOTS = [
 export function Hero() {
   const ref = useRef<HTMLDivElement>(null)
   const [lit, setLit] = useState(false)
-  const [pin] = useState(can3d) // reserved before first paint, so links land right; scale.js gives it up if the 3D fails
+  const [pin, setPin] = useState(can3d) // reserved before first paint, so links land right; scale.js gives it up if the 3D fails
   const [calm, setCalm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [panel, setPanel] = useState<{ spot: (typeof SPOTS)[number]; left: boolean } | null>(null)
   const shown = useRef(SPOTS[0]) // the words stay while the panel closes
@@ -66,7 +66,7 @@ export function Hero() {
     let stop: (() => void) | undefined
     let gone = false
     const load = () =>
-      import('./scale/scale.js').then(({ mountScale }) => { if (!gone) stop = mountScale(ref.current!, TALL) }, () => {}) // no 3D file: the still stays
+      import('./scale/scale.js').then(({ mountScale }) => { if (!gone) stop = mountScale(ref.current!, TALL) }, () => setPin(false)) // no 3D file: the still stays, with no pinned stretch
     // after everything else, so the words and picture never wait for it
     if (document.readyState === 'complete') load()
     else addEventListener('load', load, { once: true })

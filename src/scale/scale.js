@@ -191,7 +191,7 @@ function run(root, tallQuery) {
     const blendMat = new THREE.ShaderMaterial({ ...plain, uniforms: { a: { value: null }, b: { value: now2d.texture }, k: { value: 1 } }, blending: THREE.NoBlending,
       fragmentShader: 'varying vec2 u;uniform sampler2D a,b;uniform float k;void main(){vec4 old=texture2D(a,u),c=texture2D(b,u);bool ok=c.r>=0.&&c.g>=0.&&c.b>=0.&&c.a>=0.&&c.r<4.&&c.g<4.&&c.b<4.;gl_FragColor=k==1.?(ok?c:vec4(0.)):mix(old,ok?c:old,k);}' })
     const showMat = new THREE.ShaderMaterial({ ...plain, uniforms: { t: { value: null }, uP: { value: 0 }, uCore: { value: new THREE.Vector2(.5, .25) }, uRatio: { value: 1.6 }, uReach: { value: .34 } }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      fragmentShader: `varying vec2 u;uniform sampler2D t;uniform float uP;${RELEASE}void main(){vec4 c=texture2D(t,u);if(uP>0.)c*=1.-smoothstep(release(u)-.012,release(u),uP);gl_FragColor=vec4(c.rgb/max(c.a,1e-4),1.);
+      fragmentShader: `varying vec2 u;uniform sampler2D t;uniform float uP;${RELEASE}void main(){vec4 c=texture2D(t,u);if(uP>0.)c*=1.-smoothstep(release(u),release(u)+.04,uP);gl_FragColor=vec4(c.rgb/max(c.a,1e-4),1.);
         #include <tonemapping_fragment>
         ${GRADE}
         gl_FragColor=vec4(gl_FragColor.rgb*c.a,c.a);}` })
@@ -241,7 +241,7 @@ function run(root, tallQuery) {
 
     // ---- drawing: only while something moves
     let running = false, looping = false, last = 0, seen = true, hot = 0, slow = 0, count = 0
-    let p = 0, goal = 0, frozen = null, rolled = 0, beat = 0
+    let p = 0, goal = 0, frozen = null, rolled = 0
     const pose = () => {
       table.rotation.set(move.tip, move.turn, 0); beam.rotation.z = move.tilt
       hang.forEach((h, i) => h.rotation.set(move.swing[i][0], 0, -move.tilt + move.swing[i][1]))
@@ -285,7 +285,7 @@ function run(root, tallQuery) {
     const frame = now => {
       const ms = now - last; last = now
       if (quality < 2) rolled += Math.min(ms, 100) / 1000          // slow devices keep the pillars still
-      if (!(++beat % (move.turning && !p ? 4 : 2))) pillars.draw(cam, rolled)   // they creep: half rate looks the same, and dragging keeps the time
+      pillars.draw(cam, rolled)
       if (p !== goal) { p += (goal - p) * Math.min(1, ms / 1000 * 14); if (Math.abs(goal - p) < .002) p = goal; broken() }
       if (p > 0) return pieceFrame(ms)
       if (!running) return
@@ -401,7 +401,7 @@ function run(root, tallQuery) {
 
     resize(); await backdrop.decode()
     if (signal.aborted) return
-    await gl.compileAsync(scene, cam); draw(true)
+    await gl.compileAsync(scene, cam); gl.render(halo, flat); gl.render(pieces, cam); draw(true)   // the burst's shaders and points are ready before the first scroll
     root.dataset.live = ''; $('controls').hidden = $('hint').hidden = false
     setTimeout(() => { if (!signal.aborted && held === null && !p) { move.pressPan(-1); move.release(); wake() } }, 1100)   // one small dip shows that it moves
   }

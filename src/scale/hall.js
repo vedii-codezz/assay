@@ -46,7 +46,7 @@ export function createHall(canvas, grade) {
   const uSize = { value: new THREE.Vector2(1, 1) }
   const material = mirror => new THREE.ShaderMaterial({
     uniforms: { tStone: { value: stone }, uMirror: { value: mirror }, uSize }, side: THREE.DoubleSide,
-    transparent: mirror > 0, depthWrite: true,
+    transparent: true, depthWrite: true,
     vertexShader: `uniform float uMirror;varying vec3 vP,vN,vL;varying float vDeep,vSide;
       void main(){
         vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);
@@ -64,9 +64,10 @@ export function createHall(canvas, grade) {
         float fill=.11+.10*max(0.,n.z)+.10*smoothstep(5.,0.,vP.y);
         vec3 c=vec3(.150,.090,.042)*max(.08,1.7*s-.45)*(.6+.8*grain)*(fill*.55+lamp);
         vec2 q=gl_FragCoord.xy/uSize-vec2(.17,1.02);c*=1.+1.3*exp(-q.x*q.x*22.-q.y*q.y*3.5);   // the shaft of light
-        c*=pow(.86,max(0.,vDeep-1.3)/${GAP.toFixed(1)}*1.6)*smoothstep(29.,19.,vDeep);        // gone before it wraps
-        float a=1.;
-        if(uMirror>0.)a=.34*exp(-(vP.y-(${FLOOR}))*1.1);
+        c*=pow(.86,max(0.,vDeep-1.3)/${GAP.toFixed(1)}*1.6);
+        float a=smoothstep(29.,19.,vDeep);                           // clear, not black, before it wraps
+        if(uSize.y>uSize.x)a*=smoothstep(.76,.46,gl_FragCoord.y/uSize.y);      // on phones their tops are lost in the dark
+        if(uMirror>0.)a*=.34*exp(-(vP.y-(${FLOOR}))*1.1);
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         ${grade}

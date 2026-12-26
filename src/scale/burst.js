@@ -55,7 +55,7 @@ export function createBurst(sources, parts, count, grade) {
       void main(){
         mat4 m=uPart[int(aPart)];vec3 w=(m*vec4(position,1.)).xyz,wn=normalize(mat3(m)*normal);
         vec4 c0=projectionMatrix*viewMatrix*vec4(w,1.);vec2 uv=c0.xy/c0.w*.5+.5;
-        float go=release(uv),t=max(0.,uP-go),k=1.-exp(-t*4.5),front=step(0.,dot(wn,cameraPosition-w));
+        float go=release(uv),t=max(0.,uP-go),k=1.-exp(-t*t*24.),front=step(0.,dot(wn,cameraPosition-w));
         // neighbours leave together, so it tears into pieces before it turns to dust
         vec3 cell=floor(w*11.),chunk=fract(sin(vec3(dot(cell,vec3(12.9,78.2,37.7)),dot(cell,vec3(39.3,11.1,83.1)),dot(cell,vec3(73.2,52.2,9.1))))*43758.5453)-.5;
         vec3 away=normalize(w-uFrom+wn*.12+chunk*.55+(aSeed.xyz-.5)*.45);
@@ -69,7 +69,7 @@ export function createBurst(sources, parts, count, grade) {
         vec4 f=texture2D(tFrame,uv);float seenC=step(.35,f.a)*front;
         vec3 col=mix(aBase,f.rgb/max(f.a,1e-4),seenC);
         vec3 dust=col*min(1.,.34/max(.001,dot(col,vec3(.3,.6,.1))));        // pale paper would pile up into a white cloud
-        vC=mix(col,dust*1.35+vec3(.15,.078,.016)*(.4+aSeed.z),loose);
+        vC=mix(col,dust*1.35+vec3(.15,.078,.016)*(.4+aSeed.z),smoothstep(0.,.09,t));
         vFly=smoothstep(0.,.14,t);
         float solid=step(go-.012,uP)*max(seenC,smoothstep(.02,.1,t));
         vA=solid*(1.-smoothstep(.66+.18*aSeed.y,.82+.18*aSeed.y,uP))*smoothstep(1.,2.6,-mv.z);

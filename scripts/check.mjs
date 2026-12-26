@@ -361,6 +361,19 @@ for (const [label, viewport, extra] of [['desktop', { width: 1440, height: 900 }
   await context.close()
 }
 
+// a 3D file that never arrives leaves no empty scroll
+for (const file of [/\/assets\/scale-[^/]*\.js$/, /scale\.glb$/]) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  let aborted = 0
+  await page.route(file, (route) => { aborted++; return route.abort() })
+  await page.goto(URL)
+  await page.waitForFunction(() => !document.querySelector('.hero-track[data-pin]'), null, { timeout: 20000 })
+  assert.ok(aborted > 0, `${file} was asked for`)
+  assert.equal(await page.evaluate(() => document.querySelector('.hero-track').offsetHeight - document.querySelector('.hero').offsetHeight), 0, `${file}: no extra scroll`)
+  await context.close()
+}
+
 // no horizontal page scroll
 for (const width of [320, 390, 768, 1024, 1366, 1440, 1920]) {
   const { page, context } = await open({ width, height: width === 1366 ? 650 : 800 })
