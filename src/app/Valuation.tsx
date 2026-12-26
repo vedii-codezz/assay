@@ -50,10 +50,10 @@ function reason(f: Figure) {
 }
 const number = (v: number, digits = 0) => v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
-/** Rounded here, for display only. */
-function show(value: number | null, unit = 'currency') {
+/** Rounded here, for display only. A ratio does not say which multiple it is: the caller does. */
+function show(value: number | null, unit = 'currency', metric?: Metric) {
   if (value === null) return 'NA'
-  if (unit === 'ratio') return `${number(value, 1)}x`
+  if (unit === 'ratio') return `${number(value, metric === 'ev_revenue' ? 2 : 1)}x`
   if (unit === 'shares') return number(value)
   const sign = value < 0 ? '−' : ''
   const size = Math.abs(value)
@@ -62,14 +62,14 @@ function show(value: number | null, unit = 'currency') {
 }
 const unitOf = (f: Figure) => f.unit ?? f.inputs[0]?.unit ?? 'currency'
 
-type Open = (title: string, figure: Figure) => void
+type Open = (title: string, figure: Figure, metric?: Metric) => void
 
 /** A figure that opens its inputs; NA and NM show why. */
-function Value({ figure: f, title, onOpen, large }: { figure: Figure; title: string; onOpen: Open; large?: boolean }) {
-  const text = f.value === null ? f.status : show(f.value, unitOf(f))
+function Value({ figure: f, title, metric, onOpen, large }: { figure: Figure; title: string; metric?: Metric; onOpen: Open; large?: boolean }) {
+  const text = f.value === null ? f.status : show(f.value, unitOf(f), metric)
   return (
     <span className="inline-block">
-      <button className={`src-btn ${large ? 'text-xl sm:text-2xl' : ''}`} aria-label={`${title}: ${text}, show inputs`} onClick={() => onOpen(title, f)}>
+      <button className={`src-btn ${large ? 'text-xl sm:text-2xl' : ''}`} aria-label={`${title}: ${text}, show inputs`} onClick={() => onOpen(title, f, metric)}>
         {text}
       </button>
       {f.value === null && <span className={`block max-w-56 text-xs whitespace-normal ${f.na_reason === 'no_price' ? 'text-soft' : 'text-amber'}`}>{reason(f)}</span>}
@@ -91,8 +91,9 @@ function Source({ citation: c }: { citation: Citation }) {
 
 /** The inputs of one figure. A calculated input opens its own; an average's inputs are the rows' multiples. */
 function Trail({ path, resolve, onOpen, onBack, onClose }: {
-  path: { title: string; figure: Figure }[]; resolve: (i: Input) => Figure | undefined; onOpen: Open; onBack: () => void; onClose: () => void
+  path: { title: string; figure: Figure; metric?: Metric }[]; resolve: (i: Input) => Figure | undefined; onOpen: Open; onBack: () => void; onClose: () => void
 }) {
+  const { metric } = path[0] // the figure first opened: every ratio under it is the same multiple
   const { title, figure: f } = path[path.length - 1]
   return (
     <div className="p-4 sm:p-6">
@@ -103,7 +104,7 @@ function Trail({ path, resolve, onOpen, onBack, onClose }: {
           <button className={BTN} onClick={onClose}>close</button>
         </span>
       </div>
-      <p className="mt-3 text-xl">{f.value === null ? f.status : show(f.value, unitOf(f))}</p>
+      <p className="mt-3 text-xl">{f.value === null ? f.status : show(f.value, unitOf(f), metric)}</p>
       {f.na_detail && <p className="text-sm break-words text-amber">{words(f.na_detail)}</p>}
       {f.formula && <p className="mt-1 text-sm break-words text-soft">= {words(f.formula)}</p>}
       {f.review_status === 'needs_review' && <p className="mt-2 text-sm text-soft">Needs review: no person has checked this</p>}
@@ -118,8 +119,8 @@ function Trail({ path, resolve, onOpen, onBack, onClose }: {
                 <span className="flex items-center justify-between gap-3">
                   <span className="min-w-0 break-words">{words(i.name)}</span>
                   {from
-                    ? <button className="src-btn" aria-label={`Inputs of ${words(i.name)}`} onClick={() => onOpen(words(i.name), from)}>{from.value === null ? from.status : show(from.value, i.unit)}</button>
-                    : <span>{show(i.value, i.unit)}</span>}
+                    ? <button className="src-btn" aria-label={`Inputs of ${words(i.name)}`} onClick={() => onOpen(words(i.name), from)}>{from.value === null ? from.status : show(from.value, i.unit, metric)}</button>
+                    : <span>{show(i.value, i.unit, metric)}</span>}
                 </span>
                 {i.citation && <Source citation={i.citation} />}
               </li>
@@ -187,7 +188,64 @@ function PriceEntry({ companyId, name, price, labelled, onSaved, onError }: {
   )
 }
 
-function Fetch({ companyId, name, configured, problem, onSaved, onError }: { companyId: number; name: string; configured: boolean; problem: string | null; onSaved: () => void; onError: (m: string) => void }) {
+/** The peers without SEC data, fetched one at a time: the server takes one anyway, and SEC limits the rate. */
+function FetchAll({ rows, configured, busy, onBusy, onFetched }: { rows: Row[]; configured: boolean; busy: boolean; onBusy: (b: boolean) => void; onFetched: () => void }) {
+  const [progress, setProgress] = useState('')
+  const [failed, setFailed] = useState<{ id: number; name: string; message: string }[]>([])
+  const stopped = useRef(false)
+  useEffect(() => {
+    stopped.current = false
+    return () => { stopped.current = true }
+  }, [])
+  const missing = rows.filter((r) => !r.fetched && !r.data_problem)
+  const unreadable = rows.filter((r) => !r.fetched && r.data_problem).length
+  // a company fetched since, from its own row, is no longer a failure
+  const errors = failed.filter((e) => missing.some((r) => r.company.company_id === e.id))
+
+  const run = async () => {
+    onBusy(true)
+    setFailed([])
+    for (const [n, { company: c }] of missing.entries()) {
+      if (stopped.current) return
+      setProgress(`Fetching ${n + 1} of ${missing.length}: ${c.name}`)
+      try {
+        await api(`/companies/${c.company_id}/financials`, 'POST')
+        onFetched()
+      } catch (e) {
+        setFailed((all) => [...all, { id: c.company_id, name: c.name, message: (e as Error).message }])
+      }
+    }
+    setProgress('')
+    onBusy(false)
+  }
+
+  if (!missing.length && !unreadable) return null
+  return (
+    <div id="sec-setup" className="border border-line p-3 text-sm">
+      {missing.length > 0 && <p>{missing.length} of {rows.length} included peers still {missing.length === 1 ? 'needs' : 'need'} SEC data.</p>}
+      {unreadable > 0 && <p className="text-amber">{unreadable} {unreadable === 1 ? 'peer has' : 'peers have'} SEC data on disk that could not be read: see {unreadable === 1 ? 'its row' : 'their rows'}. Fetching again does not replace it.</p>}
+      {missing.length > 0 && (configured
+        ? <button className={`${BTN} mt-2`} disabled={busy} onClick={() => void run()}>{busy ? 'fetching…' : 'fetch all from SEC'}</button>
+        : (
+          <>
+            <p className="mt-2 text-amber">To fetch them, SEC asks every program to say who is calling.</p>
+            <p className="mt-2">Stop the server, then start it with your own name and email:</p>
+            <code className="mt-2 block text-xs break-all">{RUN}</code>
+            <p className="mt-2 text-xs text-soft">The value stays in your shell. ASSAY does not store it.</p>
+          </>
+        ))}
+      <p role="status" className="mt-2 break-words empty:hidden">{progress}</p>
+      {errors.length > 0 && (
+        <div role="alert" className="mt-2 text-amber">
+          <p>Could not fetch:</p>
+          <ul className="list-disc pl-5 break-words">{errors.map((e) => <li key={e.id}>{e.name}: {e.message}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Fetch({ companyId, name, configured, problem, disabled, onSaved, onError }: { companyId: number; name: string; configured: boolean; problem: string | null; disabled: boolean; onSaved: () => void; onError: (m: string) => void }) {
   const [busy, setBusy] = useState(false)
   const fetch_ = () => {
     setBusy(true)
@@ -198,7 +256,7 @@ function Fetch({ companyId, name, configured, problem, onSaved, onError }: { com
     <p className="text-xs text-amber">
       SEC financial data not downloaded.{' '}
       {configured
-        ? <button className={BTN} disabled={busy} aria-label={`Fetch SEC data for ${name}`} onClick={fetch_}>{busy ? 'fetching…' : 'fetch from SEC'}</button>
+        ? <button className={BTN} disabled={busy || disabled} aria-label={`Fetch SEC data for ${name}`} onClick={fetch_}>{busy ? 'fetching…' : 'fetch from SEC'}</button>
         : <a className="underline underline-offset-4" href="#sec-setup">See how to turn fetching on</a>}
     </p>
   )
@@ -224,8 +282,11 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
   const onError = setError
   const [metric, setMetric] = useState<Metric>('ev_ebitda')
   const [out, setOut] = useState<Valued>()
-  const [path, setPath] = useState<{ title: string; figure: Figure }[]>([])
+  const [path, setPath] = useState<{ title: string; figure: Figure; metric?: Metric }[]>([])
   const latest = useRef(0)
+  const [fetching, setFetching] = useState(false)
+  // bumped after each fetch, so the reload asks for the multiple on screen now, not the one when the run began
+  const [fetched, setFetched] = useState(0)
 
   const load = useCallback(() => {
     const call = ++latest.current
@@ -242,7 +303,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         else setError(e.message)
       })
   }, [id, metric])
-  useEffect(load, [load])
+  useEffect(load, [load, fetched])
 
   if (empty) {
     return (
@@ -264,14 +325,13 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
     )
   }
 
-  const open: Open = (title, figure) => setPath([{ title, figure }])
+  const open: Open = (title, figure, metric) => setPath([{ title, figure, metric }])
   const change = (path_: string, method: string, body: unknown) =>
     api(path_, method, body).then(() => { onError(''); load() }, (e: Error) => onError(e.message))
   const resolve = (i: Input) => i.from ?? out.rows.find((r) => r.company.name === i.name)?.[out.metric]
   const method = METHODS.find(([m]) => m === out.average_method)![1]
   const metricName = METRICS.find(([m]) => m === out.metric)![1]
   const { subject } = out
-  const missingData = out.rows.some((r) => !r.fetched) || !subject.fetched
 
   const statistics: [string, Figure][] = [['Harmonic mean', out.harmonic_mean], ['Median', out.median], ['Mean', out.mean], ['Q1', out.q1], ['Q3', out.q3]]
   const used = `${out.n_used} of ${out.n_total}`
@@ -303,14 +363,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         <Choice label="Multiple" value={metric} options={METRICS} onChange={setMetric} />
         <Choice label="Average" value={out.average_method} options={METHODS} onChange={(v) => void change(`/screens/${id}`, 'PATCH', { average_method: v })} />
       </div>
-      {missingData && !out.sec_configured && (
-        <div id="sec-setup" className="border border-amber p-3 text-sm">
-          <p className="text-amber">To fetch missing financials, SEC asks every program to say who is calling.</p>
-          <p className="mt-2">Stop the server, then start it with your own name and email:</p>
-          <code className="mt-2 block text-xs break-all">{RUN}</code>
-          <p className="mt-2 text-xs text-soft">The value stays in your shell. ASSAY does not store it.</p>
-        </div>
-      )}
+      <FetchAll rows={out.rows} configured={out.sec_configured} busy={fetching} onBusy={setFetching} onFetched={() => setFetched((n) => n + 1)} />
 
       <section aria-labelledby="peers" className="val-wrap">
         <h2 id="peers" className="mb-3 font-serif text-3xl">Peers</h2>
@@ -322,8 +375,8 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
           <tbody role="rowgroup">
             {out.rows.map((r: Row) => {
               const c = r.company
-              const cell = (label: string, figure: Figure) => (
-                <td role="cell" data-label={label}><Value figure={figure} title={`${c.name}: ${label}`} onOpen={open} /></td>
+              const cell = (label: string, figure: Figure, metric?: Metric) => (
+                <td role="cell" data-label={label}><Value figure={figure} title={`${c.name}: ${label}`} metric={metric} onOpen={open} /></td>
               )
               return (
                 <tr role="row" key={c.company_id} data-testid="peer">
@@ -340,11 +393,11 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                     {r.period_end && <span className="block text-xs">Twelve months to {r.period_end}</span>}
                     {r.ebitda_basis && <span className="block text-xs">EBITDA: {words(r.ebitda_basis)}</span>}
                     {r.needs_review.length > 0 && <span className="block text-xs">Needs review: {r.needs_review.map(words).join(', ')} unchecked</span>}
-                    {!r.fetched && <Fetch companyId={c.company_id} name={c.name} configured={out.sec_configured} problem={r.data_problem} onSaved={load} onError={onError} />}
+                    {!r.fetched && <Fetch companyId={c.company_id} name={c.name} configured={out.sec_configured} problem={r.data_problem} disabled={fetching} onSaved={load} onError={onError} />}
                   </th>
                   <td role="cell" data-label="Price, entered by you" className="price"><PriceEntry companyId={c.company_id} name={c.name} price={r.price} onSaved={load} onError={onError} /></td>
                   {cell('Enterprise value', r.enterprise_value)}
-                  {cell('EV/Revenue', r.ev_revenue)}
+                  {cell('EV/Revenue', r.ev_revenue, 'ev_revenue')}
                   {cell('EV/EBITDA', r.ev_ebitda)}
                   {cell('P/E', r.pe)}
                 </tr>
@@ -362,15 +415,15 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
           {statistics.map(([label, figure]) => (
             <div key={label} className={`bg-black p-3 ${label === method ? 'text-amber' : ''}`}>
               <dt className="text-sm text-soft">{label}{label === method && ' (chosen)'}</dt>
-              <dd className="mt-1"><Value figure={figure} title={`${label} ${metricName}`} onOpen={open} large /></dd>
+              <dd className="mt-1"><Value figure={figure} title={`${label} ${metricName}`} metric={out.metric} onOpen={open} large /></dd>
             </div>
           ))}
           <div className="bg-black p-3">
             <dt className="text-sm text-soft">Leave one out</dt>
             <dd className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <Value figure={out.multiple_without_low} title={`Leave-one-out low ${metricName}`} onOpen={open} large />
+              <Value figure={out.multiple_without_low} title={`Leave-one-out low ${metricName}`} metric={out.metric} onOpen={open} large />
               <span className="text-soft">to</span>
-              <Value figure={out.multiple_without_high} title={`Leave-one-out high ${metricName}`} onOpen={open} large />
+              <Value figure={out.multiple_without_high} title={`Leave-one-out high ${metricName}`} metric={out.metric} onOpen={open} large />
               <span className="block w-full text-xs text-soft">{withoutOne}</span>
             </dd>
           </div>
@@ -383,7 +436,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
           <div className="space-y-2">
             {warning(subject.company) && <p className="text-xs text-amber">{capital(warning(subject.company)!)}</p>}
             <Successor company={subject.company} className="text-xs" />
-            {!subject.fetched && <Fetch companyId={subject.company.company_id} name={subject.name} configured={out.sec_configured} problem={subject.data_problem} onSaved={load} onError={onError} />}
+            {!subject.fetched && <Fetch companyId={subject.company.company_id} name={subject.name} configured={out.sec_configured} problem={subject.data_problem} disabled={fetching} onSaved={load} onError={onError} />}
             <p className="max-w-xl text-xs text-soft">Its own filings are used. A share price is needed only to count its options.</p>
             <div className="max-w-xs"><PriceEntry companyId={subject.company.company_id} name={subject.name} price={subject.price} labelled onSaved={load} onError={onError} /></div>
           </div>
@@ -426,7 +479,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                 <th role="rowheader" scope="row">{label}</th>
                 {([['Low (Q1)', low], [method, mid], ['High (Q3)', high]] as const).map(([at, f]) => (
                   <td role="cell" key={at} data-label={at} className={at === method ? 'text-amber' : ''}>
-                    <Value figure={f} title={`${label} at ${at}`} onOpen={open} large={!i} />
+                    <Value figure={f} title={`${label} at ${at}`} metric={out.metric} onOpen={open} large={!i} />
                   </td>
                 ))}
               </tr>
@@ -435,9 +488,9 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         </table>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 text-sm">
           <span>Sensitivity, value per share leaving one peer out:</span>
-          <Value figure={out.sensitivity_low} title="Sensitivity low" onOpen={open} />
+          <Value figure={out.sensitivity_low} title="Sensitivity low" metric={out.metric} onOpen={open} />
           <span>to</span>
-          <Value figure={out.sensitivity_high} title="Sensitivity high" onOpen={open} />
+          <Value figure={out.sensitivity_high} title="Sensitivity high" metric={out.metric} onOpen={open} />
           <span className="text-soft"> · {withoutOne}</span>
         </div>
         <div className="mt-2 empty:hidden"><Flags codes={impliedFlags} className="text-sm" /></div>

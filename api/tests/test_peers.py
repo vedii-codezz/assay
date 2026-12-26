@@ -3,8 +3,10 @@ import importlib.util
 import os
 import re
 import tempfile
+import threading
 import unittest
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from unittest import mock
 
@@ -80,6 +82,29 @@ class PeerFinder(unittest.TestCase):
         self.assertEqual([i["id"] for i in items], [second, first])  # by creation, not by the last change
         self.assertEqual(items[0], {"id": second, "name": "Second", "subject_name": "Subject", "as_of_date": "2026-01-05", "peer_count": 0})
         self.assertEqual(items[1]["peer_count"], 1)  # an excluded company is not a peer
+
+    def test_reading_at_the_same_time_does_not_lock_the_database(self):
+        sid = self.screen(business_description="Pressure gauges.")
+        self.send("PUT", f"/screens/{sid}/peers", {"items": [{"company_id": self.cid("Alpha")}, {"company_id": self.cid("Bravo")}]})  # two: one row leaves no cursor open
+        for first, second in (("", ""), ("", "/peer-candidates"), ("/peer-candidates", "/peer-candidates")):
+            with self.subTest(first=first, second=second):
+                con = db.connect()
+                with con:  # no stored citation, so both requests have one to write
+                    con.execute("UPDATE selected_peers SET why_citation_id = NULL")
+                    con.execute("DELETE FROM citations")
+                con.close()
+                # hold each request at its first passage until the other is there too
+                together, seen, real = threading.Barrier(2, timeout=10), threading.local(), peers.passage
+
+                def passage(*args):
+                    if not getattr(seen, "here", False):
+                        seen.here = True
+                        together.wait()
+                    return real(*args)
+
+                with mock.patch.object(peers, "passage", passage), ThreadPoolExecutor(2) as pool:
+                    codes = list(pool.map(lambda tail: self.client.get(f"/api/v1/screens/{sid}{tail}").status_code, (first, second)))
+                self.assertEqual(codes, [200, 200])
 
     def names(self, screen_id):
         return [i["name"] for i in self.get(f"/screens/{screen_id}/peer-candidates")["items"]]

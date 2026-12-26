@@ -1,4 +1,5 @@
 // Browser check of the Valuation screen. Every price and subject figure here is a made-up TEST value.
+// SEC is never contacted: fetching is stubbed here.
 // Needs `npm run build`, the loaded database, the cached SEC data for the companies below (~/.cache/assay-sec)
 // and an API on a throwaway database, started without SEC_USER_AGENT:
 //   cp data/assay.db /tmp/test.db && ASSAY_DB=/tmp/test.db .venv/bin/uvicorn api.main:app
@@ -99,7 +100,7 @@ for (const [label, viewport, extra] of [
   await loaded()
 
   // worked by hand from the SEC facts (docs/research/valuation-screen-example.md)
-  for (const [metric, value] of [['Enterprise value', '$163.5m'], ['EV/Revenue', '0.4x'], ['EV/EBITDA', '3.7x'], ['P/E', '5.4x']]) {
+  for (const [metric, value] of [['Enterprise value', '$163.5m'], ['EV/Revenue', '0.35x'], ['EV/EBITDA', '3.7x'], ['P/E', '5.4x']]) {
     await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show inputs` }).waitFor()
   }
   await row('Varex').getByText(/Price is over 30 days old/).waitFor()
@@ -143,7 +144,7 @@ for (const [label, viewport, extra] of [
     await dialog.waitFor({ state: 'hidden' })
     return text
   }
-  assert.match(await panelText('EV/Revenue', '0.4x'), /\$462\.7m/)
+  assert.match(await panelText('EV/Revenue', '0.35x'), /\$462\.7m/)
   assert.match(await panelText('EV/EBITDA', '3.7x'), /\$44\.5m/)
   assert.match(await panelText('P/E', '5.4x'), /\$167\.9m[\s\S]*\$31\.2m/)
   assert.match(await panelText('P/E', '5.4x', 'market cap'), /4,197,262/)
@@ -216,6 +217,80 @@ for (const [label, viewport, extra] of [
   problems.splice(errorsBefore, problems.length, ...problems.slice(errorsBefore).filter((p) => !p.includes('502')))
   await page.unrouteAll()
 
+  // fetch all: HNI and two peers the stub calls not fetched. One fails; the others are kept.
+  const stubbed = ['TEGNA', 'Apple', 'HNI CORP'].map((n) => ids.find((c) => c.name.toUpperCase().includes(n.toUpperCase())))
+  const have = new Set(), calls = []
+  let fail2 = true, inFlight = 0, gate
+  await page.route('**/valuation?*', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    for (const r of json.rows) {
+      const stub = stubbed.find((c) => c.name === r.company.name)
+      if (stub) Object.assign(r, { fetched: have.has(stub.id), data_problem: null })
+    }
+    await route.fulfill({ response, json: { ...json, sec_configured: true } })
+  })
+  await page.route('**/financials', async (route) => {
+    const id = Number(route.request().url().match(/companies\/(\d+)/)[1])
+    calls.push(id)
+    assert.equal(++inFlight, 1, 'two fetches at once')
+    await new Promise((r) => (gate = r))
+    inFlight--
+    if (fail2 && id === stubbed[1].id) return route.fulfill({ status: 502, json: { error: { code: 'sec_unavailable', message: 'SEC returned HTTP 503' } } })
+    have.add(id)
+    await route.fulfill({ json: { company_id: id } })
+  })
+  const errorsBeforeAll = problems.length
+  await page.reload()
+  await loaded()
+  const all = page.getByRole('button', { name: /^(fetch all from SEC|fetching…)$/ })
+  const status = page.getByRole('status')
+  // the order of the rows on screen is the order of the calls
+  const order = (await page.getByTestId('peer').locator('th > span:first-child').allInnerTexts())
+    .map((t) => stubbed.find((c) => t.startsWith(c.name))).filter(Boolean)
+  assert.equal(order.length, 3)
+  await page.getByText(`3 of ${PEERS.length} included peers still need SEC data.`).waitFor()
+  await all.click()
+  for (const [n, c] of order.entries()) {
+    await status.getByText(`Fetching ${n + 1} of 3: ${c.name}`).waitFor()
+    assert.equal(await all.isDisabled(), true)
+    if (n === 1) {
+      await shot('13-fetching')
+      // the multiple changes mid-run and must stay changed
+      await page.getByRole('radio', { name: 'EV/Revenue' }).check({ force: true })
+      await page.getByRole('heading', { name: 'Averages of EV/Revenue' }).waitFor()
+    }
+    while (!gate) await page.waitForTimeout(20)
+    const go = gate
+    gate = undefined
+    go()
+  }
+  const failure = page.getByRole('alert').filter({ hasText: 'Could not fetch' })
+  await failure.getByText(`${stubbed[1].name}: SEC returned HTTP 503`).waitFor()
+  await page.getByText(`1 of ${PEERS.length} included peers still needs SEC data.`).waitFor()
+  await page.getByRole('heading', { name: 'Averages of EV/Revenue' }).waitFor()
+  assert.equal(await failure.count(), 1)
+  assert.deepEqual(calls, order.map((c) => c.id))
+  await fits()
+  await shot('14-fetch-failed')
+  // EV/Revenue: two places in the averages and in their inputs
+  const average = page.getByTestId('summary').getByRole('button', { name: /^Harmonic mean EV\/Revenue: \d+\.\d\dx/ })
+  await average.click()
+  const ratios = (await page.getByRole('dialog').innerText()).match(/[\d,.]+x\b/g)
+  assert.ok(ratios.length > 1 && ratios.every((r) => /\.\d\dx$/.test(r)), `EV/Revenue inputs: ${ratios}`)
+  await page.keyboard.press('Escape')
+  // trying again asks only for the one that failed; then the panel goes
+  fail2 = false
+  calls.length = 0
+  await all.click()
+  while (!gate) await page.waitForTimeout(20)
+  gate()
+  await page.getByText(/still needs? SEC data/).waitFor({ state: 'detached' })
+  assert.deepEqual(calls, [stubbed[1].id])
+  assert.equal(await failure.count(), 0)
+  problems.splice(errorsBeforeAll, problems.length, ...problems.slice(errorsBeforeAll).filter((p) => !p.includes('502')))
+  await page.unrouteAll()
+
   // loading, then a failed load, then try again
   const errors = problems.length
   let fail = true, open
@@ -271,8 +346,6 @@ for (const [label, viewport, extra] of [
     await sidebar.getByRole('link', { name: 'Peer Finder' }).click()
     await page.waitForURL(`**?screen=${screen.id}`)
     await page.getByRole('heading', { name: screen.name }).waitFor()
-    // wait for the candidates: leaving mid-request and coming back can fail with “database is locked” (PR #12)
-    await page.getByRole('region', { name: 'Top candidates' }).locator('tbody tr').first().waitFor()
   }
   await kept()
   await kept()
