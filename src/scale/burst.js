@@ -1,7 +1,8 @@
-// The scale in pieces. Points are sampled once on its real surfaces; where each one is at any moment of the
+// The scale in pieces, then three pictures: one set of points throughout. Points are sampled once on its real surfaces; where each one is at any moment of the
 // burst comes only from the point's own seed and the scroll position, so scrolling back rebuilds it exactly.
 import * as THREE from 'three'
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
+import { shapes } from './shapes.ts'
 
 // when the piece of the picture at this spot lets go (0..1 of the burst): from the middle outwards, raggedly.
 // The picture and the points both use it, so one vanishes exactly as the other appears.
@@ -40,18 +41,67 @@ export function createBurst(sources, parts, count, grade) {
   }
   const geo = new THREE.BufferGeometry()
   for (const [name, array, size] of [['position', pos, 3], ['normal', nor, 3], ['aBase', base, 3], ['aSeed', seed, 4], ['aPart', owner, 1]]) geo.setAttribute(name, new THREE.BufferAttribute(array, size))
+  const slots = ['aPeers', 'aPage', 'aChart'].map(name => { const a = new THREE.BufferAttribute(new Float32Array(count * 4), 4); geo.setAttribute(name, a); return a })
+  let across = 0
+  // the order of places from left to right in narrow columns, bottom to top in each: matching two such orders
+  // sends every point somewhere near, so one shape flows into the next instead of crossing into a cloud
+  const ranked = (xyz, size) => {
+    // the value and the point's number packed into one, so the fast numeric sort does it
+    const key = new Float64Array(count), list = new Uint32Array(count), column = Math.ceil(count / 48)
+    const sort = (from, to, axis) => {
+      for (let k = from; k < to; k++) key[k] = Math.round((xyz[list[k] * size + axis] + 8) * 65536) * 131072 + list[k]
+      key.subarray(from, to).sort()
+      for (let k = from; k < to; k++) list[k] = key[k] % 131072
+    }
+    for (let i = 0; i < count; i++) list[i] = i
+    sort(0, count, 0)
+    for (let at = 0; at < count; at += column) sort(at, Math.min(count, at + column), 1)
+    return list
+  }
+  const rest = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) p.fromArray(pos, i * 3).applyMatrix4(parts[owner[i]].matrixWorld).toArray(rest, i * 3)
+  // lay the pictures out for a space 2a wide
+  const layout = a => {
+    if (Math.abs(a - across) < .02) return
+    across = a; uniforms.uA.value = a
+    let from = ranked(rest, 3)
+    Object.values(shapes(count, a)).forEach((made, s) => {
+      const to = ranked(made, 4), out = slots[s].array
+      for (let k = 0; k < count; k++) out.set(made.subarray(to[k] * 4, to[k] * 4 + 4), from[k] * 4)
+      slots[s].needsUpdate = true
+      from = ranked(out, 4)
+    })
+  }
   const uniforms = {
     uPart: { value: [0, 1, 2, 3].map(() => new THREE.Matrix4()) }, tFrame: { value: null }, uP: { value: 0 }, uTime: { value: 0 }, uPx: { value: 3 },
     uCore: { value: new THREE.Vector2(.5, .25) }, uRatio: { value: 1.6 }, uReach: { value: .34 }, uFrom: { value: new THREE.Vector3(0, .42, 0) },
+    uStage: { value: 0 }, uA: { value: 1 }, uBox: { value: new THREE.Vector4(0, 0, .5, .8) }, uTurn: { value: new THREE.Vector2() }, uDot: { value: 2 },
   }
   const mat = new THREE.ShaderMaterial({
     uniforms, transparent: true, depthTest: false, depthWrite: false,
     // premultiplied: solid where it still is the scale, adding light once it flies
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `attribute vec3 aBase;attribute vec4 aSeed;attribute float aPart;
-      uniform mat4 uPart[4];uniform sampler2D tFrame;uniform float uP,uTime,uPx;uniform vec3 uFrom;
-      varying vec3 vC;varying float vA,vFly;
+    vertexShader: `attribute vec3 aBase;attribute vec4 aSeed,aPeers,aPage,aChart;attribute float aPart;
+      uniform mat4 uPart[4];uniform sampler2D tFrame;uniform float uP,uTime,uPx,uStage,uA,uDot;uniform vec3 uFrom;uniform vec4 uBox;uniform vec2 uTurn;
+      varying vec3 vC,vS;varying float vA,vFly,vW;
       ${RELEASE}
+      vec3 ink(float t){vec3 bronze=vec3(.50,.29,.09),paper=vec3(.82,.68,.44),amber=vec3(1.,.57,.10),white=vec3(1.,.90,.64);
+        return t<.4?mix(bronze,paper,t/.4):t<.7?mix(paper,amber,(t-.4)/.3):mix(amber,white,(t-.7)/.3);}
+      // one picture's point: turned a little, in perspective. xy in the picture's space, z is how near it is
+      vec3 turned(vec3 q,float yaw,float pitch){
+        yaw+=uTurn.x;pitch+=uTurn.y;
+        q.xz=vec2(q.x*cos(yaw)+q.z*sin(yaw),q.z*cos(yaw)-q.x*sin(yaw));
+        q.yz=vec2(q.y*cos(pitch)-q.z*sin(pitch),q.z*cos(pitch)+q.y*sin(pitch));
+        float f=3.6/(3.6-q.z);return vec3(q.xy*f,f);
+      }
+      void picture(int k,out vec3 at,out vec3 col,out float alpha){
+        vec4 s=k==1?aPeers:k==2?aPage:aChart;
+        if(k==4){                                            // thinned out, settling to the floor
+          at=vec3((aSeed.x*2.-1.)*uA*1.25,-1.15+aSeed.y*aSeed.y*.7,1.);col=ink(.3);alpha=step(aSeed.w,.2)*.45;return;}
+        at=turned(s.xyz,k==1?.06*sin(uTime*.12):k==2?-.40:-.22,k==2?.05:0.);
+        col=ink(s.w)*mix(.6,1.,smoothstep(.75,1.1,at.z));
+        alpha=.42+.58*min(1.,s.w/.7);
+      }
       void main(){
         mat4 m=uPart[int(aPart)];vec3 w=(m*vec4(position,1.)).xyz,wn=normalize(mat3(m)*normal);
         vec4 c0=projectionMatrix*viewMatrix*vec4(w,1.);vec2 uv=c0.xy/c0.w*.5+.5;
@@ -70,22 +120,38 @@ export function createBurst(sources, parts, count, grade) {
         vec3 col=mix(aBase,f.rgb/max(f.a,1e-4),seenC);
         vec3 dust=col*min(1.,.34/max(.001,dot(col,vec3(.3,.6,.1))));        // pale paper would pile up into a white cloud
         vC=mix(col,dust*1.35+vec3(.15,.078,.016)*(.4+aSeed.z),smoothstep(0.,.09,t));
-        vFly=smoothstep(0.,.14,t);
+        vFly=smoothstep(0.,.14,t);vW=0.;vS=vec3(0.);
         float solid=step(go-.012,uP)*max(seenC,smoothstep(.02,.1,t));
-        vA=solid*(1.-smoothstep(.66+.18*aSeed.y,.82+.18*aSeed.y,uP))*smoothstep(1.,2.6,-mv.z);
+        vA=solid*smoothstep(1.,2.6,-mv.z);
         gl_PointSize=min(uPx*mix(1.,.35+1.05*aSeed.z*aSeed.z,k)*(-(viewMatrix*vec4(w,1.)).z/-mv.z),uPx*4.);
+        if(uStage>0.){
+          // from wherever it is to its place in the next picture, on a curve, each a little after the other
+          int i=int(min(floor(uStage),3.));
+          float e=smoothstep(0.,1.,clamp((uStage-float(i)-aSeed.y*.4)/.6,0.,1.));
+          vec3 a,b,ca,cb;float aa,ab;
+          if(i==0){a=vec3((gl_Position.xy/gl_Position.w-uBox.xy)/uBox.zw,1.);ca=vec3(0.);aa=vA;}else picture(i,a,ca,aa);
+          picture(i+1,b,cb,ab);
+          vec2 d=b.xy-a.xy;float arc=sin(e*3.14159);
+          vec2 at=mix(a.xy,b.xy,e)+arc*(vec2(-d.y,d.x)*(.18+.22*aSeed.z)+.06*vec2(sin(aSeed.x*6.28),cos(aSeed.w*6.28)));
+          gl_Position=vec4(uBox.xy+at*uBox.zw,0.,1.);
+          vW=i==0?e:1.;vS=i==0?cb:mix(ca,cb,e);vA=mix(aa,ab,e);
+          float size=uDot*mix(a.z,b.z,e)*(.75+.5*aSeed.z);
+          gl_PointSize=i==0?mix(gl_PointSize,size,e):size;
+          vFly=mix(vFly,1.,vW);
+        }
         if(vA<=0.)gl_Position=vec4(2.,2.,2.,1.);
       }`,
-    fragmentShader: `varying vec3 vC;varying float vA,vFly;
+    fragmentShader: `varying vec3 vC,vS;varying float vA,vFly,vW;
       void main(){
-        float a=vA*mix(1.,smoothstep(.5,.12,length(gl_PointCoord-.5)),vFly);if(a<.004)discard;
+        float a=vA*mix(1.,smoothstep(.5,mix(.12,.3,vW),length(gl_PointCoord-.5)),vFly);if(a<.004)discard;
         gl_FragColor=vec4(vC,1.);
         #include <tonemapping_fragment>
         ${grade}
-        gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-.55*vFly));
+        // flying dust adds its light; a picture's dots lie over one another, so they keep their colour
+        gl_FragColor=vec4(mix(gl_FragColor.rgb,vS,vW)*a,a*(1.-.55*vFly*(1.-vW)));
       }`,
   })
   const points = new THREE.Points(geo, mat)
   points.frustumCulled = false
-  return { points, uniforms }
+  return { points, uniforms, layout }
 }

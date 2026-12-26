@@ -1,13 +1,15 @@
 /* The first screen. --ih is the picture's height on screen (cropped from the bottom centre); the scale's top is --top of it. */
 .hero-track {
+  position: relative;
   --h: max(clamp(100svh, 56.3vw, 110svh), 40rem);
   --ih: max(var(--h), 100vw * 9 / 16);
   --iw: calc(var(--ih) * 16 / 9);
   --top: 0.504;
 }
 .hero { position: sticky; top: min(0px, 100svh - var(--h)); height: var(--h); overflow: hidden; }
-/* 1.5 screens pinned while the scale breaks apart */
-.hero-track[data-pin] { height: calc(var(--h) + 150svh + min(0px, 100svh - var(--h))); }
+/* 4.5 screens pinned: the scale breaks apart and the dust makes three pictures (timeline in scale/story.ts) */
+.hero-track[data-pin] { height: calc(var(--h) + 450svh + min(0px, 100svh - var(--h))); }
+.story-mark { position: absolute; left: 0; top: calc(max(0px, var(--h) - 100svh) + 185svh); width: 1px; height: 1px; }
 .hero-art { position: absolute; inset: 0; transform-origin: 50% calc(100% - var(--ih) * var(--top)); }
 .hero-art :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; user-select: none; }
 .hero-still { opacity: 0; transition: opacity 2.4s ease-out; }
@@ -59,6 +61,21 @@ dialog.hero-panel::backdrop { background: transparent; }
 .hero-track[data-gone] .hero-words { visibility: hidden; }
 .hero-track[data-broken] :is(.hero-spot, .hero-controls, .hero-hint) { visibility: hidden; transition: none; }
 .hero-track[data-broken] canvas { pointer-events: none; }
+
+/* the hall darkens so the dust stands out; the still under it must not show through */
+.hero-live :is(img, [data-part='pillars']) { opacity: calc(1 - var(--dim, 0)); }
+.hero-track[data-broken] .hero-still { opacity: 0; transition: none; }
+
+/* the three lines: beside the pictures where there is room, else above them. The query is SIDE in story.ts */
+.hero-story { position: absolute; inset: auto 0 0; height: min(100%, 100svh); pointer-events: none; }
+.hero-story h2 { position: absolute; top: 5.75rem; left: 1.25rem; right: 1.25rem; text-align: center; font-size: clamp(2rem, 9vw, 3.5rem); }
+@media (min-width: 640px) and (min-aspect-ratio: 11/10) {
+  .hero-story h2 { top: 50%; left: 4%; right: auto; width: 32%; translate: 0 -50%; text-align: left; font-size: clamp(2.25rem, 3.8vw, 5rem); }
+}
+.story-still { display: grid; gap: 4rem; max-width: 80rem; margin: auto; padding: 6rem 1.25rem; text-align: center; }
+.story-still h2 { font-size: clamp(2rem, 3.5vw, 3rem); }
+.story-still canvas { width: 100%; max-width: 30rem; margin: 1.5rem auto 0; }
+@media (min-width: 900px) { .story-still { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
 
 /* between the header and the top of the scale, never lower */
 .hero-words {

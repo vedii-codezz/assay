@@ -6,6 +6,7 @@ import { buildTrees, TRACE } from './tracer.js'
 import { can3d } from './can.ts'
 import { createBurst, RELEASE } from './burst.js'
 import { createHall } from './hall.js'
+import { SIDE, story } from './story.ts'
 // match the Blender pictures' finish: neutral tone curve, then a 0.8 gamma
 const GRADE = '#include <colorspace_fragment>\n#ifdef TONE_MAPPING\n gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.), vec3(1.25));\n#endif\n'
 
@@ -31,12 +32,13 @@ function run(root, tallQuery) {
     const next = root.nextElementSibling, html = document.documentElement, was = next?.getBoundingClientRect().top
     html.style.overflowAnchor = 'none'
     root.toggleAttribute('data-pin', on)
+    root.dispatchEvent(new CustomEvent('pin', { detail: on }))     // the page shows the story as still pictures without it
     if (next && was <= 0) scrollBy({ top: next.getBoundingClientRect().top - was, behavior: 'instant' })
     html.style.overflowAnchor = ''
     dispatchEvent(new Event('resize'))                            // scroll-linked animations measure again
   }
   pin(true)
-  const end = () => { off.abort(); disposeView(); pin(false); delete root.dataset.live; delete root.dataset.broken; delete root.dataset.gone; root.style.removeProperty('--burst'); root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
+  const end = () => { off.abort(); disposeView(); pin(false); delete root.dataset.live; delete root.dataset.broken; delete root.dataset.gone; for (const v of ['--burst', '--dim', '--c1', '--c2', '--c3']) root.style.removeProperty(v); root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
   build().catch(e => { if (!signal.aborted) { console.warn('3D scale unavailable, keeping the still picture', e); end() } })
   return end
 
@@ -236,12 +238,20 @@ function run(root, tallQuery) {
       arm = V(.6, .29, 0).project(cam).x * W / 2                 // drag this far to turn one radian
       pads2d.forEach((b, i) => { const p = V(i ? .6 : -.6, .29, 0).project(cam), r = V((i ? .6 : -.6) + .3, .29, 0).project(cam)
         b.style.left = (p.x * .5 + .5) * 100 + '%'; b.style.top = (.5 - p.y * .5) * 100 + '%'; b.style.width = b.style.height = (r.x - p.x) * W + 'px' })
+      // where the pictures go: the part of the hero on screen, beside the words or under them
+      const vis = Math.min(H, innerHeight), side = matchMedia(SIDE).matches
+      const [x0, x1, y0, y1] = side ? [W * .37, W * .97, Math.max(vis * .13, 84), vis * .95] : [W * .04, W * .96, Math.min(vis * .36, 250), vis - 24]
+      const reach = (y1 - y0) / 2
+      burst.uniforms.uBox.value.set((x0 + x1) / W - 1, 1 - 2 * (H - vis + y0 + reach) / H, 2 * reach / W, 2 * reach / H)
+      burst.layout((x1 - x0) / (y1 - y0))
+      burst.uniforms.uDot.value = Math.max(1.6, (phone ? 1.35 : 1.7) * dpr * reach / 360)
       settled = 0; scrolled(); wake()
     }
 
     // ---- drawing: only while something moves
     let running = false, looping = false, last = 0, seen = true, hot = 0, slow = 0, count = 0
-    let p = 0, goal = 0, frozen = null, rolled = 0
+    let p = 0, goal = 0, frozen = null, rolled = 0, screens = 4.5, told = story(0)
+    const pointer = [0, 0]
     const pose = () => {
       table.rotation.set(move.tip, move.turn, 0); beam.rotation.z = move.tilt
       hang.forEach((h, i) => h.rotation.set(move.swing[i][0], 0, -move.tilt + move.swing[i][1]))
@@ -305,12 +315,16 @@ function run(root, tallQuery) {
     // ---- the burst follows the scroll; 0 is the whole scale, 1 the end of the pinned stretch
     const scrolled = () => {
       const length = root.offsetHeight - innerHeight, top = -root.getBoundingClientRect().top
+      screens = Math.max(1, length - 16) / innerHeight
       goal = length > 0 ? Math.max(0, Math.min(1, (top - 16) / (length - 16))) : 0   // a nudge of a few pixels leaves it whole
       loop()
     }
     const broken = () => {
-      root.style.setProperty('--burst', p.toFixed(3))
-      root.toggleAttribute('data-gone', seen && p > .12)                // off screen they stay reachable
+      told = story(p * screens)
+      root.style.setProperty('--burst', told.burst.toFixed(3))
+      root.style.setProperty('--dim', told.dim.toFixed(3))
+      told.captions.forEach((o, i) => root.style.setProperty(`--c${i + 1}`, o.toFixed(3)))
+      root.toggleAttribute('data-gone', seen && told.burst > .12)                // off screen they stay reachable
       if (p > 0 === root.hasAttribute('data-broken')) return
       root.toggleAttribute('data-broken', p > 0)
       if (p > 0) {                                                // hold the pose, keep one good picture of it
@@ -325,18 +339,20 @@ function run(root, tallQuery) {
         else { draw(true); frozen = now2d.texture }
         ;[table, beam, ...hang].forEach((o, i) => burst.uniforms.uPart.value[i].copy(o.matrixWorld))
       }
-      const step = (a, b) => { const t = Math.max(0, Math.min(1, (p - a) / (b - a))); return t * t * (3 - 2 * t) }
-      burst.uniforms.uP.value = showMat.uniforms.uP.value = p; burst.uniforms.tFrame.value = frozen; burst.uniforms.uTime.value += Math.min(ms, 100) / 1000
+      const uP = told.burst, step = (a, b) => { const t = Math.max(0, Math.min(1, (uP - a) / (b - a))); return t * t * (3 - 2 * t) }
+      const u = burst.uniforms
+      u.uP.value = showMat.uniforms.uP.value = uP; u.uStage.value = told.stage; u.tFrame.value = frozen; u.uTime.value += Math.min(ms, 100) / 1000
+      u.uTurn.value.x += (pointer[0] * .13 - u.uTurn.value.x) * Math.min(1, ms / 250)
+      u.uTurn.value.y += (pointer[1] * .08 - u.uTurn.value.y) * Math.min(1, ms / 250)
       burst.points.geometry.setDrawRange(0, Math.round(burst.points.geometry.attributes.position.count * (quality ? .65 : 1)))
       mirrorMat.uniforms.gain.value = 1 - step(.1, .32)
       haloMat.uniforms.k.value = step(.01, .08) * (1 - step(.1, .3))
       gl.setRenderTarget(null); gl.clear()
       gl.render(sheet, flat)
-      showMat.uniforms.t.value = frozen; gl.render(show, flat)
-      gl.render(halo, flat)
+      if (uP < .6) { showMat.uniforms.t.value = frozen; gl.render(show, flat); gl.render(halo, flat) }
       gl.render(pieces, cam)
     }
-    const stats = window.scaleStats = { frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get triangles() { return gl.info.render.triangles } }
+    const stats = window.scaleStats = { frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get stage() { return told.stage }, get triangles() { return gl.info.render.triangles } }
 
     // ---- pointer: sideways drag turns, a press on a pan tips. Vertical swipes stay with the page.
     const ray = new THREE.Raycaster(), pt = new THREE.Vector2()
@@ -389,6 +405,7 @@ function run(root, tallQuery) {
       on(b, 'click', () => { down(); up() })                    // assistive tools send a plain click
     })
     on(window, 'scroll', scrolled, { passive: true })
+    on(window, 'pointermove', e => { if (e.pointerType === 'mouse') { pointer[0] = e.clientX / innerWidth * 2 - 1; pointer[1] = e.clientY / innerHeight * 2 - 1 } }, { passive: true })
     on(document, 'visibilitychange', () => document.hidden ? halt() : loop())
     on($('turn'), 'focus', e => { e.target.value = wrap(move.turnTo) })   // a glide moves on after the last drag
     on($('turn'), 'input', e => { move.face(e.target.value * Math.PI / 180); used(); wake() })

@@ -72,36 +72,6 @@ function Header() {
   )
 }
 
-const STORY =
-  "a valuation is only as good as its comparables. ASSAY finds the right peers, shows why they fit, and traces every number back to the filing."
-
-function Story() {
-  const ref = useRef<HTMLElement>(null)
-  useGSAP(
-    () => {
-      gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.fromTo(
-          '.word',
-          { color: '#333333' },
-          { color: '#ffffff', stagger: 0.1, ease: 'none', scrollTrigger: { trigger: 'p', start: 'top 75%', end: 'bottom 45%', scrub: 0.6 } },
-        )
-      })
-    },
-    { scope: ref },
-  )
-  return (
-    <section id="story" ref={ref} className="flex min-h-svh items-center justify-center px-6 py-32">
-      <p className="max-w-4xl font-serif text-[clamp(2.5rem,6vw,5.5rem)] leading-[1.22] tracking-[-0.015em]">
-        {STORY.split(' ').map((w, i) => (
-          <span key={i}>
-            <span className="word">{w}</span>{' '}
-          </span>
-        ))}
-      </p>
-    </section>
-  )
-}
-
 const panel = 'screen flex min-w-0 flex-col border border-[#333] bg-gradient-to-b from-[#121212] to-[#060606] p-5 text-left'
 
 function Product() {
@@ -352,7 +322,6 @@ export default function App() {
       <Header />
       <main>
         <Hero />
-        <Story />
         <Product />
         <Deals />
         <Demo />

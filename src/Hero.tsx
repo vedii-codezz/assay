@@ -8,6 +8,7 @@ import { useGSAP } from '@gsap/react'
 import './hero.css'
 import { Modal } from './ui.tsx'
 import { can3d } from './scale/can.ts'
+import { shapes } from './scale/shapes.ts'
 
 // keep in step with the same query in hero.css
 const TALL = '(max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait)'
@@ -23,6 +24,28 @@ const SPOTS = [
     text: 'Company figures come from SEC filings and link back to them; share prices are the ones you enter. This page shows sample data.',
   },
 ]
+
+const STORY = [
+  { line: 'find the companies like it.', shape: 'peers', alt: 'Dots: one company linked to about twenty others like it, in a wider field' },
+  { line: 'see where every number comes from.', shape: 'page', alt: 'Dots: a filing page with a table and one highlighted line' },
+  { line: 'know what it’s really worth.', shape: 'chart', alt: 'Dots: a chart of four ranges with one line crossing them' },
+] as const
+
+/** Without the 3D the same three pictures are drawn once, flat. */
+function Still({ shape, alt }: { shape: 'peers' | 'page' | 'chart'; alt: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const g = ref.current?.getContext('2d')
+    if (!g) return
+    const points = shapes(14000, 1.25)[shape]
+    for (let i = 0; i < points.length; i += 4) {
+      const [x, y, , tone] = points.subarray(i, i + 4)
+      g.fillStyle = tone > 0.8 ? '#ffe6a3' : tone > 0.6 ? '#f0a23c' : tone > 0.25 ? '#c4a56c' : '#5c4320'
+      g.fillRect(400 + x * 300, 320 - y * 300, 1.8, 1.8)
+    }
+  }, [shape])
+  return <canvas ref={ref} width={800} height={640} role="img" aria-label={alt} />
+}
 
 export function Hero() {
   const ref = useRef<HTMLDivElement>(null)
@@ -63,6 +86,14 @@ export function Hero() {
   }, [])
 
   useEffect(() => {
+    // the scale gives up the pinned scroll on a slow device or a failed file, and takes it back
+    const root = ref.current!
+    const change = (e: Event) => setPin((e as CustomEvent<boolean>).detail)
+    root.addEventListener('pin', change)
+    return () => root.removeEventListener('pin', change)
+  }, [])
+
+  useEffect(() => {
     let stop: (() => void) | undefined
     let gone = false
     const load = () =>
@@ -78,6 +109,7 @@ export function Hero() {
   }, [])
 
   return (
+    <>
     <div id="top" ref={ref} className="hero-track" data-lit={lit} data-pin={pin ? '' : undefined} data-calm={calm ? '' : undefined}>
     <section className="hero">
       <div className="hero-art">
@@ -148,7 +180,26 @@ export function Hero() {
           </a>
         </div>
       </Modal>
+      {pin && (
+        <div className="hero-story">
+          {STORY.map(({ line }, i) => (
+            <h2 key={line} style={{ opacity: `var(--c${i + 1}, 0)` }}>{line}</h2>
+          ))}
+        </div>
+      )}
     </section>
+      {pin && <span id="story" className="story-mark" />}
     </div>
+    {!pin && (
+      <section id="story" className="story-still">
+        {STORY.map(({ line, shape, alt }) => (
+          <div key={shape}>
+            <h2>{line}</h2>
+            <Still shape={shape} alt={alt} />
+          </div>
+        ))}
+      </section>
+    )}
+    </>
   )
 }
