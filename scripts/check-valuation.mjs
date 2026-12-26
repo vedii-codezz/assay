@@ -285,10 +285,27 @@ for (const [label, viewport, extra] of [
   await all.click()
   while (!gate) await page.waitForTimeout(20)
   gate()
+  await page.getByRole('status').getByText('Fetched 1 of 1.').waitFor()
   await page.getByText(/still needs? SEC data/).waitFor({ state: 'detached' })
   assert.deepEqual(calls, [stubbed[1].id])
   assert.equal(await failure.count(), 0)
   problems.splice(errorsBeforeAll, problems.length, ...problems.slice(errorsBeforeAll).filter((p) => !p.includes('502')))
+  await page.unrouteAll()
+
+  // only a public subject lacks data, and fetching is off: the note its link points to is still there
+  await page.route('**/valuation?*', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    for (const r of json.rows) Object.assign(r, { fetched: true, data_problem: null })
+    const company = json.rows[0].company
+    Object.assign(json.subject, { company, fetched: false, data_problem: null })
+    await route.fulfill({ response, json: { ...json, sec_configured: false } })
+  })
+  await page.reload()
+  await loaded()
+  await page.getByRole('link', { name: 'See how to turn fetching on' }).waitFor()
+  await page.locator('#sec-setup').getByText('SEC_USER_AGENT=').waitFor()
+  assert.equal(await page.getByText(/still needs? SEC data/).count(), 0)
   await page.unrouteAll()
 
   // loading, then a failed load, then try again

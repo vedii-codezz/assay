@@ -189,7 +189,7 @@ function PriceEntry({ companyId, name, price, labelled, onSaved, onError }: {
 }
 
 /** The peers without SEC data, fetched one at a time: the server takes one anyway, and SEC limits the rate. */
-function FetchAll({ rows, configured, busy, onBusy, onFetched }: { rows: Row[]; configured: boolean; busy: boolean; onBusy: (b: boolean) => void; onFetched: () => void }) {
+function FetchAll({ rows, subjectMissing, configured, busy, onBusy, onFetched }: { rows: Row[]; subjectMissing: boolean; configured: boolean; busy: boolean; onBusy: (b: boolean) => void; onFetched: () => void }) {
   const [progress, setProgress] = useState('')
   const [failed, setFailed] = useState<{ id: number; name: string; message: string }[]>([])
   const stopped = useRef(false)
@@ -205,35 +205,38 @@ function FetchAll({ rows, configured, busy, onBusy, onFetched }: { rows: Row[]; 
   const run = async () => {
     onBusy(true)
     setFailed([])
+    let done = 0
     for (const [n, { company: c }] of missing.entries()) {
       if (stopped.current) return
       setProgress(`Fetching ${n + 1} of ${missing.length}: ${c.name}`)
       try {
         await api(`/companies/${c.company_id}/financials`, 'POST')
+        done++
         onFetched()
       } catch (e) {
         setFailed((all) => [...all, { id: c.company_id, name: c.name, message: (e as Error).message }])
       }
     }
-    setProgress('')
+    setProgress(`Fetched ${done} of ${missing.length}.`)
     onBusy(false)
   }
 
-  if (!missing.length && !unreadable) return null
+  // without a name and email, the subject's own button is replaced by a link to this note
+  const setup = !configured && (missing.length > 0 || subjectMissing)
+  if (!missing.length && !unreadable && !setup && !progress) return null
   return (
     <div id="sec-setup" className="border border-line p-3 text-sm">
       {missing.length > 0 && <p>{missing.length} of {rows.length} included peers still {missing.length === 1 ? 'needs' : 'need'} SEC data.</p>}
       {unreadable > 0 && <p className="text-amber">{unreadable} {unreadable === 1 ? 'peer has' : 'peers have'} SEC data on disk that could not be read: see {unreadable === 1 ? 'its row' : 'their rows'}. Fetching again does not replace it.</p>}
-      {missing.length > 0 && (configured
-        ? <button className={`${BTN} mt-2`} disabled={busy} onClick={() => void run()}>{busy ? 'fetching…' : 'fetch all from SEC'}</button>
-        : (
-          <>
-            <p className="mt-2 text-amber">To fetch them, SEC asks every program to say who is calling.</p>
-            <p className="mt-2">Stop the server, then start it with your own name and email:</p>
-            <code className="mt-2 block text-xs break-all">{RUN}</code>
-            <p className="mt-2 text-xs text-soft">The value stays in your shell. ASSAY does not store it.</p>
-          </>
-        ))}
+      {configured && missing.length > 0 && <button className={`${BTN} mt-2`} disabled={busy} onClick={() => void run()}>{busy ? 'fetching…' : 'fetch all from SEC'}</button>}
+      {setup && (
+        <>
+          <p className="mt-2 text-amber">To fetch missing financials, SEC asks every program to say who is calling.</p>
+          <p className="mt-2">Stop the server, then start it with your own name and email:</p>
+          <code className="mt-2 block text-xs break-all">{RUN}</code>
+          <p className="mt-2 text-xs text-soft">The value stays in your shell. ASSAY does not store it.</p>
+        </>
+      )}
       <p role="status" className="mt-2 break-words empty:hidden">{progress}</p>
       {errors.length > 0 && (
         <div role="alert" className="mt-2 text-amber">
@@ -363,7 +366,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         <Choice label="Multiple" value={metric} options={METRICS} onChange={setMetric} />
         <Choice label="Average" value={out.average_method} options={METHODS} onChange={(v) => void change(`/screens/${id}`, 'PATCH', { average_method: v })} />
       </div>
-      <FetchAll rows={out.rows} configured={out.sec_configured} busy={fetching} onBusy={setFetching} onFetched={() => setFetched((n) => n + 1)} />
+      <FetchAll rows={out.rows} subjectMissing={!subject.fetched && !subject.data_problem} configured={out.sec_configured} busy={fetching} onBusy={setFetching} onFetched={() => setFetched((n) => n + 1)} />
 
       <section aria-labelledby="peers" className="val-wrap">
         <h2 id="peers" className="mb-3 font-serif text-3xl">Peers</h2>
