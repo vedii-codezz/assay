@@ -34,6 +34,8 @@ function reason(f: Figure) {
   if (f.na_reason === 'no_price') return 'No share price entered'
   if (f.na_reason === 'negative_denominator') return `${capital(name)} is negative`
   if (f.na_reason === 'zero_denominator') return `${capital(name)} is zero`
+  const short = /^(\d+) usable, (\d+) needed$/.exec(detail)
+  if (short) return short[1] === '0' ? 'No peer has a usable multiple' : `Needs ${short[2]} usable multiples, has ${short[1]}`
   if (detail === 'not entered') return name ? `No ${name}` : 'Not entered'
   return capital(words(detail))
 }
@@ -393,10 +395,13 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
             ))}
           </tbody>
         </table>
-        <p className="mt-3 text-sm">
-          Sensitivity, value per share leaving one peer out: <Value figure={out.sensitivity_low} title="Sensitivity low" onOpen={open} /> to <Value figure={out.sensitivity_high} title="Sensitivity high" onOpen={open} />
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span>Sensitivity, value per share leaving one peer out:</span>
+          <Value figure={out.sensitivity_low} title="Sensitivity low" onOpen={open} />
+          <span>to</span>
+          <Value figure={out.sensitivity_high} title="Sensitivity high" onOpen={open} />
           <span className="text-soft"> · {withoutOne}</span>
-        </p>
+        </div>
         {impliedFlags.length > 0 && <p className="mt-2 text-sm text-amber">{flags(impliedFlags)}</p>}
         {blocked.length > 0 && (
           <div className="mt-3 text-sm text-amber">
