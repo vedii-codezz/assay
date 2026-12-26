@@ -23,7 +23,8 @@ function Header() {
   // the shade is for content passing underneath; at the very top it would cut off the hero's beam
   const [atTop, setAtTop] = useState(true)
   useEffect(() => {
-    const check = () => setAtTop(scrollY < 40)
+    // nor while the hero is pinned
+    const check = () => setAtTop(scrollY < 40 || (document.querySelector('.hero-track[data-pin]')?.getBoundingClientRect().bottom ?? 0) > innerHeight)
     check()
     addEventListener('scroll', check, { passive: true })
     return () => removeEventListener('scroll', check)

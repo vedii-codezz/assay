@@ -1,19 +1,20 @@
 /* The first screen. --ih is the picture's height on screen (cropped from the bottom centre); the scale's top is --top of it. */
-.hero {
+.hero-track {
   --h: max(clamp(100svh, 56.3vw, 110svh), 40rem);
   --ih: max(var(--h), 100vw * 9 / 16);
   --iw: calc(var(--ih) * 16 / 9);
   --top: 0.504;
-  position: relative;
-  height: var(--h);
-  overflow: hidden;
 }
+.hero { position: sticky; top: min(0px, 100svh - var(--h)); height: var(--h); overflow: hidden; }
+/* 1.5 screens pinned while the scale breaks apart */
+.hero-track[data-pin] { height: calc(var(--h) + 150svh + min(0px, 100svh - var(--h))); }
 .hero-art { position: absolute; inset: 0; transform-origin: 50% calc(100% - var(--ih) * var(--top)); }
 .hero-art :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; user-select: none; }
 .hero-still { opacity: 0; transition: opacity 2.4s ease-out; }
-.hero[data-lit='true'] .hero-still { opacity: 1; }
+.hero-track[data-lit='true'] .hero-still { opacity: 1; }
+.hero-track[data-calm] :is(.hero-still, .hero-spots) { opacity: calc(1 - var(--fade, 0)); }
 .hero-live { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
-.hero[data-live] .hero-live { opacity: 1; }
+.hero-track[data-live] .hero-live { opacity: 1; }
 /* sideways drags turn the scale; vertical swipes still scroll the page */
 .hero canvas { touch-action: pan-y; cursor: grab; -webkit-touch-callout: none; }
 .hero canvas.over { cursor: pointer; }
@@ -32,7 +33,7 @@
 .hero-spot { position: absolute; width: 2.75rem; height: 2.75rem; translate: -50% 50%; border-radius: 50%; pointer-events: auto; transition: opacity 0.3s; }
 .hero-spot[data-part='spot-value'] { left: calc(50% - var(--iw) * 0.1176); bottom: calc(var(--ih) * 0.264); }
 .hero-spot[data-part='spot-sources'] { left: calc(50% + var(--iw) * 0.115); bottom: calc(var(--ih) * 0.256); }
-.hero[data-live] .hero-spot { translate: -50% -50%; pointer-events: none; }
+.hero-track[data-live] .hero-spot { translate: -50% -50%; pointer-events: none; }
 .hero-spot[data-far] { opacity: 0.25; }
 .hero-spot span { position: absolute; left: 50%; bottom: calc(100% + 0.25rem); translate: -50%; padding: 0.25rem 0.6rem; border: 1px solid #555; background: #000; font-size: 0.875rem; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .hero-spot:is([data-hot], :focus-visible) span { opacity: 1; }
@@ -53,6 +54,12 @@ dialog.hero-panel::backdrop { background: transparent; }
   dialog.hero-panel { width: 20rem; }
 }
 
+/* in pieces: the words leave first, and nothing on the scale can be used */
+.hero-words { opacity: calc(1 - var(--burst, 0) * 8.5); }
+.hero-track[data-gone] .hero-words { visibility: hidden; }
+.hero-track[data-broken] :is(.hero-spot, .hero-controls, .hero-hint) { visibility: hidden; transition: none; }
+.hero-track[data-broken] canvas { pointer-events: none; }
+
 /* between the header and the top of the scale, never lower */
 .hero-words {
   position: absolute;
@@ -68,7 +75,7 @@ dialog.hero-panel::backdrop { background: transparent; }
 .hero-hint.done { opacity: 0; }
 
 @media (max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait) {
-  .hero { --ih: max(var(--h), 100vw * 16 / 9); --iw: calc(var(--ih) * 9 / 16); --top: 0.424; }
+  .hero-track { --ih: max(var(--h), 100vw * 16 / 9); --iw: calc(var(--ih) * 9 / 16); --top: 0.424; }
   .hero-spot[data-part='spot-value'] { left: calc(50% - var(--iw) * 0.2358); bottom: calc(var(--ih) * 0.273); }
   .hero-spot[data-part='spot-sources'] { left: calc(50% + var(--iw) * 0.2305); bottom: calc(var(--ih) * 0.268); }
 }

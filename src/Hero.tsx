@@ -7,6 +7,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import './hero.css'
 import { Modal } from './ui.tsx'
+import { can3d } from './scale/can.ts'
 
 // keep in step with the same query in hero.css
 const TALL = '(max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait)'
@@ -24,8 +25,10 @@ const SPOTS = [
 ]
 
 export function Hero() {
-  const ref = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const [lit, setLit] = useState(false)
+  const [pin] = useState(can3d) // reserved before first paint, so links land right; scale.js gives it up if the 3D fails
+  const [calm, setCalm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [panel, setPanel] = useState<{ spot: (typeof SPOTS)[number]; left: boolean } | null>(null)
   const shown = useRef(SPOTS[0]) // the words stay while the panel closes
   if (panel) shown.current = panel.spot
@@ -33,13 +36,31 @@ export function Hero() {
 
   useGSAP(
     () => {
-      // the camera moves a little closer; it grows from the top of the scale, away from the words
+      // without the 3D the camera moves a little closer; it grows from the top of the scale, away from the words
       gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.to('.hero-art', { scale: 1.05, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: 0.6 } })
+        if (!pin) gsap.to('.hero-art', { scale: 1.05, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: 0.6 } })
       })
     },
     { scope: ref },
   )
+
+  useEffect(() => {
+    const query = matchMedia('(prefers-reduced-motion: reduce)')
+    const change = () => setCalm(query.matches)
+    // reduced motion: nothing moves, the scale just fades into the empty hall as the screen scrolls away
+    const fade = () => ref.current!.style.setProperty('--fade', query.matches ? String(Math.min(1, scrollY / (innerHeight * 0.6))) : '0')
+    const close = () => setPanel(null)
+    const root = ref.current!
+    fade()
+    query.addEventListener('change', change)
+    addEventListener('scroll', fade, { passive: true })
+    root.addEventListener('broken', close)
+    return () => {
+      query.removeEventListener('change', change)
+      removeEventListener('scroll', fade)
+      root.removeEventListener('broken', close)
+    }
+  }, [])
 
   useEffect(() => {
     let stop: (() => void) | undefined
@@ -57,8 +78,15 @@ export function Hero() {
   }, [])
 
   return (
-    <section id="top" ref={ref} className="hero" data-lit={lit}>
+    <div id="top" ref={ref} className="hero-track" data-lit={lit} data-pin={pin ? '' : undefined} data-calm={calm ? '' : undefined}>
+    <section className="hero">
       <div className="hero-art">
+        {calm && (
+          <picture className="hero-empty">
+            <source media={TALL} srcSet="/scale-tall-backdrop.webp" />
+            <img src="/scale-wide-backdrop.webp" alt="" />
+          </picture>
+        )}
         <picture className="hero-still">
           <source media={TALL} srcSet="/scale-tall-still.webp" />
           <img
@@ -70,6 +98,7 @@ export function Hero() {
         </picture>
         <div className="hero-live" aria-hidden="true">
           <img data-part="hall" alt="" />
+          <canvas data-part="pillars" />
           <canvas data-part="view" />
         </div>
         <div className="hero-controls" data-part="controls" hidden>
@@ -79,7 +108,7 @@ export function Hero() {
         </div>
         <div className="hero-fade" />
       </div>
-      <div className="hero-words">
+      <div className="hero-words" onFocus={() => ref.current!.hasAttribute('data-broken') && scrollTo({ top: 0, behavior: 'instant' })}>
         <h1>
           <span className="block">know what it’s</span> <span className="block">really worth.</span>
         </h1>
@@ -120,5 +149,6 @@ export function Hero() {
         </div>
       </Modal>
     </section>
+    </div>
   )
 }
