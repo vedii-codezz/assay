@@ -268,11 +268,11 @@ for (const [label, viewport, extra] of [
   await loaded()
   // Peer Finder keeps the saved screen: from Valuation, from itself, and by way of Home
   const kept = async () => {
-    // let the last screen’s requests finish: two at once can fail with “database is locked” (PR #12, known problems)
-    await page.waitForLoadState('networkidle')
     await sidebar.getByRole('link', { name: 'Peer Finder' }).click()
     await page.waitForURL(`**?screen=${screen.id}`)
     await page.getByRole('heading', { name: screen.name }).waitFor()
+    // wait for the candidates: leaving mid-request and coming back can fail with “database is locked” (PR #12)
+    await page.getByRole('region', { name: 'Top candidates' }).locator('tbody tr').first().waitFor()
   }
   await kept()
   await kept()
@@ -291,7 +291,6 @@ for (const [label, viewport, extra] of [
   assert.deepEqual(await cards.evaluateAll((all) => all.map((a) => a.getAttribute('href'))), list.map((s) => `?screen=${s.id}`))
   await fits()
   await shot('12-home', true)
-  await page.waitForLoadState('networkidle')
   await page.locator(`main a[href="?screen=${screen.id}"]`).click()
   await page.getByRole('heading', { name: screen.name }).waitFor()
   console.log(`${label} ok`)
