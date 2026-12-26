@@ -96,7 +96,9 @@ def filing(accession, cik):
         if accession in recent.get("accessionNumber", []):
             i = recent["accessionNumber"].index(accession)
             base = f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/"
-            return recent["form"][i], recent["filingDate"][i], base + (recent["primaryDocument"][i] or f"{accession}-index.htm")
+            form = recent["form"][i]
+            period = recent["reportDate"][i] if form in ("10-K", "10-Q") else ""
+            return form, recent["filingDate"][i], base + (recent["primaryDocument"][i] or f"{accession}-index.htm"), period
     return None
 
 
@@ -115,7 +117,7 @@ def main():
         named = passage(body, who, proof) if who else dated
         assert proof in named, (target, proof)
         proxy = filing(accession, cik) or ("DEFM14A", manifest[accession]["date"],
-                                            f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{accession}-index.htm")
+                                            f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{accession}-index.htm", "")
         filings[accession] = (cik, *proxy)
         for r in inputs:
             if r["accession"] != accession:
@@ -128,7 +130,7 @@ def main():
         deals.append({"accession": accession, "target": target, "buyer": buyer, "announced": announced,
                       "date_passage": dated, "buyer_passage": named, "not_used": not_used, "note": note})
     for name, rows in (("deals.csv", deals), ("deal-filings.csv", [
-            dict(zip(("accession", "cik", "form", "filed_date", "document_url"), (a, *v))) for a, v in filings.items()])):
+            dict(zip(("accession", "cik", "form", "filed_date", "document_url", "period_end"), (a, *v))) for a, v in filings.items()])):
         with open(RESEARCH / name, "w", newline="") as f:
             writer = csv.DictWriter(f, rows[0].keys(), lineterminator="\n")
             writer.writeheader()

@@ -2,7 +2,7 @@
 import { useCallback, useState } from 'react'
 import { Modal } from '../ui.tsx'
 import { api, type Deal, type Deals, type Figure, type Metric } from './api.ts'
-import { BTN, Flags, Trail, Value, type Open } from './figures.tsx'
+import { BTN, Flags, SourceTrail, Value, type Item, type Open } from './figures.tsx'
 import { Failed, Loading, useLoad } from './parts.tsx'
 
 const FIELD = 'min-h-11 border border-[#444] bg-black px-2 text-sm text-white'
@@ -23,8 +23,10 @@ export function PrecedentDeals() {
     return api<Deals>(`/deals?${query}`)
   }, [from, to])
   const { data, error, retry } = useLoad(load)
-  const [path, setPath] = useState<{ title: string; figure: Figure; metric?: Metric }[]>([])
-  const open: Open = (title, figure, metric) => setPath([{ title, figure, metric }])
+  const [path, setPath] = useState<Item[]>([])
+  const open: Open = (title, figure, metric, company) => setPath([{ title, figure, metric, company }])
+  const fact = (d: Deal, label: string, value: string, quote: string) =>
+    setPath([{ title: `${d.target_name}: ${label}`, company: d.target_name, fact: { value, quote, filing: d.proxy } }])
 
   return (
     <div className="space-y-6">
@@ -88,7 +90,7 @@ export function PrecedentDeals() {
                   {data.items.map((d: Deal) => {
                     const cell = (label: string, figure: Figure, metric?: Metric) => (
                       <td role="cell" data-label={label}>
-                        <Value figure={figure} title={`${d.target_name}: ${label}`} metric={metric} onOpen={open} />
+                        <Value figure={figure} title={`${d.target_name}: ${label}`} company={d.target_name} metric={metric} onOpen={open} />
                         <Flags codes={figure.flags} className="text-xs" />
                       </td>
                     )
@@ -99,8 +101,12 @@ export function PrecedentDeals() {
                           <span className="block text-xs">Proxy: <Filing href={d.proxy.document_url}>{`${d.proxy.form} filed ${d.proxy.filed_date}`}</Filing></span>
                           {d.note && <span className="block max-w-72 text-xs text-soft">{d.note}</span>}
                         </th>
-                        <td role="cell" data-label="Buyer" className="whitespace-normal">{d.acquirer_name}</td>
-                        <td role="cell" data-label="Announced"><a className="src-btn inline-flex items-center" href={d.proxy.document_url} target="_blank" rel="noreferrer" title={d.announcement_passage}>{day(d.announced_date)}</a></td>
+                        <td role="cell" data-label="Buyer" className="whitespace-normal">
+                          <button className="src-btn" aria-label={`${d.target_name}: buyer ${d.acquirer_name}, show source`} onClick={() => fact(d, 'buyer', d.acquirer_name, d.buyer_passage)}>{d.acquirer_name}</button>
+                        </td>
+                        <td role="cell" data-label="Announced">
+                          <button className="src-btn" aria-label={`${d.target_name}: announced ${day(d.announced_date)}, show source`} onClick={() => fact(d, 'announced', day(d.announced_date), d.announcement_passage)}>{day(d.announced_date)}</button>
+                        </td>
                         {cell('Enterprise value', d.enterprise_value)}
                         {cell('EV/Revenue', d.ev_revenue, 'ev_revenue')}
                         {cell('EV/EBITDA', d.ev_ebitda, 'ev_ebitda')}
@@ -114,9 +120,9 @@ export function PrecedentDeals() {
           </>
         )}
 
-      <Modal open={path.length > 0} onClose={() => setPath([])} label="Inputs of a figure">
-        {path.length > 0 && <Trail path={path} resolve={(i) => i.from ?? data?.items.find((d) => d.target_name === i.name)?.[path[0].metric === 'ev_ebitda' ? 'ev_ebitda' : 'ev_revenue']}
-          onOpen={(title, figure) => setPath([...path, { title, figure }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
+      <Modal className="panel" open={path.length > 0} onClose={() => setPath([])} label="Source Trail">
+        {path.length > 0 && <SourceTrail path={path} resolve={(i) => i.from ?? data?.items.find((d) => d.target_name === i.name)?.[path[0].metric === 'ev_ebitda' ? 'ev_ebitda' : 'ev_revenue']}
+          onOpen={(title, figure, metric, company) => setPath([...path, { title, figure, metric, company }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
       </Modal>
     </div>
   )
