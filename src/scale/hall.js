@@ -86,6 +86,7 @@ export function createHall(canvas, grade) {
   }
   return {
     resize(w, h) { gl.setPixelRatio(Math.min(devicePixelRatio, 1) * .75); gl.setSize(w, h, false); gl.getDrawingBufferSize(uSize.value) },   // the originals are a little out of focus
+    compile: cam => gl.compileAsync(scene, cam),
     draw(cam, seconds) {
       const gone = travelled(seconds)
       for (const [p, i] of pillars) p.position.z = -depth(i, gone)

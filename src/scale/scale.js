@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createMotion } from './motion.js'
-import { buildTrees, TRACE } from './tracer.js'
+import { TRACE } from './tracer.js'
 import { can3d } from './can.ts'
 import { createBurst, RELEASE } from './burst.js'
 import { createHall } from './hall.js'
@@ -21,6 +21,17 @@ export function mountScale(root, tallQuery) {
   start()
   return () => { calm.removeEventListener('change', change); quit() }
 }
+
+// lets input and painting happen between the heavy steps of loading
+const breathe = () => new Promise(r => setTimeout(r))
+
+const buildAway = (groups, signal) => new Promise((resolve, reject) => {
+  const worker = new Worker(new URL('./trees.worker.js', import.meta.url), { type: 'module' })
+  signal.addEventListener('abort', () => worker.terminate())
+  worker.onmessage = e => { worker.terminate(); resolve(e.data) }
+  worker.onerror = () => { worker.terminate(); reject(new Error('could not build the ray-tracing data')) }
+  worker.postMessage(groups)
+})
 
 function run(root, tallQuery) {
   const $ = name => root.querySelector(`[data-part="${name}"]`)
@@ -51,7 +62,9 @@ function run(root, tallQuery) {
     // the same cameras as build_scale.py
     const CAMS = { wide: { at: [0, .34, 9], lens: 62, shift: .124, w: 16, h: 9 }, tall: { at: [0, .30, 5], lens: 69, shift: .402, w: 9, h: 16 } }
 
+    await breathe(); if (signal.aborted) return
     const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' })
+    await breathe()
     const pillars = createHall($('pillars'), GRADE)
     disposeView = () => { gl.setAnimationLoop(null); gl.dispose(); gl.forceContextLoss(); pillars.dispose() }
     gl.setClearColor(0, 0); gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = .98
@@ -59,6 +72,15 @@ function run(root, tallQuery) {
 
     const scene = new THREE.Scene(), world = new THREE.Group(), table = new THREE.Group(), cam = new THREE.PerspectiveCamera()
     scene.add(world); world.add(table); table.add(gltf.scene)
+
+    // until the graphics chip has caught up: asking it anything before then holds the whole page
+    const gpuDone = async () => {
+      const ctx = gl.getContext(), fence = ctx.fenceSync(ctx.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      ctx.flush()
+      do await new Promise(r => setTimeout(r, 16))
+      while (!signal.aborted && ctx.getSyncParameter(fence, ctx.SYNC_STATUS) !== ctx.SIGNALED)
+      ctx.deleteSync(fence)
+    }
 
     // ---- light: the studio cards from Blender become the reflections in the metal
     const cards = new THREE.Scene(), HOT = [1, .84, .64], WARM = [1, .74, .48]
@@ -72,18 +94,30 @@ function run(root, tallQuery) {
     const floorCard = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(.02, .014, .008) }))
     floorCard.rotation.x = -Math.PI / 2; floorCard.position.y = -.65; cards.add(floorCard)
     cards.background = new THREE.Color(.012, .008, .005)
-    const pm = new THREE.PMREMGenerator(gl); scene.environment = pm.fromScene(cards, .012, .1, 30, { size: 512 }).texture; pm.dispose()
+    await breathe(); if (signal.aborted) return
+    // the cards' shader first, in the background, for the kind of target the reflections are drawn into
+    const probe = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
+    gl.setRenderTarget(probe); await gl.compileAsync(cards, cam); gl.setRenderTarget(null); probe.dispose()
+    if (signal.aborted) return
+    const pm = new THREE.PMREMGenerator(gl)
+    // tiny runs first: they build the generator's own shaders, a few at a time, without the heavy drawing that would hold the page up
+    for (const blur of [0, .012]) {
+      pm.fromScene(cards, blur, .1, 30, { size: 16 }).dispose()
+      await gpuDone(); if (signal.aborted) return
+    }
+    scene.environment = pm.fromScene(cards, .012, .1, 30, { size: 512 }).texture; pm.dispose()
     const key = new THREE.DirectionalLight(new THREE.Color(...HOT), 2.2); key.position.set(-3, 5.2, 1.6); key.target.position.set(0, .4, 0)
     scene.add(key, key.target)
     const glow = new THREE.PointLight(new THREE.Color(1, .48, .12), .55, 1.1, 2)
 
     // ---- ray tracing data: Trace0..3 are light copies of the stand, the beam and the two hangers
     const copies = [0, 1, 2, 3].map(i => gltf.scene.getObjectByName(`Trace${i}`))
-    const trees = buildTrees(copies.map(({ geometry: { attributes: a, index }, scale, position: c }) => {
+    const trees = await buildAway(copies.map(({ geometry: { attributes: a, index }, scale, position: c }) => {
       const out = { pos: [], nor: [], id: [], index: index.array }
       for (let i = 0; i < a.position.count; i++) { out.pos.push(a.position.getX(i) * scale.x + c.x, a.position.getY(i) * scale.x + c.y, a.position.getZ(i) * scale.x + c.z); out.nor.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); out.id.push(Math.round(a._ao.getX(i) * 255)) }
       return out
-    }))
+    }), signal)
+    if (signal.aborted) return
     copies.forEach(o => o.removeFromParent())
     const table2d = d => { const h = Math.ceil(d.length / 4096), full = new Float32Array(h * 4096); full.set(d); const t = new THREE.DataTexture(full, 1024, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t }
     const rays = { tNodes: { value: table2d(trees.nodes) }, tTris: { value: table2d(trees.tris) }, uRoot: { value: trees.roots.map(q => new THREE.Vector2(...q)) }, uIn: { value: [0, 1, 2, 3].map(() => new THREE.Matrix4()) },
@@ -203,6 +237,7 @@ function run(root, tallQuery) {
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       fragmentShader: 'varying vec2 u;uniform float k,uRatio;uniform vec2 uCore;void main(){vec2 d=(u-uCore)*vec2(uRatio,1.);gl_FragColor=vec4(vec3(1.,.55,.13)*k*(exp(-dot(d,d)*90.)*.75+exp(-dot(d,d)*14.)*.22),0.);}' })
     const halo = pass(haloMat)
+    await breathe(); if (signal.aborted) return
     // ---- the pieces
     const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 600
     const sources = []
@@ -219,6 +254,12 @@ function run(root, tallQuery) {
     // ---- size: reproduce the same crop as the pictures
     let quality = 0, view, W = 1, H = 1, settled = 0, arm = 180
     const pads2d = [$('pressL'), $('pressR')]
+    // where the pictures go: the part of the hero on screen, beside the words or under them
+    const area = () => {
+      const W = hero.clientWidth, vis = Math.min(hero.clientHeight, innerHeight), side = matchMedia(SIDE).matches
+      const [x0, x1, y0, y1] = side ? [W * .37, W * .97, Math.max(vis * .13, 84), vis * .95] : [W * .04, W * .96, Math.min(vis * .36, 250), vis - 24]
+      return { x0, x1, y0, y1, vis, a: (x1 - x0) / (y1 - y0) }
+    }
     const resize = () => {
       W = hero.clientWidth; H = hero.clientHeight
       const name = tall.matches ? 'tall' : 'wide'
@@ -238,19 +279,17 @@ function run(root, tallQuery) {
       arm = V(.6, .29, 0).project(cam).x * W / 2                 // drag this far to turn one radian
       pads2d.forEach((b, i) => { const p = V(i ? .6 : -.6, .29, 0).project(cam), r = V((i ? .6 : -.6) + .3, .29, 0).project(cam)
         b.style.left = (p.x * .5 + .5) * 100 + '%'; b.style.top = (.5 - p.y * .5) * 100 + '%'; b.style.width = b.style.height = (r.x - p.x) * W + 'px' })
-      // where the pictures go: the part of the hero on screen, beside the words or under them
-      const vis = Math.min(H, innerHeight), side = matchMedia(SIDE).matches
-      const [x0, x1, y0, y1] = side ? [W * .37, W * .97, Math.max(vis * .13, 84), vis * .95] : [W * .04, W * .96, Math.min(vis * .36, 250), vis - 24]
+      const { x0, x1, y0, y1, vis, a } = area()
       const reach = (y1 - y0) / 2
       burst.uniforms.uBox.value.set((x0 + x1) / W - 1, 1 - 2 * (H - vis + y0 + reach) / H, 2 * reach / W, 2 * reach / H)
-      burst.layout((x1 - x0) / (y1 - y0))
+      burst.layout(a)
       burst.uniforms.uDot.value = Math.max(1.6, (phone ? 1.35 : 1.7) * dpr * reach / 360)
       settled = 0; scrolled(); wake()
     }
 
     // ---- drawing: only while something moves
     let running = false, looping = false, last = 0, seen = true, hot = 0, slow = 0, count = 0
-    let p = 0, goal = 0, frozen = null, rolled = 0, screens = 4.5, told = story(0)
+    let ready = false, p = 0, goal = 0, frozen = null, rolled = 0, screens = 4.5, told = story(0)
     const pointer = [0, 0]
     const pose = () => {
       table.rotation.set(move.tip, move.turn, 0); beam.rotation.z = move.tilt
@@ -309,7 +348,7 @@ function run(root, tallQuery) {
         resize()
       }
     }
-    const loop = () => { if (looping || !seen || document.hidden || signal.aborted) return; looping = true; last = performance.now(); gl.setAnimationLoop(frame) }
+    const loop = () => { if (!ready || looping || !seen || document.hidden || signal.aborted) return; looping = true; last = performance.now(); gl.setAnimationLoop(frame) }
     const halt = () => { looping = false; gl.setAnimationLoop(null) }
     const wake = () => { if (!running && seen && !signal.aborted) { running = true; settled = 0 } loop() }
     // ---- the burst follows the scroll; 0 is the whole scale, 1 the end of the pinned stretch
@@ -411,15 +450,36 @@ function run(root, tallQuery) {
     on($('turn'), 'input', e => { move.face(e.target.value * Math.PI / 180); used(); wake() })
 
     on(canvas, 'webglcontextlost', e => { e.preventDefault(); if (!signal.aborted) end() })
+
+    // every shader, for the target it will draw to, compiled in the background: left to the first draw they freeze the page
+    for (const [scene_, camera, into] of [[scene, cam, rt], [scene, cam, now2d], [sheet, flat, null], [show, flat, null], [halo, flat, null], [blend, flat, sum[0]], [pieces, cam, null]]) {
+      gl.setRenderTarget(into)
+      await gl.compileAsync(scene_, camera)
+      if (signal.aborted) return
+    }
+    await pillars.compile(cam)
+    await breathe(); if (signal.aborted) return
+    burst.layout(area().a)
+    await breathe(); if (signal.aborted) return
+    resize(); await backdrop.decode()
+    await breathe(); if (signal.aborted) return
     const ro = new ResizeObserver(resize); ro.observe(hero); ro.observe(root)
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; scrolled()
       if (seen) wake(); else { halt(); p = goal; broken() } }); io.observe(root)
     signal.addEventListener('abort', () => { ro.disconnect(); io.disconnect() })
-
-    resize(); await backdrop.decode()
-    if (signal.aborted) return
-    await gl.compileAsync(scene, cam); gl.render(halo, flat); gl.render(pieces, cam); draw(true)   // the burst's shaders and points are ready before the first scroll
+    // the first use of each pass uploads its data: one at a time, so the page stays answering
+    for (const first of [
+      () => { pose(); mirror() },
+      () => { gl.setRenderTarget(now2d); gl.clear(); gl.render(scene, cam) },
+      () => { gl.setRenderTarget(null); gl.render(halo, flat); gl.render(pieces, cam) },   // and the points, before the first scroll
+    ]) {
+      first(); await gpuDone()
+      if (signal.aborted) return
+    }
+    draw(true)
+    ready = true
     root.dataset.live = ''; $('controls').hidden = $('hint').hidden = false
+    scrolled(); wake()
     setTimeout(() => { if (!signal.aborted && held === null && !p) { move.pressPan(-1); move.release(); wake() } }, 1100)   // one small dip shows that it moves
   }
 }
