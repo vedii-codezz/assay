@@ -1,0 +1,77 @@
+/* The first screen. --ih is the picture's height on screen (cropped from the bottom centre); the scale's top is --top of it. */
+.hero {
+  --h: max(clamp(100svh, 56.3vw, 110svh), 40rem);
+  --ih: max(var(--h), 100vw * 9 / 16);
+  --iw: calc(var(--ih) * 16 / 9);
+  --top: 0.504;
+  position: relative;
+  height: var(--h);
+  overflow: hidden;
+}
+.hero-art { position: absolute; inset: 0; transform-origin: 50% calc(100% - var(--ih) * var(--top)); }
+.hero-art :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; user-select: none; }
+.hero-still { opacity: 0; transition: opacity 2.4s ease-out; }
+.hero[data-lit='true'] .hero-still { opacity: 1; }
+.hero-live { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
+.hero[data-live] .hero-live { opacity: 1; }
+/* sideways drags turn the scale; vertical swipes still scroll the page */
+.hero canvas { touch-action: pan-y; cursor: grab; -webkit-touch-callout: none; }
+.hero canvas.over { cursor: pointer; }
+.hero canvas.turning { cursor: grabbing; }
+/* the floor below the slab runs into the black of the next section */
+.hero-fade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #000 1%, transparent 13%); }
+
+/* keyboard controls: placed over the pans by scale.js, drawn only while focused */
+.hero-controls > * { position: absolute; pointer-events: none; opacity: 0; }
+.hero-controls > :focus-visible { opacity: 1; }
+.hero-pan { translate: -50% -50%; border-radius: 50%; color: transparent; font-size: 1px; }
+.hero-controls input { left: 50%; bottom: 3.4rem; width: min(16rem, 70vw); height: 2.75rem; translate: -50%; accent-color: var(--color-amber); }
+
+/* the two objects: over the still by these fractions of the picture (from scale.js's cameras), moved by scale.js once live */
+.hero-spots { pointer-events: none; }
+.hero-spot { position: absolute; width: 2.75rem; height: 2.75rem; translate: -50% 50%; border-radius: 50%; pointer-events: auto; transition: opacity 0.3s; }
+.hero-spot[data-part='spot-value'] { left: calc(50% - var(--iw) * 0.1176); bottom: calc(var(--ih) * 0.264); }
+.hero-spot[data-part='spot-sources'] { left: calc(50% + var(--iw) * 0.115); bottom: calc(var(--ih) * 0.256); }
+.hero[data-live] .hero-spot { translate: -50% -50%; pointer-events: none; }
+.hero-spot[data-far] { opacity: 0.25; }
+.hero-spot span { position: absolute; left: 50%; bottom: calc(100% + 0.25rem); translate: -50%; padding: 0.25rem 0.6rem; border: 1px solid #555; background: #000; font-size: 0.875rem; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.hero-spot:is([data-hot], :focus-visible) span { opacity: 1; }
+@media (hover: hover) { .hero-spot:hover span { opacity: 1; } }
+/* no hover to find them with: a small mark on each */
+@media (hover: none), (max-width: 767px) {
+  .hero-spot::after { content: ''; position: absolute; inset: 0; margin: auto; width: 0.75rem; height: 0.75rem; border: 2px solid #fff; border-radius: 50%; background: var(--color-amber); box-shadow: 0 0 0 4px rgb(0 0 0 / 0.55); }
+}
+
+/* the panel: a sheet at the bottom, or beside the scale where there is room */
+dialog.hero-panel { width: 100%; max-width: 100%; margin: auto 0 0; border-color: #333; background: linear-gradient(#121212, #060606); }
+dialog.hero-panel::backdrop { background: transparent; }
+@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+  dialog.hero-panel { width: 16rem; margin: auto 0.75rem 14svh auto; }
+  dialog.hero-panel.left { margin: auto auto 14svh 0.75rem; }
+}
+@media (min-width: 1280px) and (min-aspect-ratio: 5/4) {
+  dialog.hero-panel { width: 20rem; }
+}
+
+/* between the header and the top of the scale, never lower */
+.hero-words {
+  position: absolute;
+  inset: 5.25rem 1.25rem calc(var(--ih) * var(--top) + 0.75rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.hero-words h1 { font-size: clamp(2.5rem, min(13vw, 10svh), 9.5rem); }
+.hero-hint { position: absolute; inset: auto 0 calc(var(--h) - 100svh + 1rem); text-align: center; font-size: 0.875rem; color: #c9b79c; pointer-events: none; transition: opacity 0.6s; }
+.hero-hint.done { opacity: 0; }
+
+@media (max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait) {
+  .hero { --ih: max(var(--h), 100vw * 16 / 9); --iw: calc(var(--ih) * 9 / 16); --top: 0.424; }
+  .hero-spot[data-part='spot-value'] { left: calc(50% - var(--iw) * 0.2358); bottom: calc(var(--ih) * 0.273); }
+  .hero-spot[data-part='spot-sources'] { left: calc(50% + var(--iw) * 0.2305); bottom: calc(var(--ih) * 0.268); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-still, .hero-live, .hero-hint, .hero-spot, .hero-spot span { transition: none; }
+}
