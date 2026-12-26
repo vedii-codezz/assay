@@ -63,7 +63,7 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - Left nav: Setup, Peer Finder, Precedent Deals, Valuation.
 - Source Trail is a right side panel, so the table stays visible.
 - Every NA and NM shows its reason on focus and hover. Flags show the same way, in amber.
-- Price cells are editable and require a source note.
+- Price cells are editable, with an optional source note.
 - Desktop first; tables scroll sideways on small screens.
 
 ### New screen setup

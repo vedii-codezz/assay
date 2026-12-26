@@ -79,6 +79,15 @@
     .peers .extra { display: none; }
   }
 
+  /* Valuation: below the width the table needs, one card per company with each figure labelled */
+  @media (max-width: 1279px) {
+    .val, .val tbody, .val tr, .val th, .val td { display: block; white-space: normal; }
+    .val thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .val tr { margin-bottom: 0.75rem; border: 1px solid var(--color-line); padding: 0.5rem 0.75rem; }
+    .val th, .val td { border: 0; padding: 0.25rem 0; text-align: left; overflow-wrap: anywhere; }
+    .val td[data-label]::before { content: attr(data-label); display: block; color: #8f8f8f; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.2em; }
+  }
+
   dialog {
     margin: auto; padding: 0; color: #fff; background: #070707; border: 1px solid #3a3a3a;
     width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);

@@ -14,7 +14,7 @@
 
 ## Status
 
-Built: the landing page, on sample data; company financials from SEC data in `api/`; and a local Peer Finder (no size filter or prices yet) with a FastAPI server and SQLite.
+Built: the landing page, on sample data; company financials from SEC data in `api/`; and a local Peer Finder (no size filter yet) and Valuation screen for peers, with a FastAPI server and SQLite.
 
 ## MVP features
 
@@ -27,7 +27,7 @@ Matches US public companies by the business description in their 10-K, filtered 
 - [ ] Candidates are ranked, and each shows a "why this peer" note that cites a 10-K passage.
 - [ ] Filters for industry (SIC), geography (US state) and size (revenue) narrow the list.
 - [ ] I can include or exclude any candidate, and the choice is saved.
-- [ ] I can enter a share price with a note saying where it came from.
+- [ ] I can enter a share price, with a note saying where it came from if I like.
 
 ### 2. Precedent Deals
 Deals from merger proxies, with the target's financials from SEC company data (10-K and 10-Q), filtered by date, size and type. EV/Revenue leads; EV/EBITDA and P/E appear where available. See the [data gap test](research/sec-gap-results.md).
@@ -100,7 +100,7 @@ The one fresh test of the SEC company financials had 2 unflagged errors in 80 fi
 | --- | --- |
 | Frontend | Vite + React, with a FastAPI backend |
 | Login | None for the MVP: single user, run locally. Add login before anyone else gets access |
-| Prices | User-entered with a source note until a provider is licensed |
+| Prices | User-entered until a provider is licensed, labelled "entered by you", with an optional source note |
 | Precedent Deals data | Merger proxies plus SEC company data; EV/Revenue leads |
 | Deal review | "needs review" until a person checks it, then "verified" |
 | Range | Q1 to Q3; leave-one-out shown separately as "sensitivity" |
