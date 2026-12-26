@@ -4,7 +4,7 @@
 
 ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
 
-**Status:** only the landing page is built. It runs on sample data: every company, deal and filing is fictional. The backend returns a company's LTM financials and share counts from SEC data and has the valuation calculations (`api/calc.py`), with no screen or endpoint for them; there is no server or database yet.
+**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and the valuation calculations (`api/calc.py`), which have no screen or endpoint yet.
 
 ## Users
 
@@ -27,7 +27,7 @@ Comps and precedents take hours to build by hand, are hard to reproduce or audit
 ## Tech stack
 
 - **Now:** React, TypeScript, Vite, Tailwind CSS, React Three Fiber, GSAP.
-- **Planned:** Python, FastAPI, pandas, PostgreSQL, openpyxl, scheduled jobs. Data from SEC EDGAR.
+- **Planned:** Python, FastAPI, pandas, SQLite, openpyxl, scheduled jobs. Data from SEC EDGAR.
 
 ## Setup
 
@@ -40,11 +40,30 @@ npm test         # valuation maths
 npm run build    # type-check and build
 ```
 
-Backend (Python 3, no packages to install):
+## Peer Finder (local)
+
+Needs Python 3, and the 10-Ks already downloaded to `~/.cache/assay-sec` by `scripts/research/peer_download.py`.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r api/requirements.txt
+.venv/bin/python -m api.load          # downloaded 10-Ks into data/assay.db; no network
+npm run build
+.venv/bin/uvicorn api.main:app        # then open http://127.0.0.1:8000/app
+```
+
+While changing the screen, keep uvicorn running, run `npm run dev` and open `/app` on the address it prints.
+
+Built: company search, screens from a company or a typed description, industry and state filters, top 20, include, exclude, add by hand, "why this peer" with quoted 10-K passages.
+
+**Not built:** size filter, share prices, multiples, subject figures, Precedent Deals, the Valuation screen and endpoint, Source Trail, Excel Export, login. It searches only the downloaded companies.
+
+## LTM financials
+
+No packages to install:
 
 ```bash
 SEC_USER_AGENT="Your Name you@example.com" python3 -m api AAPL
-python3 -m unittest discover -s api -t .
+python3 -m unittest discover -s api -t .   # API tests are skipped without the packages above
 ```
 
 ## Docs

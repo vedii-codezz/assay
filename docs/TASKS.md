@@ -17,9 +17,9 @@ One sitting each. Ticked only where code or checks prove it.
 ## 2. Data ingestion
 
 - [x] Sample 100 merger proxies. *Done when:* a table records how many give usable EV/Revenue, EV/EBITDA and P/E, and why others fail. See [summary](research/merger-proxy-sample.md).
-- [ ] Project skeleton for `api/` and `db/schema.sql`. *Done when:* the schema loads into an empty PostgreSQL.
+- [x] Project skeleton for `api/` and `db/schema.sql`. *Done when:* the schema loads into an empty SQLite database (PostgreSQL until the single-user change). Peer Finder tables only.
 - [x] EDGAR client. *Done when:* it sends the configured User-Agent and a test shows ≤ 10 requests/second.
-- [ ] Load companies and filings. *Done when:* a chosen set of CIKs is in `companies` and `filings`.
+- [x] Load companies and filings. *Done when:* a chosen set of CIKs is in `companies` and `filings`. `python3 -m api.load`: the downloaded pool, latest 10-K each.
 - [ ] Load XBRL facts. *Done when:* `financial_facts` rows have period, unit, currency and citation or `na_reason`.
 - [x] Calculate LTM. *Done when:* tests cover FY plus current YTD minus prior YTD, with all three cited and nothing stored.
 - [ ] Find source passages. *Done when:* each loaded fact's citation has a passage containing the value, or is flagged.
@@ -28,13 +28,13 @@ One sitting each. Ticked only where code or checks prove it.
 
 ## 3. Peer Finder
 
-- [ ] Extract 10-K business descriptions. *Done when:* `companies.description_text` is filled with its filing.
-- [ ] Rank by description. *Done when:* a hand-labelled test set is scored.
-- [ ] Filters for industry, geography and size. *Done when:* tests cover each.
-- [ ] "why this peer" note. *Done when:* every note cites a passage.
-- [ ] Company search and screen endpoints. *Done when:* they match [API.md](API.md).
-- [ ] Peer candidate and selection endpoints. *Done when:* they match API.md.
-- [ ] Setup and Peer Finder screens. *Done when:* a selection survives reload.
+- [ ] Extract 10-K business descriptions. *Done when:* `companies.description_text` is filled with its filing. 858 of 866; 8 Item 1s could not be read.
+- [x] Rank by description. *Done when:* a hand-labelled test set is scored. See [results](research/peer-finder-results.md).
+- [ ] Filters for industry, geography and size. *Done when:* tests cover each. Industry and state are built and tested; size is not.
+- [ ] "why this peer" note. *Done when:* every note cites a passage. Built; 2 of 2,000 sampled candidates had no passage with a shared term and say so.
+- [x] Company search and screen endpoints. *Done when:* they match [API.md](API.md).
+- [x] Peer candidate and selection endpoints. *Done when:* they match API.md.
+- [x] Setup and Peer Finder screens. *Done when:* a selection survives reload. `node scripts/check-app.mjs`.
 
 ## 4. Valuation with Source Trail
 

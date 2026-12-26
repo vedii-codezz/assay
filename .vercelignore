@@ -1,2 +1,4 @@
 # api/ is a local FastAPI-to-be, not Vercel serverless functions.
 /api/
+/data/
+/.venv/

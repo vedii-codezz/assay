@@ -1,6 +1,6 @@
-# API (planned)
+# API
 
-No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are defined in [DATA_MODEL.md](DATA_MODEL.md).
+The Peer Finder endpoints below are built (`api/main.py`), except share prices. Everything else is planned. Base path: `/api/v1`. JSON in and out. Fields are defined in [DATA_MODEL.md](DATA_MODEL.md).
 
 - Authentication: none in the MVP (single user, bind to localhost). Add it before anyone else gets access.
 - Money is in whole currency units.
@@ -11,12 +11,13 @@ No endpoint exists yet. Base path: `/api/v1`. JSON in and out. Fields are define
 | Feature | Method | Path |
 | --- | --- | --- |
 | Peer Finder | GET | `/companies` |
+| Peer Finder | GET | `/filters` |
 | Peer Finder | POST | `/screens` |
 | Peer Finder | GET | `/screens/{screen_id}` |
 | Peer Finder | PATCH | `/screens/{screen_id}` |
 | Peer Finder | GET | `/screens/{screen_id}/peer-candidates` |
 | Peer Finder | PUT | `/screens/{screen_id}/peers` |
-| Peer Finder | POST | `/companies/{company_id}/prices` |
+| Peer Finder (not built) | POST | `/companies/{company_id}/prices` |
 | Precedent Deals | GET | `/screens/{screen_id}/deal-candidates` |
 | Precedent Deals | PUT | `/screens/{screen_id}/deals` |
 | Precedent Deals | PATCH | `/deal-metrics/{deal_metric_id}` |
@@ -62,12 +63,16 @@ A missing or meaningless figure is not an error: it is a Figure with `status: "N
 
 ## Peer Finder
 
-### GET /companies
-Find a public company to use as the subject.
+A **company** in responses is `{ "company_id", "cik", "ticker", "name", "state", "sic_code", "sic_description", "filing": { "accession_number", "form", "filed_date", "period_end", "document_url" } }`. `filing` is the latest downloaded 10-K: the one the description comes from. `state` is a US state code, or a country or province name.
 
-- Query: `q` (name or ticker).
-- 200: `{ "items": [{ "id": 1, "cik": "…", "ticker": "…", "name": "…", "sic_code": "…", "state": "…" }] }`
-- Errors: 400.
+### GET /companies
+- Query: `q` (part of a name or former name, or a whole ticker), `limit` (default 20).
+- 200: `{ "items": [company, with "id" equal to "company_id"] }`. Errors: 400.
+
+### GET /filters
+The values the screen can filter on.
+
+- 200: `{ "sic": [{ "code", "description", "count" }], "states": [{ "code", "count" }], "companies": 866 }`
 
 ### POST /screens
 
@@ -77,46 +82,59 @@ Find a public company to use as the subject.
   "subject_name": "Tamsin Gauge Co.",
   "subject_company_id": null,
   "business_description": "Makes calibrated pressure gauges…",
-  "currency": "USD",
   "sic_codes": ["3823"],
   "states": [],
-  "revenue_min": 100000000,
-  "revenue_max": 1000000000,
-  "as_of_date": "2026-12-22",
-  "subject_inputs": [
-    { "metric": "adjusted_ebitda", "value": 78000000, "unit": "currency", "currency": "USD",
-      "period_end": "2026-09-30", "note": "Management accounts, page 3" }
-  ]
+  "as_of_date": "2026-12-22"
 }
 ```
 
-- 201: the screen, with `id`, `average_method`, `created_at`, `updated_at`.
-- Each subject input is saved with a `user_input` citation holding `note`.
-- Errors: 400.
+- `name` and `subject_name` are required, with a `subject_company_id` or a `business_description`. With a company, its 10-K description is used and the typed one is ignored.
+- `as_of_date` defaults to today. `currency` is `USD` only.
+- Not built: `revenue_min`, `revenue_max` and `subject_inputs` are refused with 400, not ignored.
+- 201: the screen, as `GET` returns it. Errors: 400.
 
 ### GET /screens/{screen_id}
-- 200: the screen, `subject_inputs`, `selected_peers`, `selected_deals`.
+- 200: the screen with `subject_company`, `selected_peers`, and empty `subject_inputs` and `selected_deals`. Each selected peer is a company with `included`, `why_note`, `why_citation_id`, `match_score` and `why`.
 - Errors: 404.
 
 ### PATCH /screens/{screen_id}
-- Body: any field from `POST /screens`, plus `average_method`, `near_zero_threshold`, `deal_date_from`, `deal_date_to`, `deal_type`, `deal_size_min`, `deal_size_max`.
+- Body: any field from `POST /screens`, plus `average_method`.
 - 200: the updated screen. Errors: 400, 404.
 
 ### GET /screens/{screen_id}/peer-candidates
-- Query: `limit` (default 20).
-- Uses the screen's description and filters.
+- Query: `limit` (default 20, at most 100).
 
 ```json
-{ "items": [{
-  "company_id": 12, "name": "…", "ticker": "…",
-  "match_score": 0.82,
-  "why_note": "Sells calibrated instruments to process plants.",
-  "why_citation_id": 310,
-  "enterprise_value": { "value": 1400000000, "status": "ok", "na_reason": null, "citation_ids": [1, 2] }
-}] }
+{
+  "basis": "company_10k",
+  "searched": 857, "downloaded": 866, "unreadable": 8, "same_filing": 1, "filtered_out": 0,
+  "problem": null,
+  "items": [{
+    "company_id": 12, "name": "…", "filing": { "…": "…" },
+    "match_score": 0.41,
+    "why_note": "Shared terms: gauges, transmitters",
+    "why_citation_id": 310,
+    "why": {
+      "terms": ["gauges", "transmitters"], "forms": ["gauge", "gauges", "transmitters"], "weak": false,
+      "peer": { "citation_id": 310, "passage": "…", "locator": "Item 1" },
+      "subject": { "citation_id": 311, "passage": "…", "locator": "Item 1" }
+    }
+  }]
+}
 ```
 
-- `match_score` is calculated by the matcher; `enterprise_value` is `calc`.
+- `basis` is `company_10k` or `typed_description`; `why.subject` is null for a typed description.
+- `match_score` is the ranking frozen in [research/peer-finder.md](research/peer-finder.md): TF-IDF of the descriptions, plus 0.1 × SIC closeness when starting from a company. It orders the list; it is not a probability.
+- Filters narrow the list after scoring, so they never change a score. Companies with no word in common are left out, so there may be fewer than `limit`.
+- `searched` counts the companies with a readable description that pass the filters. With `unreadable`, `same_filing` (the subject, and any company sharing its filing) and `filtered_out`, it adds up to `downloaded`.
+- `terms` are shared words worth showing, strongest first; they do not change the score. Singular and plural are one term (`forms` lists both). Each filing must use it at least 3 times, or 10 when more than a quarter of companies use it; a typed description needs it once. Names, brands and places (hardly ever lowercase, not all capitals, in few filings) are left out.
+- `weak` is true with fewer than two terms, and `why_note` starts with "Weak match".
+- Each company also has `old_filing`: its 10-K was filed more than 18 months ago. A missing `ticker` says nothing about whether it is listed.
+- `ticker` comes from SEC's company file. When that lists none, `cover_ticker` is the common stock symbol on the latest 10-K's cover page (not from a combined filing). It is shown as "ticker from 10-K filed <date>" and is not used to search, match or price. It is left out when another company now has the symbol.
+- To check cover symbols against SEC's current list, download it once and run the loader again: a match becomes `ticker`, a symbol now belonging to another company is dropped. `curl --compressed -A "$SEC_USER_AGENT" https://www.sec.gov/files/company_tickers.json -o ~/.cache/assay-sec/company_tickers.json`
+- Each passage is a sentence of that Item 1, chosen by code; it is null if none holds a shared word. No text is generated.
+- `problem` says why nothing can be ranked (for example, the subject's Item 1 could not be read).
+- `enterprise_value` is not returned yet: there are no prices.
 - Errors: 404.
 
 ### PUT /screens/{screen_id}/peers
@@ -126,7 +144,8 @@ Replaces the selection.
 { "items": [{ "company_id": 12, "included": true, "why_note": "…", "why_citation_id": 310 }] }
 ```
 
-- 200: the saved items. Errors: 400, 404.
+- Leave out `why_citation_id` to have the note and citation worked out (a peer added by hand). The citation stays null when nothing is shared, and the note says "Weak match".
+- 200: the saved items. Errors: 400 (unknown company, the subject, a company listed twice, or another company's citation), 404.
 
 ### POST /companies/{company_id}/prices
 Enter a share price until a provider is licensed.

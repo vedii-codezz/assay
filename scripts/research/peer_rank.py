@@ -115,8 +115,8 @@ def words(text, names, ordinary=frozenset()):
     return out
 
 
-def bags(companies):
-    """{accession: Counter of words}. An empty Item 1 stays, as an empty bag."""
+def corpus(companies):
+    """(Item 1 texts by accession, company names to remove, ordinary words)."""
     folder = texts_folder()
     raw = {f["accessionNumber"]: gzip.decompress((folder / f"{f['accessionNumber']}.txt.gz").read_bytes()).decode()
            for c in companies.values() for f in c["filings"]}
@@ -124,14 +124,19 @@ def bags(companies):
     for text in raw.values():
         lower.update({w for w in tokens(text) if w[0].islower()})
     ordinary = {w for w, n in lower.items() if n > len(raw) * 0.01}
-    names = name_list(companies, ordinary)
+    return raw, name_list(companies, ordinary), ordinary
+
+
+def bags(companies):
+    """{accession: Counter of words}. An empty Item 1 stays, as an empty bag."""
+    raw, names, ordinary = corpus(companies)
     return {acc: Counter(words(text, names, ordinary)) for acc, text in raw.items()}
 
 
 # ---- ranking
 
-def similarity(query, docs, max_df):
-    """Cosine of TF-IDF vectors (1 + log tf), IDF from these descriptions only."""
+def weigher(query, docs, max_df):
+    """bag -> its unit TF-IDF vector (1 + log tf), IDF from the query and these descriptions only."""
     everything = [query, *docs.values()]
     df = Counter()
     for bag in everything:
@@ -144,6 +149,12 @@ def similarity(query, docs, max_df):
         length = math.sqrt(sum(x * x for x in v.values()))
         return {w: x / length for w, x in v.items()} if length else {}
 
+    return vector
+
+
+def similarity(query, docs, max_df):
+    """Cosine of each description to the query."""
+    vector = weigher(query, docs, max_df)
     q = vector(query)
     return {key: sum(x * q.get(w, 0) for w, x in vector(bag).items()) for key, bag in docs.items()}
 

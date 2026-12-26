@@ -1,6 +1,18 @@
-# Data model (planned)
+# Data model
 
-No database exists yet. The landing page uses `src/sampleData.ts`. `api/` calculates LTM company financials from SEC data on request and stores nothing ([rules](research/sec-financials-rules.md)).
+**Store: SQLite**, one file (`data/assay.db`, not committed). This replaces the PostgreSQL planned earlier: the single-user version runs locally and needs no database server. Revisit when more than one person uses it. pgvector is not used.
+
+Built: the Peer Finder tables only, in [`db/schema.sql`](../db/schema.sql). `python3 -m api.load` fills `companies` and `filings` from the downloaded 10-Ks. The rest of this page is planned and written with PostgreSQL types; SQLite versions use `integer`, `real` and `text`.
+
+Where the built tables differ:
+
+- `screens.sic_codes` and `states` are JSON lists in `text`.
+- `companies` adds `former_names`, `sic_description` and `word_counts` (for the ranking), and has no `country`; `state` holds a country or province name outside the US.
+- `selected_peers.why_note` and `why_citation_id` may be null: a peer added by hand can have nothing in common to quote.
+- `citations` has only the filing columns, one row per filing and passage.
+- A `meta` table holds the company names and common words removed from typed descriptions.
+
+The landing page uses `src/sampleData.ts`. The LTM financials in `api/` are calculated on request and not stored ([rules](research/sec-financials-rules.md)).
 
 ## Conventions
 
@@ -50,6 +62,7 @@ CREATE TABLE companies (
   id                    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   cik                   text NOT NULL UNIQUE,
   ticker                text,
+  cover_ticker          text,  -- from a 10-K cover page, unchecked: shown, never used to search, match or price
   name                  text NOT NULL,
   country               char(2) NOT NULL DEFAULT 'US',
   state                 text,
@@ -234,7 +247,7 @@ Every EBITDA and net debt figure has a `review_status`, separate from `flags`: a
 
 Each figure carries `lines`: `name`, `label`, `xbrl_tag`, signed `value`, `period_start`, `period_end`, `accession_number` and `document_url`. The values sum to the figure. An NA figure has none; a zero debt has one line saying none was found.
 
-Planned (no database yet):
+Planned (not stored yet):
 
 - Figures are calculated on request, so a verification is stored as its own record: who, when, and the value, filings and lines that were checked. If any of those differ, the figure is `needs_review` again.
 - Multiples: EV/EBITDA uses both statuses (EBITDA, and net debt through EV); EV/Revenue uses net debt's. A multiple is `verified` only when the statuses it uses are. P/E uses neither. Unverified multiples stay in averages, and the screen shows how many are unverified.
