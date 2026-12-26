@@ -1,4 +1,4 @@
-/** The app's sidebar and which screen is shown: ?view=home|peers|valuation. ?screen= is a real saved screen. */
+/** The app's sidebar and which screen is shown: ?view=home|peers|valuation, with ?screen= for a saved screen. */
 import { useEffect, useState } from 'react'
 import { Logo } from '../ui.tsx'
 import { Home } from './Home.tsx'
@@ -10,6 +10,7 @@ const TITLES = { home: 'Home', peers: 'Peer Finder', valuation: 'Valuation' }
 
 export function App() {
   const [search, setSearch] = useState(location.search)
+  const [unsaved, setUnsaved] = useState(false)
   useEffect(() => {
     const back = () => setSearch(location.search)
     addEventListener('popstate', back)
@@ -26,8 +27,6 @@ export function App() {
   const screen = Number(params.get('screen')) || null
   const asked = params.get('view')
   const view = asked === 'peers' || asked === 'valuation' ? asked : screen ? 'peers' : 'home'
-  // sample screens have their own parameter, so one can never open a real screen with the same number
-  const sample = Number(params.get('sample')) || 1
   useEffect(() => { document.title = `${TITLES[view]} | ASSAY` }, [view])
 
   const item = (to: string, name: keyof typeof TITLES) => (
@@ -43,15 +42,28 @@ export function App() {
         <a href="/" className="flex min-h-11 items-center" aria-label="ASSAY home page"><Logo /></a>
         <nav aria-label="Screens" className="mt-2 flex flex-wrap gap-x-5 text-sm md:mt-8 md:flex-col">
           {item(location.pathname, 'home')}
-          {item('?view=peers', 'peers')}
+          {item(view === 'valuation' && screen ? `?screen=${screen}` : '?view=peers', 'peers')}
           <span className="flex min-h-11 items-center text-[#8a8a8a]">Precedent Deals (not built yet)</span>
-          {item('?view=valuation', 'valuation')}
+          {unsaved ? <span className="flex min-h-11 items-center text-[#8a8a8a]">Valuation (peers not saved yet)</span>
+            : item(screen ? `?screen=${screen}&view=valuation` : '?view=valuation', 'valuation')}
         </nav>
       </header>
       <main className="min-w-0 px-4 py-6 lg:px-8">
         {view === 'home' ? <Home onGo={go} />
-          : view === 'valuation' ? <Valuation key={sample} id={sample} onGo={go} />
-          : <PeerFinder id={screen} onOpen={(id) => go(`?screen=${id}`)} />}
+          : view === 'peers' ? (
+            <PeerFinder id={screen} onOpen={(id) => go(`?screen=${id}`)}
+              onValue={() => go(`?screen=${screen}&view=valuation`)} onUnsaved={setUnsaved} />
+          )
+          : screen ? <Valuation key={screen} id={screen} onGo={go} />
+          : (
+            <div className="max-w-3xl space-y-6">
+              <h1 className="font-serif text-5xl">Valuation</h1>
+              <div className="border border-line p-4 text-sm">
+                <p>Valuation works from a saved screen. Make one in Peer Finder, or open one by its address.</p>
+                <Link to="?view=peers" onGo={go} className="box-btn mt-3 !min-h-11">go to Peer Finder</Link>
+              </div>
+            </div>
+          )}
       </main>
     </div>
   )

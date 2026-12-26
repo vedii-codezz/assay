@@ -23,7 +23,7 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] Load XBRL facts. *Done when:* `financial_facts` rows have period, unit, currency and citation or `na_reason`.
 - [x] Calculate LTM. *Done when:* tests cover FY plus current YTD minus prior YTD, with all three cited and nothing stored.
 - [ ] Find source passages. *Done when:* each loaded fact's citation has a passage containing the value, or is flagged.
-- [ ] Store user-entered prices. *Done when:* each `prices` row has a `user_input` citation with its note.
+- [ ] Store user-entered prices. *Done when:* each `prices` row has a `user_input` citation with its note. Prices are saved with their note and date; no `citations` row yet.
 - [ ] Schedule the jobs. *Done when:* they run unattended and failures are visible.
 
 ## 3. Peer Finder
@@ -43,12 +43,12 @@ One sitting each. Ticked only where code or checks prove it.
 - [x] EBITDA basis. *Done when:* the fallback is labelled and mixed sets are flagged.
 - [x] Averages, Q1 to Q3 range and sensitivity. *Done when:* tests match hand-worked values.
 - [ ] Review of EBITDA and net debt. *Done when:* a person can mark a figure "verified", a changed value or source resets it, and multiples show how many are unverified.
-- [ ] Valuation endpoint. *Done when:* it matches API.md, including `n_used`.
+- [x] Valuation endpoint. *Done when:* it matches API.md, including `n_used`. Peers only; `api/tests/test_valuation_api.py`.
 - [ ] Test enterprise value on fresh companies. *Done when:* companies not used to write the rules are checked by hand, and correct, NA, flagged wrong and unflagged wrong are recorded.
 - [ ] Several share classes. *Done when:* a company with more than one class gets a share count with each class cited, or NA with the reason.
 - [ ] Citation endpoint. *Done when:* all three source types return correctly.
-- [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly.
-- [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula.
+- [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly. Multiple and average do (`scripts/check-valuation.mjs`); the Deals basis needs Precedent Deals.
+- [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula. A dialog on Valuation shows inputs and filing links; no passages or side panel yet.
 
 ## 5. Precedent Deals
 

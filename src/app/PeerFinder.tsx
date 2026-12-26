@@ -1,31 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Modal } from '../ui.tsx'
 import { api, type Candidates, type Company, type Filters, type Peer, type Screen, type Selected } from './api.ts'
+import { Successor, warning } from './company.tsx'
 
 const FIELD = 'min-h-11 w-full border border-[#444] bg-black px-3 text-sm'
 const SMALL = 'min-h-8 border px-2 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 
-/** One warning per company: a missing ticker says more than the age of the filing. */
-const warning = (c: Company) =>
-  c.unlisted ? 'not in SEC’s current ticker list, may no longer be listed'
-    : !c.old_filing ? null : c.successor ? 'old filing' : 'old filing, may no longer be listed'
-
 const replacedBy = (c: Company) => c.successor && `${c.ticker} · now ${c.successor.name}, per 8-K12B filed ${c.successor.filed_date}`
-
-/** The new ticker of a company that was replaced, with the filing that says so. */
-function Successor({ company: c, className }: { company: Company; className?: string }) {
-  return c.successor && (
-    <span className={`block text-soft ${className ?? ''}`}>
-      {c.ticker} · now {c.successor.name}, per{' '}
-      <a className="src-btn inline-flex items-center" href={c.successor.document_url} target="_blank" rel="noreferrer">8-K12B filed {c.successor.filed_date}</a>
-    </span>
-  )
-}
 
 /** A symbol read from a cover page is shown as such: it has not been checked. */
 const coverTicker = (c: Company) => c.cover_ticker && `${c.cover_ticker} · ticker from 10-K filed ${c.filing.filed_date}`
 
-export function PeerFinder({ id, onOpen }: { id: number | null; onOpen: (id: number) => void }) {
+type Props = { id: number | null; onOpen: (id: number) => void; onValue: () => void; onUnsaved: (unsaved: boolean) => void }
+
+export function PeerFinder({ id, onOpen, onValue, onUnsaved }: Props) {
   const [filters, setFilters] = useState<Filters>()
   const [error, setError] = useState('')
 
@@ -37,10 +25,10 @@ export function PeerFinder({ id, onOpen }: { id: number | null; onOpen: (id: num
   return (
     <>
       {error && <p role="alert" className="mb-4 border border-amber p-3 text-sm text-amber">{error}</p>}
-      {id ? <Finder key={id} id={id} filters={filters} onError={setError} /> : <Setup filters={filters} onCreated={onOpen} onError={setError} />}
+      {id ? <Finder key={id} id={id} filters={filters} onError={setError} onValue={onValue} onUnsaved={onUnsaved} /> : <Setup filters={filters} onCreated={onOpen} onError={setError} />}
       <p className="mt-10 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-soft">
         Searches only the {filters?.companies ?? ''} companies downloaded to this computer, not every US company. Not built
-        yet: size filter, share prices, multiples and Excel Export.
+        yet: size filter, Precedent Deals, the Source Trail side panel with passages, and Excel Export.
       </p>
     </>
   )
@@ -177,7 +165,9 @@ function Setup({ filters, onCreated, onError }: { filters?: Filters; onCreated: 
 
 type Pickable = Peer & { included?: boolean }
 
-function Finder({ id, filters, onError }: { id: number; filters?: Filters; onError: (m: string) => void }) {
+type FinderProps = Pick<Props, 'onValue' | 'onUnsaved'> & { id: number; filters?: Filters; onError: (m: string) => void }
+
+function Finder({ id, filters, onError, onValue, onUnsaved }: FinderProps) {
   const [screen, setScreen] = useState<Screen>()
   const [found, setFound] = useState<Candidates>()
   const [picks, setPicks] = useState<Record<number, Selected>>({})
@@ -250,6 +240,12 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
     api<Screen>(`/screens/${id}`, 'PATCH', change).then(search).catch((e: Error) => onError(e.message))
   }
 
+  // the sidebar must not value an older set of peers than the one on screen
+  const unsaved = saved === 'Saving…' || saved === 'Not saved'
+  useEffect(() => {
+    onUnsaved(unsaved)
+    return () => onUnsaved(false)
+  }, [unsaved, onUnsaved])
   if (!screen) return <p className="text-sm text-soft">Loading…</p>
 
   const shown = new Set(found?.items.map((p) => p.company_id))
@@ -277,6 +273,9 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
         <span data-testid="searched">{found ? `Searching ${found.searched} companies` : 'Searching…'}</span>
         <span><span data-testid="selected">{included} included</span> <span className="text-soft">{saved}</span></span>
       </p>
+      <button className="box-btn disabled:text-[#8a8a8a]" disabled={!included || unsaved} onClick={onValue}>
+        {included ? `open Valuation with ${included} ${included === 1 ? 'peer' : 'peers'}` : 'include a peer to open Valuation'}
+      </button>
       {found && found.searched < found.downloaded && <p className="text-xs text-soft" data-testid="not-searched">{notSearched(found)}</p>}
       {!subject && (
         <p className="border border-line p-3 text-sm">

@@ -4,7 +4,7 @@
 
 ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
 
-**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and the valuation calculations (`api/calc.py`), which have no endpoint yet. The app also shows Home and a Valuation screen on made-up sample data, which need no API.
+**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and a first Valuation screen for the peers you include. The app’s Home lists made-up sample screens.
 
 ## Users
 
@@ -55,7 +55,15 @@ While changing the screen, keep uvicorn running, run `npm run dev` and open `/ap
 
 Built: company search, screens from a company or a typed description, industry and state filters, top 20, include, exclude, add by hand, "why this peer" with quoted 10-K passages.
 
-**Not built:** size filter, share prices, multiples, subject figures, Precedent Deals, the Valuation screen and endpoint, Source Trail, Excel Export, login. It searches only the downloaded companies.
+**Valuation:** from a saved screen, "open Valuation". Type each peer's share price and date (nothing is filled in; there is no price provider). It shows enterprise value and the three multiples, their averages and the implied value of the subject, and each number opens its inputs.
+
+Only companies whose SEC data is in the cache have financials. To fetch a peer's on request, start the server with your own name and email:
+
+```bash
+SEC_USER_AGENT="Your Name you@example.com" .venv/bin/uvicorn api.main:app
+```
+
+**Not built:** size filter, Precedent Deals, the Source Trail panel with filing passages, verifying a figure, Excel Export, login. It searches only the downloaded companies.
 
 ## LTM financials
 

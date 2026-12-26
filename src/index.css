@@ -82,8 +82,10 @@
   /* Valuation: where the table does not fit (measured on its box), each peer is a card of labelled figures */
   .val-wrap { container-type: inline-size; }
   .val { white-space: normal; }
-  .val .fields { display: flex; gap: 0.25rem; justify-content: flex-end; }
+  .fields { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .val .fields { flex-wrap: nowrap; }
   .val .fields input[type=number] { width: 6rem; }
+  .val .price { width: 17.5rem; }
   .val .fields input[type=date] { width: 9.5rem; }
   .val.sheet th, .val.sheet td { padding-inline: 0.6rem; }
   @container (max-width: 58rem) {
@@ -94,8 +96,9 @@
     .val.sheet th, .val.sheet td { display: block; border: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
     .val th, .val .price { grid-column: 1 / -1; }
     .val td::before { content: attr(data-label); display: block; color: #8f8f8f; font-size: 0.75rem; }
-    .val .fields { flex-wrap: wrap; justify-content: flex-start; }
-    .val .fields input[type] { width: auto; flex: 1 1 7rem; }
+    .val .price { width: auto; }
+    .val .fields { flex-wrap: wrap; }
+    .fields input[type] { width: auto; flex: 1 1 7rem; }
   }
   @container (min-width: 30rem) and (max-width: 58rem) {
     .val tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }

@@ -1,4 +1,5 @@
-// Browser check of the app's Home and Valuation screens, which run on sample data: no API needed.
+// Browser check of the app shell and Home, which run on sample data: no API needed.
+// The Valuation screen needs the API: see check-valuation.mjs.
 // Needs `npm run build` and `npm run preview -- --port 4317` (or APP_URL). Screenshots go to shots/.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -40,68 +41,21 @@ for (const [label, viewport, extra] of [
   await shot('1-home', true)
   await fits()
 
-  // keyboard: tab to a saved screen, see the focus ring, open it
-  const gauge = page.getByRole('link', { name: /Project Gauge/ })
-  for (let i = 0; i < 20 && !(await gauge.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
-  assert.equal(await gauge.evaluate((e) => getComputedStyle(e).outlineStyle), 'solid', 'no visible focus')
-  await page.keyboard.press('Enter')
-  await heading('Peers')
-  await sampled()
-  assert.match(page.url(), /view=valuation&sample=1$/)
+  // keyboard: tab to “New screen”, see the focus ring; the examples are not links
+  const fresh = page.getByRole('link', { name: 'New screen' })
+  for (let i = 0; i < 20 && !(await fresh.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  assert.equal(await fresh.evaluate((e) => getComputedStyle(e).outlineStyle), 'solid', 'no visible focus')
+  assert.equal(await page.getByRole('link', { name: /Project/ }).count(), 0)
+  await page.getByRole('link', { name: 'Valuation' }).click()
+  await page.getByText('Valuation works from a saved screen').waitFor()
   assert.equal(await page.title(), 'Valuation | ASSAY')
-  assert.equal(await page.getByRole('button', { name: /Excel Export/ }).isDisabled(), true)
-  for (const text of ['EBITDA is negative', 'No share price entered', 'No finance lease liabilities']) await page.getByText(text).first().waitFor()
-  await page.getByText('Price is over 30 days old').waitFor()
-  await page.getByText(/Needs review: net debt and EBITDA unchecked/).first().waitFor()
-  await shot('2-valuation')
-  await shot('3-valuation-full', true)
+  await shot('2-valuation-no-screen', true)
   await fits()
-
-  // a typed price changes nothing and says so
-  const implied = page.getByRole('region', { name: 'Implied value range' })
-  const before = await implied.textContent()
-  await page.getByLabel('Share price of Orrery Dynamics, US dollars').fill('99')
-  await page.getByText(/Not used\. Results keep the sample price/).waitFor()
-  assert.equal(await implied.textContent(), before)
-  await page.getByLabel('Share price of Orrery Dynamics, US dollars').evaluate((e) => e.closest('tr').scrollIntoView({ behavior: 'instant' }))
-  await shot('4-typed-price')
-
-  // while the next figures load, the old heading stays with the old figures
-  let deliver
-  const slow = new Promise((r) => (deliver = r))
-  await page.route(DATA, async (route) => {
-    await slow
-    await route.continue()
-  })
-
-  // the choices are radio groups: arrows move them
-  await page.getByRole('radio', { name: 'EV/EBITDA' }).focus()
-  await page.keyboard.press('ArrowRight')
-  assert.equal(await page.getByRole('radio', { name: 'EV/Revenue' }).isChecked(), true)
-  await heading('Averages of EV/EBITDA')
-  assert.equal(await implied.textContent(), before)
-  deliver()
-  await heading('Averages of EV/Revenue')
-  assert.notEqual(await implied.textContent(), before)
-  await page.unroute(DATA)
-  await page.getByText('The chosen average is outside Q1 to Q3.').waitFor()
-  await page.getByRole('radio', { name: 'P/E' }).check({ force: true })
-  await page.getByRole('radio', { name: 'Median' }).check({ force: true })
-  await heading('Averages of P/E')
-  await page.getByText('Median (chosen)').waitFor()
-
-  // back returns through the app, forward again
   await page.goBack()
   await heading('Saved screens')
-  await page.goForward()
-  await heading('Peers')
 
-  // empty: a screen with no peers, and no saved screens
-  await page.goto(`${APP}?view=valuation&sample=2`)
-  await page.getByText('No peers selected').waitFor()
-  await shot('5-no-peers', true)
-  await fits()
-  await page.route(DATA, (route) => route.fulfill({ json: { screens: { items: [] }, valuations: {} } }))
+  // empty: no saved screens
+  await page.route(DATA, (route) => route.fulfill({ json: { screens: { items: [] } } }))
   await page.goto(APP)
   await page.getByText('No saved screens yet').waitFor()
   await shot('6-no-screens', true)
@@ -110,7 +64,7 @@ for (const [label, viewport, extra] of [
   assert.deepEqual(problems, [])
 
   // loading, then error, then try again
-  for (const [name, url, ready] of [['home', APP, 'Saved screens'], ['valuation', `${APP}?view=valuation`, 'Peers']]) {
+  for (const [name, url, ready] of [['home', APP, 'Saved screens']]) {
     let release
     const held = new Promise((r) => (release = r))
     let fail = true

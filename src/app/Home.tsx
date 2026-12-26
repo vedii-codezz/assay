@@ -5,7 +5,7 @@ export function Home({ onGo }: { onGo: (to: string) => void }) {
   const { data, error, retry } = useLoad(listScreens)
   return (
     <div className="max-w-5xl space-y-6">
-      <SampleNote>“New screen” opens the real Peer Finder; screens you save there are not listed here yet.</SampleNote>
+      <SampleNote>These examples can’t be opened. The API can’t list your saved screens yet; “New screen” opens the real Peer Finder.</SampleNote>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-serif text-5xl">Home</h1>
         <Link to="?view=peers" onGo={onGo} className="box-btn">New screen</Link>
@@ -18,15 +18,13 @@ export function Home({ onGo }: { onGo: (to: string) => void }) {
           : (
             <ul className="grid gap-3 lg:grid-cols-2">
               {data.items.map((s) => (
-                <li key={s.id}>
-                  <Link to={`?view=valuation&sample=${s.id}`} onGo={onGo} className="block h-full border border-[#333] bg-panel p-4 hover:border-amber">
-                    <span className="block text-lg break-words">{s.name}</span>
-                    <span className="block text-sm text-soft">Valuing {s.subject_name}</span>
-                    <span className="mt-3 flex flex-wrap gap-x-5 text-sm text-soft">
-                      <span>{s.peer_count ? `${s.peer_count} peers` : 'No peers yet'}</span>
-                      <span>as of {s.as_of_date}</span>
-                    </span>
-                  </Link>
+                <li key={s.id} className="border border-[#333] bg-panel p-4">
+                  <span className="block text-lg break-words">{s.name}</span>
+                  <span className="block text-sm text-soft">Valuing {s.subject_name}</span>
+                  <span className="mt-3 flex flex-wrap gap-x-5 text-sm text-soft">
+                    <span>{s.peer_count ? `${s.peer_count} peers` : 'No peers yet'}</span>
+                    <span>as of {s.as_of_date}</span>
+                  </span>
                 </li>
               ))}
             </ul>

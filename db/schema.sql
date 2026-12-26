@@ -64,5 +64,30 @@ CREATE TABLE IF NOT EXISTS selected_peers (
   PRIMARY KEY (screen_id, company_id)
 );
 
+-- the current price a person typed for each company
+CREATE TABLE IF NOT EXISTS prices (
+  company_id integer PRIMARY KEY REFERENCES companies,
+  price_date text NOT NULL,
+  close      real NOT NULL CHECK (close > 0),
+  note       text NOT NULL,
+  entered_at text NOT NULL
+);
+
+-- figures typed for a private subject
+CREATE TABLE IF NOT EXISTS subject_inputs (
+  screen_id integer NOT NULL REFERENCES screens ON DELETE CASCADE,
+  metric    text NOT NULL,
+  value     real NOT NULL,
+  note      text NOT NULL,
+  PRIMARY KEY (screen_id, metric)
+);
+
+-- peers shown on Valuation but left out of its averages; its own table, so saving the Peer Finder selection keeps it
+CREATE TABLE IF NOT EXISTS valuation_left_out (
+  screen_id  integer NOT NULL REFERENCES screens ON DELETE CASCADE,
+  company_id integer NOT NULL REFERENCES companies,
+  PRIMARY KEY (screen_id, company_id)
+);
+
 -- company names to remove and ordinary words, for typed descriptions
 CREATE TABLE IF NOT EXISTS meta (key text PRIMARY KEY, value text NOT NULL);

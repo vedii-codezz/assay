@@ -300,7 +300,7 @@ class Averages(Check):
         self.assertEqual(count("ev_ebitda", [checked] + FOUR[1:]), {"ebitda": 4, "net_debt": 5, "share_count": 0})
 
     def test_every_input_says_its_unit(self):
-        units = {"price": "USD/shares", "value_per_share_without_one": "USD/shares", "shares_outstanding": "shares",
+        units = {"price": "USD/shares", "shares_outstanding": "shares",
                  "dilutive_shares": "shares", "share_count": "shares", "multiple": "ratio", "options_outstanding": "shares",
                  "rsus_outstanding": "shares", "option_exercise_price": "USD/shares"}
 
@@ -308,7 +308,7 @@ class Averages(Check):
             for i in f["inputs"]:
                 if "from" in i:
                     peer_multiple = i["name"] in "ABCD"  # the averages' inputs are named after the peers
-                    self.assertEqual(i["unit"], "ratio" if peer_multiple else units.get(i["name"], "currency"), i["name"])
+                    self.assertEqual(i["unit"], "ratio" if peer_multiple else units.get(i["name"], "USD/shares" if i["name"].startswith("value per share without") else "currency"), i["name"])
                     self.assertEqual(i["currency"] is None, i["unit"] in ("shares", "ratio"), i["name"])
                     walk(i["from"])
 
@@ -431,6 +431,50 @@ class SharesFromFilings(unittest.TestCase):
         self.assertEqual((out["options_outstanding"]["value"], out["option_exercise_price"]["value"]), (30, 4))
         self.assertIn("dilution_from_annual_report", out["options_outstanding"]["flags"])
         self.assertEqual(out["rsus_outstanding"]["status"], "NA")
+
+
+class Screen(Check):
+    """What the Valuation screen adds. FOUR and subject() as in Averages."""
+
+    def test_an_old_price_is_flagged_through_to_the_multiples(self):
+        old = price(10, "2026-11-25", "n", as_of="2026-12-26")  # 31 days
+        self.assertIn("old_price", old["flags"])
+        self.assertNotIn("old_price", price(10, "2026-11-26", "n", as_of="2026-12-26")["flags"])  # 30 days
+        self.assertIn("old_price", multiples(company(), old)["ev_ebitda"]["flags"])
+
+    def test_range_gives_enterprise_and_equity_value_too(self):
+        # q1 11.5 x 60 = 690, less 120 = 570; q3 16.25 x 60 = 975, less 120 = 855
+        out = valuation(FOUR, subject(), "ev_ebitda")
+        self.value(out["range_low_enterprise_value"], 690)
+        self.value(out["range_low_equity_value"], 570)
+        self.value(out["range_high_enterprise_value"], 975)
+        self.value(out["range_high_equity_value"], 855)
+
+    def test_pe_range_adds_the_bridge_for_enterprise_value(self):
+        # P/E 20, 24, 30, 40; q1 = 23; 23 x 30 = 690 equity, + 120 = 810
+        out = valuation(FOUR, subject(), "pe")
+        self.value(out["range_low_equity_value"], 690)
+        self.value(out["range_low_enterprise_value"], 810)
+
+    def test_leave_one_out_on_the_multiple_needs_no_subject(self):
+        # without 10: 15; without 20: 12
+        out = valuation(FOUR, {"name": "S"}, "ev_ebitda")
+        self.value(out["multiple_without_low"], 12)
+        self.value(out["multiple_without_high"], 15)
+        self.missing(out["implied_value_per_share"], "NA", "missing_input")
+
+    def test_a_single_peer_has_averages_but_no_range_or_sensitivity(self):
+        out = valuation([FOUR[0]], subject(), "ev_ebitda")
+        self.value(out["harmonic_mean"], 10)
+        self.value(out["implied_value_per_share"], 24)  # (10 x 60 - 120) / 20
+        for key in ("q1", "range_low_enterprise_value", "range_high", "multiple_without_low", "sensitivity_low"):
+            self.missing(out[key], "NA", "too_few_values")
+
+    def test_a_missing_price_leaves_the_peer_out_with_its_reason(self):
+        unpriced = {**FOUR[0], "price": price(None, None, None)}
+        out = valuation([unpriced, *FOUR[1:]], subject(), "ev_ebitda")
+        self.assertEqual((out["n_used"], out["n_total"]), (3, 4))
+        self.assertEqual(out["rows"][0]["multiple"]["na_reason"], "no_price")
 
 
 if __name__ == "__main__":

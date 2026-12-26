@@ -2,7 +2,7 @@
 
 ## Project
 
-ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data); in `api/`, SEC company financials and the valuation calculations; and a local Peer Finder (`/app`, FastAPI, SQLite). The app also has Home and a Valuation screen on sample data; the valuation calculations are not connected to them and have no endpoint yet.
+ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data); in `api/`, SEC company financials and the valuation calculations; and a local Peer Finder and Valuation screen (`/app`, FastAPI, SQLite). Home in the app still lists made-up sample screens.
 
 Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before starting work.
 
@@ -20,8 +20,9 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `python3 -m unittest discover -s api -t .` | Backend tests (no network); use `.venv/bin/python` to include the API tests |
 | `python3 -m api TICKER_OR_CIK` | LTM financials from SEC; needs `SEC_USER_AGENT` |
 | `node scripts/check.mjs` | Browser checks; screenshots in `shots/` |
-| `node scripts/check-frontend.mjs` | Browser check of the sample-data screens; needs the preview, not the API |
+| `node scripts/check-frontend.mjs` | Browser check of the app shell, Home and Valuation's states; needs the preview, not the API |
 | `node scripts/check-app.mjs` | Peer Finder browser check; needs the API and preview |
+| `node scripts/check-valuation.mjs` | Valuation browser check; needs the built API on a copy of the database, no `SEC_USER_AGENT` |
 | `node scripts/stills.mjs` | Recapture `public/*.jpg` after changing a scene (then rebuild) |
 | `node scripts/sheet.mjs` | Contact sheets of `shots/` |
 

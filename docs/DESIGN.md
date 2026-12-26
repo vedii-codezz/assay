@@ -62,8 +62,8 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - 13px tables, 32px rows, full width, 16px gutters. Source figures keep a 44px touch target on touch devices.
 - Left nav: Home (saved screens), Peer Finder (setup, then peers), Precedent Deals, Valuation.
 - Source Trail is a right side panel, so the table stays visible.
-- Every NA and NM shows its reason on focus and hover. Flags show the same way, in amber.
-- Price cells are editable and require a source note.
+- Every NA and NM shows its reason on focus and hover. Flags show the same way, in amber. Amber is for warnings specific to one company; “needs review” is grey, since it appears on every peer.
+- Price cells are editable, with an optional source note.
 - Desktop first; tables scroll sideways on small screens.
 
 ### New screen setup
