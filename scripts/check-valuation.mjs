@@ -168,6 +168,11 @@ for (const [label, viewport, extra] of [
   await page.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden' })
 
+  // the workbook downloads for the multiple on screen
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export to Excel' }).click()
+  assert.match((await download).suggestedFilename(), /^assay-valuation-\d+-ev_ebitda\.xlsx$/)
+
   // left out of the averages, still on screen, after a reload too
   const chosen = summary.getByRole('button', { name: /^Harmonic mean/ })
   const before = await chosen.textContent()

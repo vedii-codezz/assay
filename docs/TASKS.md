@@ -64,10 +64,12 @@ A first screen is built: 20 researched operating-company deals, read-only, every
 
 ## 6. Excel Export
 
-- [ ] Workbook writer. *Done when:* Summary, Peers, Deals and Sources sheets are produced.
-- [ ] Live formulas. *Done when:* recalculated results match the API at displayed precision.
-- [ ] Source beside each figure. *Done when:* no raw figure lacks one.
-- [ ] Export endpoint and button. *Done when:* a file downloads from the Valuation screen.
+Built: Summary, Peers, Valuation, Precedent Deals and Sources sheets, live formulas and the button on Valuation; recalculated in LibreOffice by `scripts/check_export.py`. Not opened in Microsoft Excel.
+
+- [x] Workbook writer. *Done when:* Summary, Peers, Deals and Sources sheets are produced.
+- [x] Live formulas. *Done when:* recalculated results match the API at displayed precision.
+- [ ] Source beside each figure. *Done when:* no raw figure lacks one. Sources are on their own sheet, not beside each figure.
+- [x] Export endpoint and button. *Done when:* a file downloads from the Valuation screen.
 
 ## 7. Launch
 

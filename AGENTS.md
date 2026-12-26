@@ -23,6 +23,7 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `node scripts/check-frontend.mjs` | Browser check of the app shell, Home and Valuation's states; needs the preview, not the API |
 | `node scripts/check-app.mjs` | Peer Finder browser check; needs the preview and the API on a copy of the database (`ASSAY_DB`), or its test screens appear on Home |
 | `node scripts/check-deals.mjs` | Precedent Deals browser check; needs the built API |
+| `.venv/bin/python -m scripts.check_export` | Excel Export against the app, recalculated in LibreOffice; needs `ASSAY_DB` on a copy |
 | `python3 scripts/research/deals.py` | Rebuild the deals' names, dates and filing links from cached proxies |
 | `node scripts/check-valuation.mjs` | Valuation browser check; needs the built API on a copy of the database, no `SEC_USER_AGENT` |
 | `node scripts/stills.mjs` | Recapture `public/*.jpg` after changing a scene (then rebuild) |
