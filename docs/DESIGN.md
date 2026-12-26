@@ -26,7 +26,7 @@ Look: black, charcoal, one amber accent, thin borders, square corners.
 
 Landing 3D only (not for the app): amber light `#ff8a14`, molten gradient `#ffe2a8` / `#ff9a1f` / `#a84a00`, scene background `#030303`, fog `#0b0b0b`.
 
-No new colors are proposed. Errors and warnings use amber plus words.
+The landing page also uses `paper` `#f4efe6`; the app does not. No other new colors are proposed. Errors and warnings use amber plus words.
 
 ## Typography
 
@@ -52,7 +52,8 @@ No new colors are proposed. Errors and warnings use amber plus words.
 ## Landing layout
 
 - One idea per screen, centered headlines, lots of empty space.
-- Order: hero, story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
+- Opening, one scroll: a stamped gold bar, then 866 dots, one amber dot with its 20 peers, a filing page of dots, and "Why this peer" on warm off-white `#f4efe6` (`paper`). One sticky stage; words beside the dots on wide screens, above them on tall ones. Phones use a still of the bar; reduced motion, short screens and no WebGL get stills of every step.
+- Order: opening, story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
 - Still images on small or short screens, reduced motion or no WebGL.
 
 ## App screens (proposed)

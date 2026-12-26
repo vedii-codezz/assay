@@ -9,7 +9,7 @@ export type SceneProps = { active: boolean; onReady: () => void; onLost: () => v
 
 const STILL_QUERY = '(max-width: 640px), (max-height: 480px), (prefers-reduced-motion: reduce)'
 
-function hasWebGL() {
+export function hasWebGL() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2')
     gl?.getExtension('WEBGL_lose_context')?.loseContext()

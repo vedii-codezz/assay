@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Scene from './Scene.tsx'
 import { Demo } from './Demo.tsx'
+import { Opening } from './opening/Opening.tsx'
 import { FilingPassage, Logo, Modal, SourceProvider, companySource, dealSource, useSource } from './ui.tsx'
 import { deals, peers, subject } from './sampleData.ts'
 import { METRICS, companyEv, companyMultiple, dealEv, dealMultiple, multipleText, usd, usdm, valuation, x } from './valuation.ts'
@@ -19,21 +20,37 @@ const SECTIONS = [
 
 function Header() {
   const [open, setOpen] = useState(false)
+  const [onPaper, setOnPaper] = useState(false)
+  useEffect(() => {
+    const check = () => {
+      const why = document.getElementById('why')!.getBoundingClientRect()
+      // paper starts a little above the section, where the black stage fades
+      setOnPaper(why.top < innerHeight * 1.25 && why.bottom > 60)
+    }
+    check()
+    addEventListener('scroll', check, { passive: true })
+    return () => removeEventListener('scroll', check)
+  }, [])
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-black from-60% via-black/90 via-75% to-transparent px-3 pt-4 pb-8 sm:px-10 sm:pt-7">
+    <header
+      data-paper={onPaper}
+      className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-60% via-75% to-transparent px-3 pt-4 pb-8 sm:px-10 sm:pt-7 ${
+        onPaper ? 'from-paper via-paper/90 text-black [&_:focus-visible]:outline-black' : 'from-black via-black/90'
+      }`}
+    >
       <a href="#top" className="pointer-events-auto flex min-h-11 items-center" aria-label="ASSAY, back to top">
         <Logo />
       </a>
-      <div className="pointer-events-auto flex border border-[#444] bg-black/60 backdrop-blur-sm">
-        <a href="#demo" className="hidden min-h-14 items-center border-r border-[#444] px-3 text-sm whitespace-nowrap hover:text-amber min-[360px]:flex sm:px-7">
+      <div className={`pointer-events-auto flex border backdrop-blur-sm ${onPaper ? 'border-[#777] bg-white/50' : 'border-[#444] bg-black/60'}`}>
+        <a href="#demo" className="hidden min-h-14 items-center border-r border-inherit px-3 text-sm whitespace-nowrap hover:underline min-[360px]:flex sm:px-7">
           try the demo
         </a>
         <button className="grid h-14 w-14 place-content-center gap-1.5" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-          <span className="block h-px w-5 bg-white" />
-          <span className="block h-px w-5 bg-white" />
+          <span className="block h-px w-5 bg-current" />
+          <span className="block h-px w-5 bg-current" />
         </button>
       </div>
-      <div className="pointer-events-auto contents">
+      <div className="pointer-events-auto contents text-white">
         <Modal open={open} onClose={() => setOpen(false)} label="Menu">
           <nav className="p-6 sm:p-8">
             <div className="flex items-center justify-between">
@@ -55,25 +72,6 @@ function Header() {
         </Modal>
       </div>
     </header>
-  )
-}
-
-function Hero() {
-  return (
-    <section id="top" className="relative flex min-h-svh flex-col items-center overflow-hidden px-5">
-      <Scene name="hero" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_42%,rgb(0_0_0/0.6),transparent_75%),linear-gradient(to_bottom,rgb(0_0_0/0.55),transparent_30%,transparent_78%,#000)]" />
-      <div className="relative pt-[20svh] text-center">
-        <h1 className="display mx-auto">
-          <span className="block">know what it’s</span> <span className="block">really worth.</span>
-        </h1>
-        <p className="lede !text-neutral-200">ASSAY finds the right comparables and links every multiple to its source.</p>
-        <a href="#demo" className="box-btn mt-8 bg-black/50">
-          try the demo
-        </a>
-      </div>
-      <p className="sample absolute right-5 bottom-5 left-5 sm:left-10">Sample data · illustrative, not to scale</p>
-    </section>
   )
 }
 
@@ -356,7 +354,7 @@ export default function App() {
     <SourceProvider>
       <Header />
       <main>
-        <Hero />
+        <Opening />
         <Story />
         <Product />
         <Deals />

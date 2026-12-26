@@ -12,7 +12,7 @@ for (const [suffix, viewport] of [['', { width: 1600, height: 1000 }], ['-tall',
     await scene.scrollIntoViewIfNeeded()
     await page.locator(`[data-scene="${name}"][data-live="true"]`).waitFor({ timeout: 20000 })
     await page.waitForTimeout(2500)
-    const hide = await page.addStyleTag({ content: `header, [data-scene="${name}"] ~ * { visibility: hidden !important }` })
+    const hide = await page.addStyleTag({ content: `header, [data-scene="${name}"] ~ *, [data-opening-text], [data-testid="dots"] { visibility: hidden !important }` })
     // clip to the viewport: the element's own bounds are fractional and add a row of pixels
     const { x, y } = await scene.boundingBox()
     await page.screenshot({ path: `public/${name}${suffix}.jpg`, type: 'jpeg', quality: 86, clip: { x: Math.round(x), y: Math.round(y), ...viewport } })

@@ -19,12 +19,13 @@ function Drift({ from, travel, look, portrait }: { from: [number, number, number
 
 type Shift = { x: number; z: number }
 
-type Props = SceneProps & { children: ReactNode; from: [number, number, number]; travel: number; look: [number, number, number]; fog: [number, number]; portrait?: Shift }
+/** still: a fixed camera that draws only when something changes. */
+type Props = SceneProps & { children: ReactNode; from: [number, number, number]; travel: number; look: [number, number, number]; fog: [number, number]; portrait?: Shift; still?: boolean }
 
-export default function Stage({ active, onReady, onLost, children, from, travel, look, fog, portrait = { x: 0, z: 0 } }: Props) {
+export default function Stage({ active, onReady, onLost, children, from, travel, look, fog, portrait = { x: 0, z: 0 }, still }: Props) {
   return (
     <Canvas
-      frameloop={active ? 'always' : 'never'}
+      frameloop={!active ? 'never' : still ? 'demand' : 'always'}
       dpr={[1, 1.5]}
       camera={{ position: from, fov: 42 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
@@ -36,7 +37,7 @@ export default function Stage({ active, onReady, onLost, children, from, travel,
     >
       <color attach="background" args={['#030303']} />
       <fog attach="fog" args={['#0b0b0b', ...fog]} />
-      <Drift from={from} travel={travel} look={look} portrait={portrait} />
+      {!still && <Drift from={from} travel={travel} look={look} portrait={portrait} />}
       {children}
     </Canvas>
   )

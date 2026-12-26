@@ -86,3 +86,19 @@ export const deals: Deal[] = [
   { target: 'Wrenfield Automation', acquirer: 'Brackenford Instruments', announced: '6 Jun 2025', equityValue: 455, netDebt: -25, revenue: 172, ...ebitda(-14, 6), netIncome: -19,
     filing: filing('DEFM14A', 977, 66, 'the twelve months ended 31 March 2025') },
 ]
+
+/** The landing page's copy of Peer Finder's "Why this peer": shared terms and one passage from each 10-K. */
+export const why = {
+  peer: peers[0],
+  terms: ['pressure instruments', 'flow meters', 'calibration'],
+  subject: {
+    name: subject.name,
+    filing: filing('10-K', 96, 4),
+    passage: 'We design and build pressure instruments and flow meters for process plants, and we provide calibration services for the equipment after it is installed.',
+  },
+  match: {
+    name: peers[0].name,
+    filing: peers[0].filing,
+    passage: 'Our products include pressure instruments and flow meters used in chemical, water and energy plants. Calibration contracts bring our technicians back each year.',
+  },
+}

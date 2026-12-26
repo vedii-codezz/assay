@@ -1,98 +1,98 @@
-import { useEffect, useMemo } from 'react'
-import { AdditiveBlending, BoxGeometry, EdgesGeometry } from 'three'
-import { peers } from '../sampleData.ts'
-import { companyMultiple } from '../valuation.ts'
+/** A stamped gold bar on a dark plinth, lit by one warm lamp. It turns a little with the pointer. */
+import { useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { BoxGeometry, EdgesGeometry, type Group } from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { SceneProps } from '../Scene.tsx'
+import { BAR, boxFor } from '../opening/dots.ts'
 import Stage from './Stage.tsx'
 import { Haze, Studio, paint } from './light.tsx'
 
-const AMBER = '#ff8a14'
+const FACE = { w: 512, h: Math.round((512 * BAR.h) / BAR.w) }
+const DEPTH = 0.26
 
-// Bar heights come from the sample peers' EV/EBITDA (the outlier is capped so it stays in frame).
-const heights = peers.map((p) => Math.min(companyMultiple(p, 'evEbitda'), 17) / 3)
-
-type Slab = { x: number; z: number; h: number; w: number }
-const slabs: Slab[] = []
-// two receding walls of the hall, deliberately unequal
-for (let i = 0; i < 9; i++) {
-  slabs.push({ x: -5.4 - (i % 2) * 0.35, z: 3 - i * 2.2, h: heights[i % 6] + 1.6 - i * 0.04, w: 1.15 })
-  slabs.push({ x: 5.9 + (i % 3) * 0.3, z: 2 - i * 2.4, h: heights[(i + 3) % 6] + 0.9, w: 0.95 })
+/** The ASSAY mark (public/mark.svg) and name, pressed into the face: a dark cut with a bright lower edge. */
+function stamp(g: CanvasRenderingContext2D) {
+  g.fillStyle = '#f2cd78'
+  g.fillRect(0, 0, FACE.w, FACE.h)
+  const lines = ['M3 3h26v26H3z', 'M11 7h10l4 4v10l-4 4H11l-4-4V11z', 'M11.500 21 16 10.500 20.500 21M13.300 17.500h5.400']
+  for (const [offset, color] of [[5, '#ffe6ad'], [0, '#5e4012']] as const) {
+    g.save()
+    g.translate(FACE.w / 2 - 160, FACE.h * 0.18 + offset)
+    g.scale(10, 10)
+    g.strokeStyle = color
+    g.lineWidth = 1.1
+    lines.forEach((d) => g.stroke(new Path2D(d)))
+    g.restore()
+    g.fillStyle = color
+    g.font = '500 62px "Inter Variable", sans-serif'
+    g.textAlign = 'center'
+    g.letterSpacing = '28px'
+    g.fillText('ASSAY', FACE.w / 2 + 14, FACE.h * 0.74 + offset)
+  }
+  g.strokeStyle = '#8a641f'
+  g.lineWidth = 4
+  g.strokeRect(34, 34, FACE.w - 68, FACE.h - 68)
 }
-// the bar chart across the far end
-;[0, 2, 5, 1, 3, 4, 0, 1].forEach((p, i) => slabs.push({ x: -4.6 + i * 1.22, z: -13 - (i % 2) * 0.3, h: heights[p] * 0.85, w: 0.8 }))
 
-// the company being valued
-const target = { x: 4.5, z: -5.5, h: 3.1, w: 0.66 }
+function Bar() {
+  const size = useThree((s) => s.size)
+  const camera = useThree((s) => s.camera)
+  const invalidate = useThree((s) => s.invalidate)
+  const bar = useRef<Group>(null)
 
-// unit-box outline, scaled per slab, so the dark slabs keep a readable rim
-const box = new BoxGeometry(1, 1, 1)
-const edges = new EdgesGeometry(box)
+  const face = useMemo(() => paint(FACE.w, FACE.h, stamp), [])
+  const body = useMemo(() => new RoundedBoxGeometry(BAR.w, BAR.h, DEPTH, 5, 0.045), [])
+  const plinth = useMemo(() => new BoxGeometry(1.5, 0.34, 0.8), [])
+  const rim = useMemo(() => new EdgesGeometry(plinth), [plinth])
+  useEffect(() => () => [face, body, plinth, rim].forEach((x) => x.dispose()), [face, body, plinth, rim])
+
+  useEffect(() => {
+    const tilt = (e: PointerEvent) => {
+      if (!bar.current || e.pointerType !== 'mouse' || scrollY > innerHeight / 2) return
+      bar.current.rotation.y = -BAR.turn + (e.clientX / innerWidth - 0.5) * 0.3
+      invalidate()
+    }
+    addEventListener('pointermove', tilt)
+    return () => removeEventListener('pointermove', tilt)
+  }, [invalidate])
+
+  // the same place on screen as the dots: pixels turned into world units on the plane z = 0
+  const unit = (2 * camera.position.z * Math.tan((21 * Math.PI) / 180)) / size.height
+  const box = boxFor(size.width, size.height)
+  return (
+    <group position={[(box.x - size.width / 2) * unit, -(box.y - size.height / 2) * unit, 0]} scale={box.half * unit}>
+      <group ref={bar} position={[0, -BAR.y, 0]} rotation={[0, -BAR.turn, 0]}>
+        <mesh geometry={body}>
+          <meshStandardMaterial color="#f2cd78" metalness={1} roughness={0.28} />
+        </mesh>
+        <mesh position={[0, 0, DEPTH / 2 + 0.002]}>
+          <planeGeometry args={[BAR.w - 0.09, BAR.h - 0.09]} />
+          <meshStandardMaterial map={face} color="#fff" metalness={0.85} roughness={0.36} bumpMap={face} bumpScale={1.4} />
+        </mesh>
+      </group>
+      {/* the plinth, its top under the bar */}
+      <group position={[0, -BAR.y - BAR.h / 2 - 0.17, 0]} rotation={[0, -BAR.turn, 0]}>
+        <mesh geometry={plinth}>
+          <meshStandardMaterial color="#4a4a4a" metalness={0.4} roughness={0.45} />
+        </mesh>
+        {/* a faint rim, so the dark block keeps its shape */}
+        <lineSegments geometry={rim}>
+          <lineBasicMaterial color="#8d7a5a" transparent opacity={0.45} />
+        </lineSegments>
+      </group>
+      <Haze position={[0, 0.15, -1.2]} size={[4.2, 4.2]} color="#2a1703" />
+      {/* one warm lamp, above and to the left */}
+      <pointLight position={[-1.4, 1.5, 1.6]} intensity={16 * (box.half * unit) ** 2} color="#ffdcae" />
+    </group>
+  )
+}
 
 export default function Hero(props: SceneProps) {
-  // hotter at the foot, like metal cooling upward
-  const molten = useMemo(
-    () =>
-      paint(8, 256, (g) => {
-        const r = g.createLinearGradient(0, 256, 0, 0)
-        r.addColorStop(0, '#ffe2a8')
-        r.addColorStop(0.3, '#ff9a1f')
-        r.addColorStop(1, '#a84a00')
-        g.fillStyle = r
-        g.fillRect(0, 0, 8, 256)
-      }),
-    [],
-  )
-  const reflection = useMemo(
-    () =>
-      paint(64, 256, (g) => {
-        for (let x = 0; x < 64; x++) {
-          const edge = Math.sin((x / 63) * Math.PI) ** 2
-          const r = g.createLinearGradient(0, 0, 0, 256)
-          r.addColorStop(0, `rgb(${170 * edge} ${90 * edge} ${15 * edge})`)
-          r.addColorStop(1, '#000')
-          g.fillStyle = r
-          g.fillRect(x, 0, 1, 256)
-        }
-      }),
-    [],
-  )
-  useEffect(() => () => [molten, reflection].forEach((t) => t.dispose()), [molten, reflection])
-
   return (
-    <Stage {...props} from={[0, 2.3, 10]} travel={3.2} look={[0, 3.6, -8]} portrait={{ x: 3.6, z: 0 }} fog={[12, 38]}>
-      <Studio intensity={0.75} />
-      <hemisphereLight args={['#929292', '#050505', 0.45]} />
-      <directionalLight position={[-7, 5, 7]} intensity={0.8} color="#d4d4d4" />
-      <directionalLight position={[6, 4, 9]} intensity={0.35} color="#d4d4d4" />
-      <Haze position={[0, 1.8, -18]} size={[42, 18]} color="#6c6c6c" />
-
-      {slabs.map((s, i) => (
-        <group key={i} position={[s.x, s.h / 2, s.z]} scale={[s.w, s.h, 0.5]}>
-          <mesh geometry={box}>
-            <meshStandardMaterial color="#4d4d4d" metalness={0.2} roughness={0.55} />
-          </mesh>
-          <lineSegments geometry={edges}>
-            <lineBasicMaterial color="#909090" transparent opacity={0.22} />
-          </lineSegments>
-        </group>
-      ))}
-
-      <mesh position={[target.x, target.h / 2, target.z]}>
-        <boxGeometry args={[target.w, target.h, 0.45]} />
-        <meshStandardMaterial color="#000" emissive="#fff" emissiveMap={molten} emissiveIntensity={1.15} toneMapped={false} />
-      </mesh>
-      <pointLight position={[target.x, 1.3, target.z + 0.8]} intensity={14} distance={6} color={AMBER} />
-      <Haze position={[target.x, 1.4, target.z - 0.5]} size={[4, 6]} color="#3d1e00" />
-      {/* the slab's reflection, starting at its foot */}
-      <mesh position={[target.x, 0.01, target.z + 2.2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[target.w * 1.5, 4]} />
-        <meshBasicMaterial map={reflection} blending={AdditiveBlending} depthWrite={false} />
-      </mesh>
-
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[60, 60]} />
-        <meshStandardMaterial color="#181818" metalness={0} roughness={0.9} />
-      </mesh>
+    <Stage {...props} from={[0, 0, 10]} travel={0} look={[0, 0, 0]} fog={[30, 60]} still>
+      <Studio intensity={0.55} />
+      <Bar />
     </Stage>
   )
 }

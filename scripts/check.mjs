@@ -29,7 +29,7 @@ const to = async (page, selector, offset = 0) => {
 }
 
 const SHOTS = [
-  ['1-hero', '#top', 0], ['2-story-mid', '#story', 0], ['3-product', '#product', 0], ['3b-screens', '.screens', -0.12],
+  ['1-hero', '#top', 0], ['1b-dots', '#top', 1], ['1c-peers', '#top', 2], ['1d-page', '#top', 3], ['1e-why', '#why', 0], ['2-story-mid', '#story', 0], ['3-product', '#product', 0], ['3b-screens', '.screens', -0.12],
   ['4-deals', '#deals', 0], ['4b-table', '#deals .sheet', -0.3], ['5-demo', '#demo', 0], ['5b-result', '#demo ul', -0.6],
   ['6-excel', '#export', 0], ['6b-faq', '#faq', -0.1], ['6c-final', '#faq + section', 0], ['6d-footer', 'footer', -0.6],
 ]
@@ -89,6 +89,35 @@ for (const width of [1280, 1366, 1920]) {
   const { page, context } = await open({ width, height: 800 })
   const cut = await page.locator('.screen-c .scroll-x').evaluate((e) => e.scrollWidth - e.clientWidth)
   assert.ok(cut <= 0, `comps table cut off by ${cut}px at ${width}`)
+  await context.close()
+}
+
+// the opening: the dots canvas follows the scroll through its steps, the bar fades, and paper follows
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  const { page, context } = await open(viewport)
+  const step = async (n) => {
+    await page.evaluate((n) => scrollTo({ top: document.querySelectorAll('[data-step]')[n].getBoundingClientRect().top + scrollY, behavior: 'instant' }), n)
+    await page.waitForFunction((n) => Math.abs(Number(document.querySelector('#top').dataset.progress) - n) < 0.05, n)
+  }
+  const lit = () => page.getByTestId('dots').evaluate((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3 && v > 0).length)
+  await step(0)
+  assert.equal(await lit(), 0, 'no dots over the bar')
+  for (const [n, words] of [[1, '866 companies. one question.'], [2, 'find the ones that compare.'], [3, 'see the line that proves it.']]) {
+    await step(n)
+    assert.ok((await lit()) > 500, `dots drawn at step ${n}`)
+    const box = await page.getByRole('heading', { name: words }).boundingBox()
+    assert.ok(box && box.y >= 0 && box.y + box.height <= viewport.height, `step ${n} headline in view at ${viewport.width}`)
+  }
+  // the header turns dark on paper, and back on black
+  await to(page, '#why')
+  assert.equal(await page.locator('header').getAttribute('data-paper'), 'true')
+  await to(page, '#story')
+  assert.equal(await page.locator('header').getAttribute('data-paper'), 'false')
+  // the hero button is reachable by keyboard, with a visible focus ring
+  await to(page, '#top')
+  const button = page.locator('#top a[href="#demo"]')
+  for (let i = 0; i < 8 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  assert.equal(await button.evaluate((e) => e === document.activeElement && getComputedStyle(e).outlineStyle), 'solid', 'focus on the hero button')
   await context.close()
 }
 
@@ -244,6 +273,15 @@ for (const [mode, extra, breakGl, width, height] of [['reduced', { reducedMotion
   await page.goto(URL)
   await to(page, '#top')
   await page.screenshot({ path: `shots/${label}-hero.png` })
+  // the same steps as still pictures, each with all 866 dots
+  for (const [i, figure] of (await page.locator('#top svg[role="img"]').all()).entries()) {
+    assert.equal(await figure.locator('circle').count(), 866, `${label}: still ${i} has every dot`)
+    await figure.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `shots/${label}-step-${i + 2}.png` })
+  }
+  assert.equal(await page.locator('#top svg[role="img"]').count(), 3, `${label}: three still steps`)
+  await to(page, '#why')
+  await page.screenshot({ path: `shots/${label}-why.png` })
   await to(page, '#story')
   await page.screenshot({ path: `shots/${label}-story.png` })
   if (mode === 'reduced') {
