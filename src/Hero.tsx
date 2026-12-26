@@ -1,31 +1,14 @@
 /**
- * The first screen: a photograph-like still of a balance in a dark hall, with slow light on top.
- * The picture, glow and dust share one box with the image's proportions, so they stay aligned at any size.
+ * The first screen: a brass balance in a dark hall. The words and a still picture come first;
+ * the live 3D scale then fades in over the same picture. It turns when dragged and tips when a pan is pressed.
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import './hero.css'
 
 // keep in step with the same query in hero.css
-const PHONE = '(max-aspect-ratio: 5/8), (max-width: 480px) and (orientation: portrait)'
-const set = (name: string, widths: number[], type: string) => widths.map((w) => `/${name}-${w}.${type} ${w}w`).join(', ')
-const WIDE_WIDTHS = [960, 1280, 1672]
-const PHONE_WIDTHS = [390, 560]
-// the wide picture covers the screen, so a tall window needs a file wider than itself
-const WIDE_SIZES = 'max(100vw, 178vh)'
-
-/** Motes along the beam, in the 1672×941 picture's own coordinates; scattered by two unrelated steps. */
-const DUST = Array.from({ length: 28 }, (_, i) => {
-  const t = (i * 0.7549) % 1
-  const across = ((i * 0.5698) % 1) * 2 - 1
-  return {
-    left: `${((200 + 320 * t + across * (20 + 60 * t)) / 1672) * 100}%`,
-    top: `${((40 + 480 * t - across * (10 + 20 * t)) / 941) * 100}%`,
-    size: 1 + (i % 3) * 0.6,
-    seconds: 16 + (i % 7) * 2,
-  }
-})
+const TALL = '(max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait)'
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
@@ -41,20 +24,41 @@ export function Hero() {
     { scope: ref },
   )
 
+  useEffect(() => {
+    let stop: (() => void) | undefined
+    let gone = false
+    const load = () =>
+      import('./scale/scale.js').then(({ mountScale }) => { if (!gone) stop = mountScale(ref.current!, TALL) }, () => {}) // no 3D file: the still stays
+    // after everything else, so the words and picture never wait for it
+    if (document.readyState === 'complete') load()
+    else addEventListener('load', load, { once: true })
+    return () => {
+      gone = true
+      removeEventListener('load', load)
+      stop?.()
+    }
+  }, [])
+
   return (
     <section id="top" ref={ref} className="hero" data-lit={lit}>
-      <div className="hero-art" aria-hidden="true">
-        <div className="hero-light">
-          <picture>
-            <source media={PHONE} type="image/avif" srcSet={set('balance-phone', PHONE_WIDTHS, 'avif')} sizes="100vw" />
-            <source media={PHONE} type="image/webp" srcSet={set('balance-phone', PHONE_WIDTHS, 'webp')} sizes="100vw" />
-            <source type="image/avif" srcSet={set('balance', WIDE_WIDTHS, 'avif')} sizes={WIDE_SIZES} />
-            <img src="/balance-1672.webp" srcSet={set('balance', WIDE_WIDTHS, 'webp')} sizes={WIDE_SIZES} alt="" fetchPriority="high" onLoad={() => setLit(true)} />
-          </picture>
-          <span className="hero-glow" />
-          {DUST.map((d, i) => (
-            <span key={i} className="hero-dust" style={{ left: d.left, top: d.top, width: d.size, height: d.size, animationDuration: `${d.seconds}s`, animationDelay: `${-i * 1.7}s` }} />
-          ))}
+      <div className="hero-art">
+        <picture className="hero-still">
+          <source media={TALL} srcSet="/scale-tall-still.webp" />
+          <img
+            src="/scale-wide-still.webp"
+            alt="A brass balance scale in a dark stone hall. One pan holds a glowing piece of amber, the other a stack of blank paper."
+            fetchPriority="high"
+            onLoad={() => setLit(true)}
+          />
+        </picture>
+        <div className="hero-live" aria-hidden="true">
+          <img data-part="hall" alt="" />
+          <canvas data-part="view" />
+        </div>
+        <div className="hero-controls" data-part="controls" hidden>
+          <button type="button" data-part="pressL" className="hero-pan">Press the amber pan</button>
+          <button type="button" data-part="pressR" className="hero-pan">Press the paper pan</button>
+          <input type="range" data-part="turn" min="-35" max="35" step="1" defaultValue="0" aria-label="Turn the scale" />
         </div>
         <div className="hero-fade" />
       </div>
@@ -67,6 +71,7 @@ export function Hero() {
           try the demo
         </a>
       </div>
+      <p className="hero-hint" data-part="hint" hidden>Drag to turn it. Press a pan to tip it.</p>
     </section>
   )
 }

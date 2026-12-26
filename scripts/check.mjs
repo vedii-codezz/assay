@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 
-const URL = 'http://localhost:4317/'
+const URL = process.argv[2] ?? 'http://localhost:4317/' // another address if that port is taken
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=gl', '--enable-gpu'] })
 const problems = []
@@ -40,13 +40,12 @@ for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mo
     await to(page, selector, offset)
     await page.screenshot({ path: `shots/${label}-${name}.png` })
   }
-  const three = requests.filter((u) => /light-|Stage-|Deals-/.test(u))
-  if (label === 'mobile') assert.equal(three.length, 0, 'phones must not download three.js')
-  else assert.ok(three.length >= 1, 'the deals scene should load on desktop')
-  // one hero file, AVIF, and the phone gets the phone crop
-  const hero = requests.filter((u) => /balance/.test(u))
-  assert.equal(hero.length, 1, `${label}: one hero image, got ${hero}`)
-  assert.match(hero[0], label === 'mobile' ? /balance-phone-\d+\.avif$/ : /balance-\d+\.avif$/)
+  const deals = requests.filter((u) => /Stage-|Deals-/.test(u))
+  if (label === 'mobile') assert.equal(deals.length, 0, 'phones must not download the deals scene')
+  else assert.ok(deals.length >= 1, 'the deals scene should load on desktop')
+  // one still and one hall, both the crop for this screen
+  const crop = label === 'mobile' ? 'tall' : 'wide'
+  assert.deepEqual(requests.filter((u) => /scale-.*webp/.test(u)).map((u) => u.split('/').pop()).sort(), [`scale-${crop}-backdrop.webp`, `scale-${crop}-still.webp`])
   await context.close()
 }
 
@@ -105,13 +104,13 @@ for (const [width, height] of [[320, 568], [360, 560], [375, 553], [390, 664], [
     await page.waitForTimeout(900)
     const at = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect()
-      const art = box('.hero-art')
-      // the scale in the picture: finial 503/941 down; pans and slab, 575 to 1098 of the 1672 px (556 off the phone crop)
-      const phone = matchMedia('(max-aspect-ratio: 5/8), (max-width: 480px) and (orientation: portrait)').matches
-      const x = (px) => art.left + (art.width * (phone ? px - 556 : px)) / (phone ? 560 : 1672)
+      // the scale in the picture, as parts of its size: top, bottom of the slab, and how far the pans reach from the middle
+      const art = box('.hero-art'), tall = matchMedia('(max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait)').matches
+      const high = Math.max(art.height, (art.width * (tall ? 16 : 9)) / (tall ? 9 : 16)), wide = (high * (tall ? 9 : 16)) / (tall ? 16 : 9)
+      const [top, foot, reach] = tall ? [0.424, 0.159, 0.345] : [0.504, 0.108, 0.165], middle = art.left + art.width / 2
       return {
         header: box('header a[aria-label]').bottom, title: box('#top h1').top, button: box('#top a[href="#demo"]').bottom,
-        finial: art.top + (art.height * 503) / 941, foot: art.top + (art.height * 793) / 941, left: x(575), right: x(1098),
+        finial: art.bottom - high * top, foot: art.bottom - high * foot, left: middle - wide * reach, right: middle + wide * reach,
         scroll: scrollY,
       }
     })
@@ -132,6 +131,61 @@ for (const [width, height] of [[320, 568], [360, 560], [375, 553], [390, 664], [
   const button = page.locator('#top a[href="#demo"]')
   for (let i = 0; i < 6 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
   assert.equal(await button.evaluate((e) => e === document.activeElement && getComputedStyle(e).outlineStyle), 'solid', 'focus on the hero button')
+  await context.close()
+}
+
+// the live scale: press, turn, keys, rest; and on a phone a swipe that starts on it scrolls the page
+const tilt = (page) => page.evaluate(() => scaleStats.move.tilt)
+const middle = async (page, part) => { const b = await page.locator(`[data-part="${part}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
+{
+  const { page, context } = await open({ width: 1440, height: 900 })
+  await page.locator('#top[data-live]').waitFor({ timeout: 20000 })
+  await page.waitForTimeout(1500)
+  const [x, y] = await middle(page, 'pressL')
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.waitForTimeout(1500)
+  assert.ok((await tilt(page)) > 0.08, 'holding the amber pan lowers it')
+  await page.mouse.move(x + 160, y, { steps: 12 })
+  await page.waitForTimeout(900)
+  assert.ok((await page.evaluate(() => scaleStats.move.turn)) > 0.15, 'dragging turns it')
+  await page.screenshot({ path: 'shots/desktop-hero-held.png' })
+  await page.mouse.up()
+  await page.locator('[data-part="turn"]').focus()
+  await page.keyboard.press('Home')
+  await page.waitForTimeout(1200)
+  assert.ok((await page.evaluate(() => scaleStats.move.turn)) < -0.5, 'keys turn it')
+  await page.locator('[data-part="pressR"]').focus()
+  await page.keyboard.down(' ')
+  await page.waitForTimeout(1200)
+  assert.ok((await tilt(page)) < -0.08, 'Space presses the paper pan')
+  await page.keyboard.up(' ')
+  await page.evaluate(() => document.activeElement.blur())
+  await page.mouse.move(5, 5)
+  await page.waitForFunction(() => scaleStats.refined && !scaleStats.running, null, { timeout: 25000 })
+  await to(page, '#story', 0.5)
+  const frames = await page.evaluate(() => scaleStats.frames)
+  await page.waitForTimeout(400)
+  assert.equal(await page.evaluate(() => scaleStats.frames), frames, 'draws nothing at rest')
+  await context.close()
+}
+{
+  const { page, context } = await open({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
+  await page.locator('#top[data-live]').waitFor({ timeout: 20000 })
+  await page.waitForTimeout(2500)
+  const cdp = await context.newCDPSession(page)
+  const [x, y] = await middle(page, 'pressR')
+  const touch = (type, dy = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - dy }] })
+  await touch('touchStart')
+  await page.waitForTimeout(900)
+  assert.ok((await tilt(page)) < -0.05, 'a held touch tips it')
+  await touch('touchEnd')
+  await touch('touchStart')
+  for (let i = 1; i <= 15; i++) { await touch('touchMove', i * 20); await page.waitForTimeout(16) }
+  await touch('touchEnd')
+  await page.waitForTimeout(500)
+  assert.ok((await page.evaluate(() => scrollY)) > 150, 'swiping up on the scale scrolls the page')
+  assert.equal(await page.evaluate(() => scaleStats.move.press), 0, 'scrolling lets go of the pan')
   await context.close()
 }
 
@@ -296,17 +350,17 @@ for (const [mode, extra, breakGl, width, height] of [['reduced', { reducedMotion
   }
   await to(page, '#deals')
   await page.screenshot({ path: `shots/${label}-deals.png` })
-  assert.equal(await page.locator('canvas').count(), 0, `${label}: no canvas`)
+  assert.equal(await page.locator('[data-scene] canvas, #top[data-live]').count(), 0, `${label}: nothing live`)
   for (const name of ['deals']) {
     const [src, loaded] = await page.locator(`[data-scene="${name}"] img`).evaluate((i) => [i.currentSrc, i.complete && i.naturalWidth > 0])
     assert.ok(loaded && src.endsWith(`/${name}${width > height ? '' : '-tall'}.jpg`), `${label}: ${name} still is ${src}`)
   }
-  assert.equal(requests.filter((u) => /light-|Stage-|Deals-/.test(u)).length, 0, `${label}: no scene chunks`)
+  assert.equal(requests.filter((u) => /Stage-|Deals-|scale.*glb/.test(u)).length, 0, `${label}: no scene chunks`)
   if (mode === 'reduced') {
-    // a still picture: nothing animating, no dust, and no zoom on scroll
+    // a still picture: nothing animating, no controls, and no zoom on scroll
     await to(page, '#top', 0.3)
-    const moving = await page.evaluate(() => [document.getAnimations().length, getComputedStyle(document.querySelector('.hero-art')).transform, getComputedStyle(document.querySelector('.hero-dust')).display])
-    assert.deepEqual(moving, [0, 'none', 'none'], `${label}: hero holds still`)
+    const moving = await page.evaluate(() => [document.getAnimations().length, getComputedStyle(document.querySelector('.hero-art')).transform, document.querySelector('[data-part="controls"]').hidden])
+    assert.deepEqual(moving, [0, 'none', true], `${label}: hero holds still`)
   }
   await context.close()
 }
