@@ -40,6 +40,10 @@ for (const [label, viewport, extra] of [
   }
 
   await page.goto(URL)
+  for (const [symbol, holding] of [['XOM', 'ExxonMobil Holdings Corp'], ['CLMT', 'Calumet, Inc. /DE'], ['SYY', 'Sysco Holdings Corp']]) {
+    await page.getByLabel('Company', { exact: true }).fill(symbol)
+    await page.getByRole('button', { name: new RegExp(`${symbol} · now ${holding}, per 8-K12B filed`) }).waitFor()
+  }
   await page.getByLabel('Company', { exact: true }).fill('OLO')
   await page.getByRole('button', { name: /^Olo Inc/ }).click()
   await page.getByText('described by its 10-K filed').waitFor()
@@ -128,6 +132,16 @@ for (const [label, viewport, extra] of [
   assert.equal(await panel.locator('blockquote').count(), 1)
   await page.keyboard.press('Escape')
   await shot('5-typed')
+  await noSideScroll()
+  const linked = (symbol) => page.getByRole('row').filter({ hasText: `${symbol} · now ` }).getByRole('link', { name: /8-K12B filed/ })
+  assert.match(await linked('SYY').getAttribute('href'), /\/data\/2134688\//)
+  for (const [symbol, name] of [['XOM', /^EXXON MOBIL/], ['CLMT', /^Calumet/]]) {
+    await page.getByLabel('Add a peer by hand').fill(symbol)
+    await page.getByRole('button', { name }).click()
+    assert.match(await linked(symbol).getAttribute('href'), /^https:\/\/www\.sec\.gov\/Archives\//)
+  }
+  await saved()
+  await shot('6-successors', true)
   await noSideScroll()
   console.log(`${label} ok`)
   await context.close()

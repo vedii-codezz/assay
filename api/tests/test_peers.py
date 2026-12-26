@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from collections import Counter
 from datetime import date
+from unittest import mock
 
 READY = all(importlib.util.find_spec(m) for m in ("fastapi", "httpx"))
 if READY:
@@ -159,6 +160,36 @@ class PeerFinder(unittest.TestCase):
         self.assertEqual((cedar["ticker"], cedar["cover_ticker"], cedar["unlisted"]), (None, "CEDR", True))
         self.assertEqual(self.get("/companies?q=CEDR")["items"], [])
 
+    def why(self, peer, group_common):
+        """"Why this peer" for Alpha Gauges, with its three-company group counted as large."""
+        with mock.patch.object(peers, "GROUP_MIN", 3), mock.patch.object(peers, "GROUP_COMMON", group_common):
+            sid = self.screen(subject_company_id=self.cid("Alpha Gauges"))
+            items = self.get(f"/screens/{sid}/peer-candidates")["items"]
+        return next(i["why"] for i in items if i["name"] == peer)
+
+    def test_a_peer_that_is_not_weak_keeps_its_industry_words(self):  # all three use "pressure"
+        why = self.why("Delta Gauges Holdings", 1.0)
+        self.assertFalse(why["weak"])
+        self.assertIn("pressure", why["terms"])
+        self.assertIn("pressure", why["forms"])
+
+    def test_industry_words_alone_make_a_weak_match(self):  # every shared word is used by two of the three
+        why = self.why("Delta Gauges Holdings", 0.6)
+        self.assertEqual((why["weak"], why["terms"]), (True, []))
+
+    def test_a_proven_successor_is_shown_and_found_by_its_ticker(self):
+        link = {"ticker": "CDRH", "name": "Cedar Holdings", "filed_date": "2026-07-01", "accession_number": "acc-new",
+                "document_url": "https://www.sec.gov/Archives/new.htm", "passage": "the successor issuer to Cedar Valves"}
+        con = db.connect()
+        load.save(con, [{**r, "successor": link, "ticker": "CDRH", "cover_ticker": None, "unlisted": False}
+                        if r["name"] == "Cedar Valves" else r for r in rows()], {}, {"gauges"})
+        con.close()
+        found = self.get("/companies?q=cdrh")["items"]
+        self.assertEqual([(c["name"], c["ticker"], c["successor"]["name"]) for c in found],
+                         [("Cedar Valves", "CDRH", "Cedar Holdings")])
+        self.load()  # a link that is no longer proven is cleared
+        self.assertEqual(self.get("/companies?q=cdrh")["items"], [])
+
     def test_company_counts_add_up_to_the_companies_downloaded(self):
         sid = self.screen(subject_company_id=self.cid("Alpha"))
         for change in ({}, {"states": ["OH"]}):
@@ -292,6 +323,27 @@ class Filings(unittest.TestCase):
         companies = [("1", "AAA", None), ("2", None, "GONE"), ("3", "BRK.B", None), ("4", None, "B"), ("5", None, None)]
         self.assertEqual(unlisted(companies, {"BRK-B": "3", "B": "9"}), [True, True, False, False, False])
         self.assertEqual(unlisted(companies, {}), [False] * 5)  # no list: nothing is known
+
+    def submission(self, form="8-K12B", sentence="Holdings is the successor issuer to Sysco Corporation."):
+        cover = self.cover(("Common Stock", "SYY"), ciks=("2134688",))
+        return (f"<SEC-DOCUMENT>x\nACCESSION NUMBER:\t\t0001-26-000001\nCONFORMED SUBMISSION TYPE:\t{form}\n"
+                "FILED AS OF DATE:\t\t20261216\nCOMPANY CONFORMED NAME:\t\t\tSysco Holdings Corp\nCENTRAL INDEX KEY:\t\t\t0002134688\n"
+                f"<DOCUMENT>\n<TYPE>{form}\n<SEQUENCE>1\n<FILENAME>main.htm\n<TEXT>{cover}<p>{sentence.replace(' ', '&#160;', 1)}</p></TEXT>\n</DOCUMENT>\n</SEC-DOCUMENT>")
+
+    def test_a_successor_needs_a_passage_naming_the_old_company(self):
+        passage, listed = "Holdings is the successor issuer to Sysco Corporation.", {"SYY": "2134688"}
+        link = load.successor(self.submission(), [passage], "SYSCO CORP", listed)
+        self.assertEqual(link, {"ticker": "SYY", "name": "Sysco Holdings Corp", "filed_date": "2026-12-16",
+                                "accession_number": "0001-26-000001", "passage": passage,
+                                "document_url": "https://www.sec.gov/Archives/edgar/data/2134688/000126000001/main.htm"})
+        for why, args in (("not a successor filing", (self.submission(form="8-K"), [passage], "SYSCO CORP", listed)),
+                          ("passage not there", (self.submission(), ["Holdings replaced Sysco Corporation."], "SYSCO CORP", listed)),
+                          ("another company", (self.submission(), [passage], "EXXON MOBIL CORP", listed)),
+                          ("no passage", (self.submission(), [], "SYSCO CORP", listed)),
+                          ("list disagrees", (self.submission(), [passage], "SYSCO CORP", {"SYY": "9"})),
+                          ("no list", (self.submission(), [passage], "SYSCO CORP", {}))):
+            with self.subTest(why):
+                self.assertIsNone(load.successor(*args))
 
     def test_a_combined_filing_gives_no_symbol(self):  # a subsidiary must not take its parent's
         html = self.cover(("Common Stock", "SO"), ciks=("92122", "3153"))
