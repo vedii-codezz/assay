@@ -1,6 +1,7 @@
 """Peer Finder API, on fictional companies in a temporary database. Skipped without api/requirements.txt."""
 import importlib.util
 import os
+import re
 import tempfile
 import unittest
 from collections import Counter
@@ -344,6 +345,12 @@ class Filings(unittest.TestCase):
                           ("no list", (self.submission(), [passage], "SYSCO CORP", {}))):
             with self.subTest(why):
                 self.assertIsNone(load.successor(*args))
+
+    def test_an_untagged_cover_needs_the_listed_symbol_in_its_text(self):  # as Exxon's 8-K12B is
+        passage = "Holdings is the successor issuer to Sysco Corporation."
+        plain = re.sub(r"<ix:nonNumeric.*?</ix:nonNumeric>", "", self.submission()).replace("<html>", "<td>Common Stock</td><td>SYY</td>")
+        self.assertEqual(load.successor(plain, [passage], "SYSCO CORP", {"SYY": "2134688"})["ticker"], "SYY")
+        self.assertIsNone(load.successor(plain, [passage], "SYSCO CORP", {"SYSH": "2134688"}))
 
     def test_a_combined_filing_gives_no_symbol(self):  # a subsidiary must not take its parent's
         html = self.cover(("Common Stock", "SO"), ciks=("92122", "3153"))
