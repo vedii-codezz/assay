@@ -107,8 +107,8 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
     )
   }
   const { screen, valuation: v } = data
-  const metricName = METRICS.find(([m]) => m === metric)![1]
-  const methodName = METHODS.find(([m]) => m === method)![1]
+  const metricName = METRICS.find(([m]) => m === data.metric)![1]
+  const methodName = METHODS.find(([m]) => m === data.method)![1]
 
   const header = (
     <>

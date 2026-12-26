@@ -66,10 +66,24 @@ for (const [label, viewport, extra] of [
   await page.getByLabel('Share price of Orrery Dynamics, US dollars').evaluate((e) => e.closest('tr').scrollIntoView({ behavior: 'instant' }))
   await shot('4-typed-price')
 
+  // while the next figures load, the old heading stays with the old figures
+  let deliver
+  const slow = new Promise((r) => (deliver = r))
+  await page.route(DATA, async (route) => {
+    await slow
+    await route.continue()
+  })
+
   // the choices are radio groups: arrows move them
   await page.getByRole('radio', { name: 'EV/EBITDA' }).focus()
   await page.keyboard.press('ArrowRight')
+  assert.equal(await page.getByRole('radio', { name: 'EV/Revenue' }).isChecked(), true)
+  await heading('Averages of EV/EBITDA')
+  assert.equal(await implied.textContent(), before)
+  deliver()
   await heading('Averages of EV/Revenue')
+  assert.notEqual(await implied.textContent(), before)
+  await page.unroute(DATA)
   await page.getByText('The chosen average is outside Q1 to Q3.').waitFor()
   await page.getByRole('radio', { name: 'P/E' }).check({ force: true })
   await page.getByRole('radio', { name: 'Median' }).check({ force: true })

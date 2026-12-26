@@ -24,5 +24,6 @@ export async function getValuation(id: number, metric: Metric, method: Method) {
   const { screens, valuations } = await sample()
   const screen = screens.items.find((s) => s.id === id)
   if (!screen) throw new Error(`There is no sample screen ${id}.`)
-  return { screen, valuation: valuations[`${id}.${metric}.${method}`] ?? null }
+  // metric and method travel with the figures, so a label never runs ahead of its numbers
+  return { screen, metric, method, valuation: valuations[`${id}.${metric}.${method}`] ?? null }
 }
