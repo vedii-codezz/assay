@@ -1,7 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 
 const scenes = {
-  hero: lazy(() => import('./scenes/Hero.tsx')),
   deals: lazy(() => import('./scenes/Deals.tsx')),
 }
 

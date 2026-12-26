@@ -40,9 +40,13 @@ for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mo
     await to(page, selector, offset)
     await page.screenshot({ path: `shots/${label}-${name}.png` })
   }
-  const three = requests.filter((u) => /light-|Stage-|Hero-|Deals-/.test(u))
+  const three = requests.filter((u) => /light-|Stage-|Deals-/.test(u))
   if (label === 'mobile') assert.equal(three.length, 0, 'phones must not download three.js')
-  else assert.ok(three.length >= 3, 'scene chunks should load on desktop')
+  else assert.ok(three.length >= 1, 'the deals scene should load on desktop')
+  // one hero file, AVIF, and the phone gets the phone crop
+  const hero = requests.filter((u) => /balance/.test(u))
+  assert.equal(hero.length, 1, `${label}: one hero image, got ${hero}`)
+  assert.match(hero[0], label === 'mobile' ? /balance-phone-\d+\.avif$/ : /balance-\d+\.avif$/)
   await context.close()
 }
 
@@ -92,9 +96,48 @@ for (const width of [1280, 1366, 1920]) {
   await context.close()
 }
 
+// the hero: words clear of the header and the scale, the whole scale on screen, also part-way through the zoom
+for (const [width, height] of [[320, 568], [360, 560], [375, 553], [390, 664], [390, 844], [768, 1024], [1024, 768], [1366, 650], [1440, 900], [1920, 1080]]) {
+  const { page, context } = await open({ width, height })
+  await page.locator('#top[data-lit="true"]').waitFor()
+  for (const part of [0, 0.15]) {
+    await page.evaluate((part) => scrollTo({ top: part * innerHeight, behavior: 'instant' }), part)
+    await page.waitForTimeout(900)
+    const at = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect()
+      const art = box('.hero-art')
+      // the scale in the picture: finial 503/941 down; pans and slab, 575 to 1098 of the 1672 px (556 off the phone crop)
+      const phone = matchMedia('(max-aspect-ratio: 5/8), (max-width: 480px) and (orientation: portrait)').matches
+      const x = (px) => art.left + (art.width * (phone ? px - 556 : px)) / (phone ? 560 : 1672)
+      return {
+        header: box('header a[aria-label]').bottom, title: box('#top h1').top, button: box('#top a[href="#demo"]').bottom,
+        finial: art.top + (art.height * 503) / 941, foot: art.top + (art.height * 793) / 941, left: x(575), right: x(1098),
+        scroll: scrollY,
+      }
+    })
+    const where = `at ${width}x${height}, scrolled ${Math.round(at.scroll)}`
+    if (!part) {
+      assert.ok(at.title >= at.header, `headline under the header ${where}`)
+      // short phones in landscape aside, the whole scale is on the first screen
+      assert.ok(at.foot <= height, `slab below the fold ${where}`)
+    }
+    assert.ok(at.button < at.finial - 4, `button ${at.button} reaches the scale ${at.finial} ${where}`)
+    assert.ok(at.left >= 0 && at.right <= width, `pans cut off (${at.left} to ${at.right}) ${where}`)
+  }
+  await context.close()
+}
+// keyboard reaches the hero button, with a visible ring
+{
+  const { page, context } = await open({ width: 1440, height: 900 })
+  const button = page.locator('#top a[href="#demo"]')
+  for (let i = 0; i < 6 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  assert.equal(await button.evaluate((e) => e === document.activeElement && getComputedStyle(e).outlineStyle), 'solid', 'focus on the hero button')
+  await context.close()
+}
+
 // no horizontal page scroll
-for (const width of [320, 390, 768, 1024, 1440]) {
-  const { page, context } = await open({ width, height: 800 })
+for (const width of [320, 390, 768, 1024, 1366, 1440, 1920]) {
+  const { page, context } = await open({ width, height: width === 1366 ? 650 : 800 })
   const wide = await page.evaluate(() => {
     const max = document.documentElement.clientWidth
     return document.documentElement.scrollWidth - max
@@ -119,11 +162,12 @@ for (const width of [1024, 1440, 1920]) {
   const dialog = page.locator('dialog[open]')
 
   // live scene renders, then pauses off screen
-  const hero = page.locator('[data-scene="hero"]')
-  await page.locator('[data-scene="hero"][data-live="true"]').waitFor({ timeout: 20000 })
-  assert.equal(await hero.getAttribute('data-active'), 'true')
+  const scene = page.locator('[data-scene="deals"]')
+  await to(page, '#deals')
+  await page.locator('[data-scene="deals"][data-live="true"]').waitFor({ timeout: 20000 })
+  assert.equal(await scene.getAttribute('data-active'), 'true')
   await to(page, '#demo')
-  assert.equal(await hero.getAttribute('data-active'), 'false', 'hero pauses off screen')
+  assert.equal(await scene.getAttribute('data-active'), 'false', 'scene pauses off screen')
 
   // menu by keyboard: open, escape, focus returns
   await to(page, '#top')
@@ -253,11 +297,17 @@ for (const [mode, extra, breakGl, width, height] of [['reduced', { reducedMotion
   await to(page, '#deals')
   await page.screenshot({ path: `shots/${label}-deals.png` })
   assert.equal(await page.locator('canvas').count(), 0, `${label}: no canvas`)
-  for (const name of ['hero', 'deals']) {
+  for (const name of ['deals']) {
     const [src, loaded] = await page.locator(`[data-scene="${name}"] img`).evaluate((i) => [i.currentSrc, i.complete && i.naturalWidth > 0])
     assert.ok(loaded && src.endsWith(`/${name}${width > height ? '' : '-tall'}.jpg`), `${label}: ${name} still is ${src}`)
   }
-  assert.equal(requests.filter((u) => /light-|Stage-|Hero-|Deals-/.test(u)).length, 0, `${label}: no scene chunks`)
+  assert.equal(requests.filter((u) => /light-|Stage-|Deals-/.test(u)).length, 0, `${label}: no scene chunks`)
+  if (mode === 'reduced') {
+    // a still picture: nothing animating, no dust, and no zoom on scroll
+    await to(page, '#top', 0.3)
+    const moving = await page.evaluate(() => [document.getAnimations().length, getComputedStyle(document.querySelector('.hero-art')).transform, getComputedStyle(document.querySelector('.hero-dust')).display])
+    assert.deepEqual(moving, [0, 'none', 'none'], `${label}: hero holds still`)
+  }
   await context.close()
 }
 
