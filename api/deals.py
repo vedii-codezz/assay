@@ -44,7 +44,7 @@ def raw(row, filings):
         sum(t["value"] for t in terms if t["name"].endswith("a year earlier"))
     formula = "full year + year to date − year to date a year earlier" if row["ytd"] else \
         "sum of the reported lines" if len(terms) > 1 else None
-    return figure(value, formula, terms)
+    return figure(value, formula, terms, review=[row["note"]] if row["note"] else [])
 
 
 def total(formula, parts, calculate, unit="currency"):
@@ -60,7 +60,6 @@ def one(deal, rows, filings):
     """The public record of one deal."""
     v = {r["item"]: raw(r, filings) for r in rows}
     absent = lambda item: v.get(item) or figure(na_reason="missing_input", na_detail=f"{NAMES[item]} not found")
-    nothing = figure(0.0)
     if deal["not_used"]:
         equity = ev = figure(na_reason="missing_input", na_detail=deal["not_used"])
         v = {}
@@ -76,10 +75,13 @@ def one(deal, rows, filings):
                 options = got.get("options", 0) * max(0, 1 - got.get(NAMES["strike"], price) / price)  # treasury stock method
                 return price * (shares + got.get(NAMES["dilution"], 0) + options)
             equity = total("offer price × (shares + dilution + options × (1 − exercise price ÷ offer price))", parts + extra, value)
-        claims = v.get("other_claims", nothing)
-        ev = total("equity value + debt + other claims − cash",
-                   [("equity value", equity), ("debt", absent("debt")), ("other claims", claims), ("cash", absent("cash"))],
-                   lambda e, d, o, c: e + d + o - c)
+        parts = [("equity value", equity), ("debt", absent("debt")), ("cash", absent("cash"))]
+        if "other_claims" in v:
+            ev = total("equity value + debt + other claims − cash", parts + [("other claims", v["other_claims"])],
+                       lambda e, d, c, o: e + d + o - c)
+        else:  # nothing recorded is not a filed zero: leave it out of the sum and say so
+            ev = total("equity value + debt − cash", parts, lambda e, d, c: e + d - c)
+            ev["review"] = ["The research recorded no preferred stock, minority interests or leases outside debt."]
     revenue, income = (v.get(n) or figure(na_reason="missing_input", na_detail=deal["not_used"] or f"{n} not found")
                        for n in ("revenue", "net_income"))
     ebitda = total("operating income + depreciation and amortisation",

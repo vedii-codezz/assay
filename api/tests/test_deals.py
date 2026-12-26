@@ -38,6 +38,7 @@ class Deals(unittest.TestCase):
             while stack:
                 for i in stack.pop()["inputs"]:
                     if i.get("from"):
+                        self.assertTrue(i["from"]["value"] is None or i["from"]["inputs"], (d["target_name"], i["name"]))
                         stack.append(i["from"])
                     elif i["value"] is not None:
                         self.assertTrue(i["citation"]["document_url"], (d["target_name"], i["name"]))
