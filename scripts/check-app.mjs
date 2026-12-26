@@ -22,18 +22,20 @@ for (const [label, viewport, extra] of [
   const rows = page.getByRole('region', { name: 'Top candidates' }).locator('tbody tr')
   const pressed = (name) => page.getByRole('button', { name, exact: true }).getAttribute('aria-pressed')
   const saved = () => page.getByText('Saved', { exact: true }).waitFor()
+  const warned = async () => {
+    const counts = await rows.evaluateAll((all) => all.map((r) => r.querySelectorAll('th .text-amber').length))
+    assert.ok(counts.every((n) => n <= 1), `${label}: a company shows two warnings`)
+  }
   const noSideScroll = async () => {
     const fits = (width) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
       .then((ok) => assert.ok(ok, `${label}: page scrolls sideways at ${width}px`))
     await fits(viewport.width)
     // the page can fit while a table scrolls inside its own box
     const inside = () => page.locator('.scroll-x').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length)
-    if (label === 'mobile') {
-      for (const width of [320, viewport.width]) {
-        await page.setViewportSize({ width, height: viewport.height })
-        await fits(width)
-        assert.equal(await inside(), 0, `results scroll sideways at ${width}px`)
-      }
+    for (const width of label === 'mobile' ? [320, viewport.width] : [1024, viewport.width]) {
+      await page.setViewportSize({ width, height: viewport.height })
+      await fits(width)
+      assert.equal(await inside(), 0, `results scroll sideways at ${width}px`)
     }
   }
 
@@ -60,7 +62,13 @@ for (const [label, viewport, extra] of [
   await page.evaluate(() => scrollTo(0, 0))
   await shot('2-results')
   await shot('2-results-full', true)
+  await warned()
   await noSideScroll()
+  if (label === 'desktop') {
+    await page.setViewportSize({ width: 1024, height: viewport.height })
+    await shot('2-results-1024')
+    await page.setViewportSize(viewport)
+  }
 
   await page.getByRole('button', { name: `Why this peer: ${first}`, exact: true }).click()
   const panel = page.getByRole('dialog', { name: 'Why this peer' })
@@ -68,6 +76,7 @@ for (const [label, viewport, extra] of [
   assert.match(await panel.locator('a').first().getAttribute('href'), /^https:\/\/www\.sec\.gov\/Archives\//)
   await shot('3-why')
   await page.keyboard.press('Escape')
+  await noSideScroll()
 
   // a filter that hides the picks must not drop them
   await page.getByLabel('State or country').selectOption('TX')
@@ -113,6 +122,8 @@ for (const [label, viewport, extra] of [
   await page.getByText('Starting from a company usually works better').waitFor()
   await page.getByText('weak match', { exact: true }).first().waitFor()
   await page.getByText('OLO · ticker from 10-K filed').waitFor()
+  await page.getByText('not in SEC’s current ticker list, may no longer be listed').first().waitFor()
+  await warned()
   await page.getByRole('button', { name: /^Why this peer: / }).first().click()
   assert.equal(await panel.locator('blockquote').count(), 1)
   await page.keyboard.press('Escape')
