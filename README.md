@@ -63,7 +63,9 @@ Only companies whose SEC data is in the cache have financials. To fetch a peer's
 SEC_USER_AGENT="Your Name you@example.com" .venv/bin/uvicorn api.main:app
 ```
 
-**Not built:** size filter, Precedent Deals, the Source Trail panel with filing passages, verifying a figure, Excel Export, login. It searches only the downloaded companies.
+Precedent Deals: 20 operating-company deals from merger proxies, each "needs review", with EV/Revenue, EV/EBITDA and a date filter.
+
+**Not built:** size filter, the Source Trail panel with filing passages, verifying a figure, Excel Export, login. It searches only the downloaded companies.
 
 ## LTM financials
 

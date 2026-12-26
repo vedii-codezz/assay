@@ -1,12 +1,13 @@
-/** The app's sidebar and which screen is shown: ?view=home|new|peers|valuation, with ?screen= for a saved screen. */
+/** The app's sidebar and which screen is shown: ?view=home|new|peers|deals|valuation, with ?screen= for a saved screen. */
 import { useEffect, useState } from 'react'
 import { Logo } from '../ui.tsx'
 import { Home } from './Home.tsx'
 import { Link } from './parts.tsx'
 import { PeerFinder } from './PeerFinder.tsx'
+import { PrecedentDeals } from './PrecedentDeals.tsx'
 import { Valuation } from './Valuation.tsx'
 
-const TITLES = { home: 'Home', peers: 'Peer Finder', valuation: 'Valuation' }
+const TITLES = { home: 'Home', peers: 'Peer Finder', deals: 'Precedent Deals', valuation: 'Valuation' }
 const PAGE_TITLES = { ...TITLES, new: 'New screen' }
 
 export function App() {
@@ -27,7 +28,7 @@ export function App() {
   const params = new URLSearchParams(search)
   const screen = Number(params.get('screen')) || null
   const asked = params.get('view')
-  const view = asked === 'new' || asked === 'peers' || asked === 'valuation' ? asked : screen ? 'peers' : 'home'
+  const view = asked === 'new' || asked === 'peers' || asked === 'deals' || asked === 'valuation' ? asked : screen ? 'peers' : 'home'
   useEffect(() => { document.title = `${PAGE_TITLES[view]} | ASSAY` }, [view])
   // the sidebar goes back to the last saved screen, from Home too; only “New screen” starts another
   const [last, setLast] = useState(screen)
@@ -48,7 +49,7 @@ export function App() {
         <nav aria-label="Screens" className="mt-2 flex flex-wrap gap-x-5 text-sm md:mt-8 md:flex-col">
           {item(location.pathname, 'home')}
           {item(current ? `?screen=${current}` : '?view=peers', 'peers')}
-          <span className="flex min-h-11 items-center text-[#8a8a8a]">Precedent Deals (not built yet)</span>
+          {item(current ? `?screen=${current}&view=deals` : '?view=deals', 'deals')}
           {unsaved ? <span className="flex min-h-11 items-center text-[#8a8a8a]">Valuation (peers not saved yet)</span>
             : item(current ? `?screen=${current}&view=valuation` : '?view=valuation', 'valuation')}
         </nav>
@@ -59,6 +60,7 @@ export function App() {
             <PeerFinder id={view === 'new' ? null : screen} onOpen={(id) => go(`?screen=${id}`)}
               onValue={() => go(`?screen=${screen}&view=valuation`)} onUnsaved={setUnsaved} />
           )
+          : view === 'deals' ? <PrecedentDeals />
           : view === 'valuation' && screen ? <Valuation key={screen} id={screen} onGo={go} />
           : (
             <div className="max-w-3xl space-y-6">

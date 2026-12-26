@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import company_data, db, peers, screen_valuation
+from . import company_data, db, deals, peers, screen_valuation
 from .ingest.edgar import EdgarError
 
 app = FastAPI(title="ASSAY", docs_url=None, redoc_url=None)
@@ -247,6 +247,12 @@ def full(con, s):
 
 
 # ---- routes
+
+@app.get("/api/v1/deals")
+def precedent_deals(date_from: date | None = None, date_to: date | None = None):
+    """Read-only, and not tied to a screen: the deals are the same for every subject."""
+    return deals.listing(deals.load(), date_from and date_from.isoformat(), date_to and date_to.isoformat())
+
 
 @app.get("/api/v1/companies")
 def companies(q: str = Query(min_length=1, max_length=100), limit: int = Query(20, ge=1, le=50), con: sqlite3.Connection = Depends(connection)):
