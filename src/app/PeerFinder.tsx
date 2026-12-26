@@ -5,7 +5,22 @@ import { api, type Candidates, type Company, type Filters, type Peer, type Scree
 const FIELD = 'min-h-11 w-full border border-[#444] bg-black px-3 text-sm'
 const SMALL = 'min-h-8 border px-2 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 
-const OLD = 'old filing, may no longer be listed'
+/** One warning per company: a missing ticker says more than the age of the filing. */
+const warning = (c: Company) =>
+  c.unlisted ? 'not in SEC’s current ticker list, may no longer be listed'
+    : !c.old_filing ? null : c.successor ? 'old filing' : 'old filing, may no longer be listed'
+
+const replacedBy = (c: Company) => c.successor && `${c.ticker} · now ${c.successor.name}, per 8-K12B filed ${c.successor.filed_date}`
+
+/** The new ticker of a company that was replaced, with the filing that says so. */
+function Successor({ company: c, className }: { company: Company; className?: string }) {
+  return c.successor && (
+    <span className={`block text-soft ${className ?? ''}`}>
+      {c.ticker} · now {c.successor.name}, per{' '}
+      <a className="src-btn inline-flex items-center" href={c.successor.document_url} target="_blank" rel="noreferrer">8-K12B filed {c.successor.filed_date}</a>
+    </span>
+  )
+}
 
 /** A symbol read from a cover page is shown as such: it has not been checked. */
 const coverTicker = (c: Company) => c.cover_ticker && `${c.cover_ticker} · ticker from 10-K filed ${c.filing.filed_date}`
@@ -82,8 +97,8 @@ function CompanySearch({ label, onPick, onError }: { label: string; onPick: (c: 
           {items.map((c) => (
             <li key={c.id}>
               <button type="button" className="min-h-11 w-full px-3 py-1 text-left text-sm hover:text-amber" onClick={() => { onPick(c); setQ('') }}>
-                {c.name} <span className="text-soft">{[c.ticker ?? coverTicker(c), c.state, `10-K filed ${c.filing.filed_date}`].filter(Boolean).join(' · ')}</span>
-                {c.old_filing && <span className="text-amber"> · {OLD}</span>}
+                {c.name} <span className="text-soft">{[replacedBy(c) ?? c.ticker ?? coverTicker(c), c.state, `10-K filed ${c.filing.filed_date}`].filter(Boolean).join(' · ')}</span>
+                {warning(c) && <span className="text-amber"> · {warning(c)}</span>}
               </button>
             </li>
           ))}
@@ -159,7 +174,7 @@ function Setup({ filters, onCreated, onError }: { filters?: Filters; onCreated: 
             <p className="text-sm">
               Subject: <span className="text-amber">{subject.name}</span>{' '}
               <span className="text-soft">described by its 10-K filed {subject.filing.filed_date}</span>
-              {subject.old_filing && <span className="text-amber"> · {OLD}</span>}
+              {warning(subject) && <span className="text-amber"> · {warning(subject)}</span>}
             </p>
           )}
         </>
@@ -275,8 +290,9 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
               Ranked against {subject.name}’s <a className="src-btn inline-flex items-center" href={subject.filing.document_url} target="_blank" rel="noreferrer">{subject.filing.form} filed {subject.filing.filed_date}</a>
             </>
           ) : <>Typed description: “{screen.business_description}”</>}
-          {subject?.old_filing && <span className="text-amber"> · {OLD}</span>}
+          {subject && warning(subject) && <span className="text-amber"> · {warning(subject)}</span>}
         </p>
+        {subject && <Successor company={subject} className="mt-1 text-sm" />}
       </div>
       <FilterFields filters={filters} sic={screen.sic_codes[0] ?? ''} state={screen.states[0] ?? ''}
         onSic={(v) => filter('sic_codes', v)} onState={(v) => filter('states', v)} />
@@ -348,9 +364,10 @@ function PeerTable({ caption, rows, ranked, picks, onChoose, onWhy }: {
                   </span>
                 </td>
                 <th role="rowheader" scope="row" className="!text-left !text-white">
-                  {p.name}{p.ticker && <span className="text-soft"> {p.ticker}</span>}
+                  {p.name}{p.ticker && !p.successor && <span className="text-soft"> {p.ticker}</span>}
+                  <Successor company={p} className="text-xs" />
                   {p.cover_ticker && <span className="block text-xs text-soft">{coverTicker(p)}</span>}
-                  {p.old_filing && <span className="block text-xs text-amber">{OLD}</span>}
+                  {warning(p) && <span className="block text-xs text-amber">{warning(p)}</span>}
                 </th>
                 <td role="cell" className="!py-0.5 !text-left">
                   {p.why.terms.length || p.why.weak ? (
@@ -401,7 +418,8 @@ function WhyPanel({ peer, subject, onClose }: { peer: Peer; subject: Company | n
         <button className="box-btn !min-h-11 !px-4" onClick={onClose}>close</button>
       </div>
       {peer.why.weak && <p className="mt-4 text-sm text-amber">Weak match: fewer than two useful terms are shared.</p>}
-      {peer.old_filing && <p className="mt-2 text-sm text-amber">{peer.name}: {OLD}.</p>}
+      <Successor company={peer} className="mt-2 text-sm" />
+      {warning(peer) && <p className="mt-2 text-sm text-amber">{peer.name}: {warning(peer)}.</p>}
       {peer.why.terms.length > 0 && <p className="mt-4 text-sm text-soft">Main shared terms: <span className="text-white">{peer.why.terms.join(', ')}</span></p>}
       {subject ? quote(subject, peer.why.subject) : <p className="mt-3 text-xs text-soft">You typed the description, so only the peer's 10-K is quoted.</p>}
       {quote(peer, peer.why.peer)}

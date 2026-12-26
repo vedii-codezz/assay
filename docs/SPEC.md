@@ -118,6 +118,7 @@ The one fresh test of the SEC company financials had 2 unflagged errors in 80 fi
 - LTM figures, so 10-Q filings are ingested too.
 - "Geography" means US state while coverage is US only.
 - The user types in the subject's figures when it is private.
+- Peer Finder calls a match weak without counting industry words: those a fifth or more of a 2-digit SIC group use, in groups of 100 companies or more. **Both cutoffs are provisional.**
 - Further calculation assumptions are in [DATA_MODEL.md](DATA_MODEL.md#assumptions).
 
 ## TODO

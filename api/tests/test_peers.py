@@ -1,10 +1,12 @@
 """Peer Finder API, on fictional companies in a temporary database. Skipped without api/requirements.txt."""
 import importlib.util
 import os
+import re
 import tempfile
 import unittest
 from collections import Counter
 from datetime import date
+from unittest import mock
 
 READY = all(importlib.util.find_spec(m) for m in ("fastapi", "httpx"))
 if READY:
@@ -28,7 +30,7 @@ def rows():
     for i, (name, (sic, state, text)) in enumerate(TEXTS.items()):
         body = f"Item 1. Business\n{text}\n{text}\n{text}\nAbout {name} and its offices in {state} since long ago, with staff."
         yield {"cik": str(i + 1), "name": name, "former_names": "Old Gauge Works" if i == 1 else "", "ticker": "ALPH" if i == 0 else None,
-               "cover_ticker": "CEDR" if name == "Cedar Valves" else None,
+               "cover_ticker": "CEDR" if name == "Cedar Valves" else None, "unlisted": name == "Cedar Valves",
                "state": state, "sic_code": sic, "sic_description": f"SIC {sic}", "text": body,
                "counts": Counter(R.words(body, {})),
                "filing": {"accession": f"acc-{i}", "form": "10-K", "filed": "2026-02-01", "period": "2025-12-31",
@@ -156,8 +158,38 @@ class PeerFinder(unittest.TestCase):
 
     def test_a_cover_page_ticker_is_shown_but_not_matched(self):
         cedar = self.get("/companies?q=Cedar")["items"][0]
-        self.assertEqual((cedar["ticker"], cedar["cover_ticker"]), (None, "CEDR"))
+        self.assertEqual((cedar["ticker"], cedar["cover_ticker"], cedar["unlisted"]), (None, "CEDR", True))
         self.assertEqual(self.get("/companies?q=CEDR")["items"], [])
+
+    def why(self, peer, group_common):
+        """"Why this peer" for Alpha Gauges, with its three-company group counted as large."""
+        with mock.patch.object(peers, "GROUP_MIN", 3), mock.patch.object(peers, "GROUP_COMMON", group_common):
+            sid = self.screen(subject_company_id=self.cid("Alpha Gauges"))
+            items = self.get(f"/screens/{sid}/peer-candidates")["items"]
+        return next(i["why"] for i in items if i["name"] == peer)
+
+    def test_a_peer_that_is_not_weak_keeps_its_industry_words(self):  # all three use "pressure"
+        why = self.why("Delta Gauges Holdings", 1.0)
+        self.assertFalse(why["weak"])
+        self.assertIn("pressure", why["terms"])
+        self.assertIn("pressure", why["forms"])
+
+    def test_industry_words_alone_make_a_weak_match(self):  # every shared word is used by two of the three
+        why = self.why("Delta Gauges Holdings", 0.6)
+        self.assertEqual((why["weak"], why["terms"]), (True, []))
+
+    def test_a_proven_successor_is_shown_and_found_by_its_ticker(self):
+        link = {"ticker": "CDRH", "name": "Cedar Holdings", "filed_date": "2026-07-01", "accession_number": "acc-new",
+                "document_url": "https://www.sec.gov/Archives/new.htm", "passage": "the successor issuer to Cedar Valves"}
+        con = db.connect()
+        load.save(con, [{**r, "successor": link, "ticker": "CDRH", "cover_ticker": None, "unlisted": False}
+                        if r["name"] == "Cedar Valves" else r for r in rows()], {}, {"gauges"})
+        con.close()
+        found = self.get("/companies?q=cdrh")["items"]
+        self.assertEqual([(c["name"], c["ticker"], c["successor"]["name"]) for c in found],
+                         [("Cedar Valves", "CDRH", "Cedar Holdings")])
+        self.load()  # a link that is no longer proven is cleared
+        self.assertEqual(self.get("/companies?q=cdrh")["items"], [])
 
     def test_company_counts_add_up_to_the_companies_downloaded(self):
         sid = self.screen(subject_company_id=self.cid("Alpha"))
@@ -174,13 +206,13 @@ class PeerFinder(unittest.TestCase):
 class Terms(unittest.TestCase):
     """100 companies; a word counts as a term when both filings use it at least three times."""
 
-    def terms(self, subject, peer, df=None, proper=(), weights=None):
+    def terms(self, subject, peer, df=None, proper=(), weights=None, common=frozenset()):
         df = df or {}
         vocabulary = set(subject or {}) | set(peer) | set(df)
         q = {w: 1.0 for w in (subject or peer)}
         d = {w: 1.0 for w in peer}
         d.update(weights or {})
-        return peers.useful_terms(q, d, subject and Counter(subject), Counter(peer), vocabulary, Counter(df), set(proper), 100)
+        return peers.useful_terms(q, d, subject and Counter(subject), Counter(peer), vocabulary, Counter(df), set(proper), 100, common)
 
     def test_singular_and_plural_are_one_term(self):  # 2 + 2 = 4 uses; the commoner form is shown
         terms, forms = self.terms({"restaurant": 2, "restaurants": 3}, {"restaurant": 4, "restaurants": 1})
@@ -207,6 +239,20 @@ class Terms(unittest.TestCase):
 
     def test_a_typed_description_uses_a_word_once(self):
         self.assertEqual(self.terms(None, {"menu": 3, "quote": 1})[0], ["menu"])
+
+    def test_a_word_common_in_the_industry_is_not_useful(self):
+        both = {"api": 20, "apis": 20, "menu": 5}
+        self.assertEqual(self.terms(both, both, common={"api"})[0], ["menu"])
+
+    def test_industry_words_are_found_only_in_large_groups(self):  # a fifth of 100 or more companies
+        software = [Counter(["apis"] * (n < 20) + ["menu"] * (n < 19) + ["other"]) for n in range(100)]
+        oil = [Counter({"drilling": 9}) for _ in range(99)]
+        bags = dict(enumerate(software + oil))
+        groups = {i: "73" if i < 100 else "13" for i in bags}
+        found = peers.industry_words(bags, groups, {"api", "apis", "menu", "drilling", "other"})
+        self.assertIn("api", found["73"])
+        self.assertNotIn("menu", found["73"])
+        self.assertNotIn("13", found)
 
     def test_names_are_found_by_capitals_and_rarity(self):
         texts = ["We deliver with DoorDash and Yelp. Our API and SaaS serve diners. DoorDash is used by diners.",
@@ -268,6 +314,43 @@ class Filings(unittest.TestCase):
     def test_the_sec_list_confirms_a_cover_symbol(self):
         self.assertEqual(self.check_tickers([("96021", None, "SYY", "2026-08-21")], {"SYY": "96021"}),
                          {"96021": ("SYY", None)})
+
+    def test_a_ticker_missing_from_the_sec_list_is_marked(self):
+        def unlisted(companies, listed):
+            found = [{"cik": c, "ticker": t, "cover": s, "filing": {"filed": "2026-02-01"}} for c, t, s in companies]
+            load.settle_tickers(found, listed)
+            return [c["unlisted"] for c in found]
+
+        companies = [("1", "AAA", None), ("2", None, "GONE"), ("3", "BRK.B", None), ("4", None, "B"), ("5", None, None)]
+        self.assertEqual(unlisted(companies, {"BRK-B": "3", "B": "9"}), [True, True, False, False, False])
+        self.assertEqual(unlisted(companies, {}), [False] * 5)  # no list: nothing is known
+
+    def submission(self, form="8-K12B", sentence="Holdings is the successor issuer to Sysco Corporation."):
+        cover = self.cover(("Common Stock", "SYY"), ciks=("2134688",))
+        return (f"<SEC-DOCUMENT>x\nACCESSION NUMBER:\t\t0001-26-000001\nCONFORMED SUBMISSION TYPE:\t{form}\n"
+                "FILED AS OF DATE:\t\t20261216\nCOMPANY CONFORMED NAME:\t\t\tSysco Holdings Corp\nCENTRAL INDEX KEY:\t\t\t0002134688\n"
+                f"<DOCUMENT>\n<TYPE>{form}\n<SEQUENCE>1\n<FILENAME>main.htm\n<TEXT>{cover}<p>{sentence.replace(' ', '&#160;', 1)}</p></TEXT>\n</DOCUMENT>\n</SEC-DOCUMENT>")
+
+    def test_a_successor_needs_a_passage_naming_the_old_company(self):
+        passage, listed = "Holdings is the successor issuer to Sysco Corporation.", {"SYY": "2134688"}
+        link = load.successor(self.submission(), [passage], "SYSCO CORP", listed)
+        self.assertEqual(link, {"ticker": "SYY", "name": "Sysco Holdings Corp", "filed_date": "2026-12-16",
+                                "accession_number": "0001-26-000001", "passage": passage,
+                                "document_url": "https://www.sec.gov/Archives/edgar/data/2134688/000126000001/main.htm"})
+        for why, args in (("not a successor filing", (self.submission(form="8-K"), [passage], "SYSCO CORP", listed)),
+                          ("passage not there", (self.submission(), ["Holdings replaced Sysco Corporation."], "SYSCO CORP", listed)),
+                          ("another company", (self.submission(), [passage], "EXXON MOBIL CORP", listed)),
+                          ("no passage", (self.submission(), [], "SYSCO CORP", listed)),
+                          ("list disagrees", (self.submission(), [passage], "SYSCO CORP", {"SYY": "9"})),
+                          ("no list", (self.submission(), [passage], "SYSCO CORP", {}))):
+            with self.subTest(why):
+                self.assertIsNone(load.successor(*args))
+
+    def test_an_untagged_cover_needs_the_listed_symbol_in_its_text(self):  # as Exxon's 8-K12B is
+        passage = "Holdings is the successor issuer to Sysco Corporation."
+        plain = re.sub(r"<ix:nonNumeric.*?</ix:nonNumeric>", "", self.submission()).replace("<html>", "<td>Common Stock</td><td>SYY</td>")
+        self.assertEqual(load.successor(plain, [passage], "SYSCO CORP", {"SYY": "2134688"})["ticker"], "SYY")
+        self.assertIsNone(load.successor(plain, [passage], "SYSCO CORP", {"SYSH": "2134688"}))
 
     def test_a_combined_filing_gives_no_symbol(self):  # a subsidiary must not take its parent's
         html = self.cover(("Common Stock", "SO"), ciks=("92122", "3153"))

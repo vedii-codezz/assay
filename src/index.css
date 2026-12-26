@@ -62,6 +62,10 @@
   .sheet th { color: #8f8f8f; font-weight: 400; }
   .sheet tr > :first-child { text-align: left; }
   .scroll-x { overflow-x: auto; max-width: 100%; }
+  /* Peer Finder: long names and industries wrap, so six columns fit from 1024px */
+  .peers { white-space: normal; }
+  .peers th, .peers td { padding-inline: 0.6rem; }
+  .peers td:last-child { white-space: nowrap; }
   @media (max-width: 639px) {
     .fit { white-space: normal; font-size: 0.75rem; }
     .fit th, .fit td { padding: 0.4rem 0.3rem; }
