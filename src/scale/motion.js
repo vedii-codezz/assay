@@ -31,6 +31,7 @@ export function createMotion() {
   }
   s.pressPan = side => { s.press = side < 0 ? 1 : -1; minHold = .16; releasing = false }   // +1: amber side goes down
   s.release = () => { if (s.press) releasing = true }
+  s.free = () => { s.press = 0; releasing = false }         // at once: nothing advances while the scale is in pieces
   s.grab = () => { held = stiff = true; glide = 0; s.turnTo = s.turn }
   s.turnBy = (d, tip = 0) => { s.turnTo += d; s.tipTo = clamp(s.tipTo + tip, MAX_TIP) }
   s.letGo = (speed = 0) => { held = false; glide = clamp(speed, 6) }                  // radians a second

@@ -20,7 +20,7 @@ Look: black, charcoal, one amber accent, thin borders, square corners.
 | Dialog backdrop | `rgb(0 0 0 / 0.85)` |
 | Small caps label | `#8a8a8a` |
 | Table header text | `#8f8f8f` |
-| Story word reveal | `#333333` → `#ffffff` |
+| Gold dust | bronze `#804a17`, paper `#d1ad70`, amber `#ff911a`, bright `#ffe6a3` |
 | Bright body text | Tailwind `neutral-200`, `neutral-300` |
 | Muted bars | Tailwind `neutral-600` |
 
@@ -53,7 +53,9 @@ No new colors are proposed. Errors and warnings use amber plus words.
 
 - One idea per screen, centered headlines, lots of empty space.
 - First screen: a live 3D brass balance (`src/scale/`, `public/scale*`), headline all white above it. Words and a still picture come first (tall crop on phones); the 3D fades in after the page has loaded. Drag to turn it all the way round, with a slight tip up and down; it glides to a stop. Press and hold a pan to tip it. A click or tap on the amber or the paper opens a short panel (beside the scale, or a bottom sheet on narrow screens), also over the still. Keyboard and touch work, vertical swipes scroll. Ray-traced reflections drop away on slow devices. Reduced motion, data saver, no WebGL or a very slow device keep the still.
-- Order: hero, story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
+- The hall glides very slowly past: simple 3D pillars over a picture of the empty hall (`scale-*-hall.webp`); the scale, stone and words stay still.
+- Scrolling pins the hero for 4.5 screens: the scale flashes amber and breaks into points of its own colours, which gather into three pictures, each held briefly: peers ("find the companies like it."), a filing page ("see where every number comes from.") and a valuation chart ("know what it’s really worth."), then thin out and settle. The hall darkens. Words sit beside the pictures, above them on narrow screens. No names or figures in the pictures. Scrolling back rebuilds the scale. Reduced motion or no 3D: no pinning, three still pictures with the same lines.
+- Order: hero and its scroll story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
 - The precedent deals scene shows a still image on small or short screens, reduced motion or no WebGL.
 
 ## App screens (proposed)

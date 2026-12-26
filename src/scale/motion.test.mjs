@@ -14,3 +14,6 @@ go(m, 1); m.letGo(2); go(m, .2); const early = m.turn; go(m, 10); assert(early >
 m = createMotion(); m.grab(); m.turnBy(1); go(m, 1); m.letGo(0); go(m, 2); assert(Math.abs(m.turn - 1) < .01, 'no glide after a pause')
 m = createMotion(); m.grab(); m.turnBy(4 * Math.PI + .2); go(m, 1); m.letGo(); m.face(-.5); go(m, 4); assert(Math.abs(m.turn - 4 * Math.PI + .5) < .01, 'slider takes the short way')
 console.log('motion ok: swings', swings, 'settles in', settled.toFixed(1), 's')
+{
+  const m = createMotion(); m.pressPan(-1); m.release(); m.free(); assert.equal(m.press, 0, 'free lets go without advancing')
+}
