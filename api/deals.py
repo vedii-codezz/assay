@@ -30,14 +30,16 @@ def numbers(cell):
 def raw(row, filings):
     """One input row: a single value, a sum of reported lines, or the last twelve months from three figures."""
     item, scale = row["item"], float(row["scale"])
-    unit = "shares" if item in ("shares", "dilution", "options") else "currency"
+    unit = "shares" if item in ("shares", "dilution", "options") else "USD/shares" if item in ("price", "strike") else "currency"
     terms = []
     for column, source, when in (("fy", "fy_source", "full year"), ("ytd", "ytd_source", "year to date"),
                                  ("prior_ytd", "prior_source", "year to date, a year earlier")):
         filed = filings.get(row[source])
         label = NAMES[item] if not row["ytd"] else f"{NAMES[item]}, {when}"
         for n in numbers(row[column]):
-            terms.append(term(label, n * scale, filed and {**filed, "label": label}, unit))
+            # the report date is the filing's own period; the year-earlier comparative's period is not stored
+            cited = filed and {k: v for k, v in filed.items() if column != "prior_ytd" or k != "filing_period_end"}
+            terms.append(term(label, n * scale, cited, unit))
     if not terms:
         return figure(na_reason="missing_input", na_detail=f"{NAMES[item]} not found" + (f", {row['note']}" if row["note"] else ""))
     value = sum(t["value"] for t in terms if not t["name"].endswith("a year earlier")) - \
@@ -49,11 +51,11 @@ def raw(row, filings):
 
 def total(formula, parts, calculate, unit="currency"):
     """A figure from named figures: NA saying which is missing, else calculate(values)."""
-    inputs = [{**term(name, f["value"], None, unit), "from": f} for name, f in parts]
+    inputs = [{**term(name, f["value"], None, f["inputs"][0]["unit"] if f["inputs"] else unit), "from": f} for name, f in parts]
     missing = [name for name, f in parts if f["value"] is None]
     if missing:
         return figure(formula=formula, inputs=inputs, na_reason="missing_input", na_detail="no " + " or ".join(missing))
-    return figure(calculate(*(f["value"] for _, f in parts)), formula, inputs)
+    return {**figure(calculate(*(f["value"] for _, f in parts)), formula, inputs), "unit": unit}
 
 
 def one(deal, rows, filings):
@@ -74,7 +76,13 @@ def one(deal, rows, filings):
                 got = dict(zip((n for n, _ in extra), rest))
                 options = got.get("options", 0) * max(0, 1 - got.get(NAMES["strike"], price) / price)  # treasury stock method
                 return price * (shares + got.get(NAMES["dilution"], 0) + options)
-            equity = total("offer price × (shares + dilution + options × (1 − exercise price ÷ offer price))", parts + extra, value)
+            # the formula names only what this deal has, as its inputs are named
+            names = dict(extra)
+            added = [NAMES["dilution"]] * (NAMES["dilution"] in names)
+            if "options" in names:
+                added.append(f"options × (1 − {NAMES['strike']} ÷ offer price)" if NAMES["strike"] in names else "options")
+            formula = "offer price × " + (f"({' + '.join(['shares outstanding', *added])})" if added else "shares outstanding")
+            equity = total(formula, parts + extra, value)
         parts = [("equity value", equity), ("debt", absent("debt")), ("cash", absent("cash"))]
         if "other_claims" in v:
             ev = total("equity value + debt + other claims − cash", parts + [("other claims", v["other_claims"])],
@@ -85,12 +93,14 @@ def one(deal, rows, filings):
     revenue, income = (v.get(n) or figure(na_reason="missing_input", na_detail=deal["not_used"] or f"{n} not found")
                        for n in ("revenue", "net_income"))
     ebitda = total("operating income + depreciation and amortisation",
-                   [("operating income", absent("operating_income")), ("D&A", absent("da"))], lambda a, b: a + b)
+                   [("operating income", absent("operating_income")), (NAMES["da"], absent("da"))], lambda a, b: a + b)
     multiples = {
         "ev_revenue": ratio("ev_revenue", "enterprise_value", ev, "revenue", revenue, []),
         "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue)),
         "pe": ratio("pe", "equity_value", equity, "net_income", income, near_zero("net_income", income, revenue)),
     }
+    for f in (equity, ev, revenue, ebitda, income, *multiples.values()):
+        f["review_status"] = "needs_review"
     proxy = filings[deal["accession"]]
     return {
         "deal_id": deal["accession"], "target_name": deal["target"], "acquirer_name": deal["buyer"],
@@ -104,7 +114,8 @@ def one(deal, rows, filings):
 def load():
     """Every deal, newest first."""
     filings = {r["accession"]: {"accession_number": r["accession"], "form": r["form"], "filed_date": r["filed_date"],
-                                "document_url": r["document_url"]} for r in read("deal-filings.csv")}
+                                "document_url": r["document_url"],
+                                **({"filing_period_end": r["period_end"]} if r["period_end"] else {})} for r in read("deal-filings.csv")}
     rows = {}
     for r in read("sec-gap-inputs.csv"):
         rows.setdefault(r["accession"], []).append(r)

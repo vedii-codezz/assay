@@ -136,6 +136,8 @@ Built so far: median, Q1 to Q3, harmonic mean and count for EV/Revenue and EV/EB
 
 ### Source Trail panel
 
+Built: on the right, a bottom sheet on phones; Escape closes it and focus returns to the figure. A detail that is not stored reads “source detail not available”. Each warning shows its reason from the flag table below.
+
 ```
 ┌ table stays visible ───────────┬───────────────────── [close] ─┐
 │                                │ Orrery Dynamics: EV/EBITDA   │

@@ -101,7 +101,7 @@ for (const [label, viewport, extra] of [
 
   // worked by hand from the SEC facts (docs/research/valuation-screen-example.md)
   for (const [metric, value] of [['Enterprise value', '$163.5m'], ['EV/Revenue', '0.35x'], ['EV/EBITDA', '3.7x'], ['P/E', '5.4x']]) {
-    await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show inputs` }).waitFor()
+    await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show source` }).waitFor()
   }
   await row('Varex').getByText(/Price is over 30 days old/).waitFor()
   await row('Monster').getByText(/no finance lease amount/i).first().waitFor()
@@ -122,11 +122,11 @@ for (const [label, viewport, extra] of [
   const perShare = (m) => `$${((m * 50e6 - 80e6) / 21e6).toFixed(2)}`
   const summary = page.getByTestId('summary')
   for (const [name, value] of [['Harmonic mean', harmonic], ['Q1', quartile(0.25)], ['Q3', quartile(0.75)]]) {
-    await summary.getByRole('button', { name: `${name} EV/EBITDA: ${value.toFixed(1)}x, show inputs` }).waitFor()
+    await summary.getByRole('button', { name: `${name} EV/EBITDA: ${value.toFixed(1)}x, show source` }).waitFor()
   }
   const implied = page.getByTestId('implied')
   for (const [at, m] of [['Low (Q1)', quartile(0.25)], ['Harmonic mean', harmonic], ['High (Q3)', quartile(0.75)]]) {
-    await implied.getByRole('button', { name: `Value per share at ${at}: ${perShare(m)}, show inputs` }).waitFor()
+    await implied.getByRole('button', { name: `Value per share at ${at}: ${perShare(m)}, show source` }).waitFor()
   }
   console.log({ used: used.map((v) => v.toFixed(3)), harmonic, q1: quartile(0.25), q3: quartile(0.75), perShare: perShare(harmonic) })
   await fits()
@@ -136,9 +136,9 @@ for (const [label, viewport, extra] of [
 
   // the working figures of the hand example, as the inputs show them
   const panelText = async (metric, value, ...steps) => {
-    await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show inputs` }).click()
-    const dialog = page.getByRole('dialog', { name: 'Inputs of a figure' })
-    for (const step of steps) await dialog.getByRole('button', { name: `Inputs of ${step}` }).click()
+    await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show source` }).click()
+    const dialog = page.getByRole('dialog', { name: 'Source Trail' })
+    for (const step of steps) await dialog.getByRole('button', { name: `Source of ${step}` }).click()
     const text = await dialog.innerText()
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
@@ -150,13 +150,23 @@ for (const [label, viewport, extra] of [
   assert.match(await panelText('P/E', '5.4x', 'market cap'), /4,197,262/)
 
   // a number opens its inputs, down to the filing
-  await row(flex).getByRole('button', { name: `${flex}: EV/EBITDA: 3.7x, show inputs` }).click()
-  const panel = page.getByRole('dialog', { name: 'Inputs of a figure' })
-  await panel.getByRole('button', { name: 'Inputs of ebitda' }).click()
-  await panel.getByRole('button', { name: 'Inputs of operating income' }).click()
+  await row(flex).getByRole('button', { name: `${flex}: EV/EBITDA: 3.7x, show source` }).click()
+  const panel = page.getByRole('dialog', { name: 'Source Trail' })
+  await panel.getByRole('button', { name: 'Source of ebitda' }).click()
+  await panel.getByRole('button', { name: 'Source of operating income' }).click()
   assert.match(await panel.locator('a').first().getAttribute('href'), /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/37472\//)
+  assert.match(await panel.innerText(), /\$42\.6m \+ \$6\.9m − \$9\.0m → \$40\.5m/)
   await shot('4-inputs')
   await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden' })
+  // from an average to one peer and on to its filing figures, each naming that company
+  await summary.getByRole('button', { name: /^Harmonic mean/ }).click()
+  await panel.getByRole('button', { name: new RegExp(`^Source of ${flex}`, 'i') }).click()
+  await panel.getByRole('button', { name: 'Source of ebitda' }).click()
+  await panel.getByRole('button', { name: 'Source of operating income' }).click()
+  assert.match(await panel.innerText(), new RegExp(`Company\\s+${flex}`, 'i'))
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden' })
 
   // left out of the averages, still on screen, after a reload too
   const chosen = summary.getByRole('button', { name: /^Harmonic mean/ })

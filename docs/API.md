@@ -170,7 +170,7 @@ Every researched deal, newest first. Read-only, and not tied to a screen. The ot
 - 200: `{ "items": [deal], "total": 20, "summary": { "ev_revenue": stats, "ev_ebitda": stats } }`. `total` counts all deals; `items` and `summary` follow the dates.
 - A deal: `deal_id` (the proxy's accession number), `target_name`, `acquirer_name`, `announced_date`, `currency`, `review_status` (always `needs_review`), `ebitda_basis`, `note`, `proxy` (form, filed date, link), `announcement_passage`, `buyer_passage`, and the Figures `enterprise_value`, `equity_value`, `ev_revenue`, `ev_ebitda`, `pe`.
 - `stats`: `n_used`, `n_total`, and the Figures `median`, `harmonic_mean`, `q1`, `q3` (Q1 and Q3 need the same minimum number of values as Valuation).
-- Figures are calculated from [research/sec-gap-inputs.csv](research/sec-gap-inputs.csv) by the [research rules](research/sec-gap-rules.md). Each input cites a filing by form, filed date, accession number and link. No XBRL tag or passage is stored for them.
+- Figures are calculated from [research/sec-gap-inputs.csv](research/sec-gap-inputs.csv) by the [research rules](research/sec-gap-rules.md). Each input cites a filing by form, filed date, accession number and link, and for a 10-K or 10-Q figure `filing_period_end`, the report date of that filing (not for the year-earlier comparative). No XBRL tag or passage is stored for them.
 - Names, dates and links: [research/deals.csv](research/deals.csv) and [deal-filings.csv](research/deal-filings.csv), built by `scripts/research/deals.py`, which keeps a date or buyer only with a passage from the proxy.
 - Errors: 400.
 
