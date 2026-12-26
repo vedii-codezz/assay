@@ -624,6 +624,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
 NEAR_ZERO = 0.02  # EBITDA or net income under this share of revenue is flagged (provisional)
 MIN_FOR_RANGE = 4  # fewer usable multiples give no quartile range (the docs set no minimum)
 MIN_FOR_SENSITIVITY = 2  # leaving one out must leave something
+OLD_PRICE_DAYS = 30  # a price dated longer ago than this is flagged (provisional)
 BRIDGE = ("net_debt", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities")
 METRICS = {"ev_ebitda": "ebitda", "ev_revenue": "revenue", "pe": "net_income"}
 AVERAGE_KEYS = {"harmonic": "harmonic_mean", "median": "median", "mean": "mean"}
@@ -640,14 +641,16 @@ def entered(value, note, unit="currency", currency="USD"):
     return figure(value, "entered", [term("entered", value, {"source_type": "user_input", "note": note}, unit, currency)])
 
 
-def price(value, day, note, currency="USD"):
+def price(value, day, note, currency="USD", as_of=None):
     """A share price a person typed in, with its date and source."""
     if value is None or value <= 0 or not day or not (note or "").strip():
         return figure(na_reason="no_price", na_detail="a price above zero, its date and a source note are all needed")
     if currency != "USD":
         return figure(na_reason="currency_mismatch", na_detail=f"price in {currency}, figures in USD")
     citation = {"source_type": "user_input", "note": note, "price_date": day}
-    return figure(value, "entered", [term("price", value, citation, "USD/shares")], period=(None, day))
+    old = as_of and (date.fromisoformat(as_of) - date.fromisoformat(day)).days > OLD_PRICE_DAYS
+    return figure(value, "entered", [term("price", value, citation, "USD/shares")], period=(None, day),
+                  flags=["old_price"] if old else [])
 
 
 def part(company, name):
@@ -875,14 +878,18 @@ def valuation(peers, subject, metric, average_method="harmonic"):
     def at_each(name, figures):
         return [(name, f) for f in figures]
 
-    loo = []
+    loo, multiples_without = [], []
     if len(used) >= MIN_FOR_SENSITIVITY:
         for i, (name, _) in enumerate(used):
             rest = used[:i] + used[i + 1:]
             without = statistic(f"{average_method} without {name}", rest, 1,
                                 lambda v: average(v, average_method), flags)
             loo.append(implied(without)[2])
+            multiples_without.append(("multiple_without_one", without))
     ends = {}
+    for key, pick in (("multiple_without_low", min), ("multiple_without_high", max)):
+        ends[key] = statistic(f"{pick.__name__} multiple, leaving one peer out", multiples_without, 1, pick, flags) if loo else \
+            statistic("leave one peer out", used, MIN_FOR_SENSITIVITY, pick, flags)
     for key, pick in (("sensitivity_low", min), ("sensitivity_high", max)):
         if not loo:
             ends[key] = derived("leave one peer out", used, na_reason="too_few_values",
@@ -893,6 +900,10 @@ def valuation(peers, subject, metric, average_method="harmonic"):
                                        at_each("value_per_share_without_one", loo), pick(f["value"] for f in loo),
                                        unit="USD/shares")
 
+    low, high = implied(q1), implied(q3)
+    for name, found in (("range_low", low), ("range_high", high)):
+        ends[f"{name}_enterprise_value"], ends[f"{name}_equity_value"], ends[name] = found
+
     # The figures behind this result that no person has checked. P/E multiples use neither.
     subjects_debt = [part(subject, "net_debt")]
     peer_debt = [part(p, "net_debt") for p, _ in used_pairs] if metric != "pe" else []
@@ -902,7 +913,7 @@ def valuation(peers, subject, metric, average_method="harmonic"):
         "metric": metric, "average_method": average_method, "currency": "USD",
         "rows": rows, "n_used": len(used), "n_total": len(rows), "flags": flags, **averages, "q1": q1, "q3": q3,
         "implied_enterprise_value": ev, "implied_equity_value": equity, "implied_value_per_share": per_share,
-        "range_low": implied(q1)[2], "range_high": implied(q3)[2], **ends,
+        **ends,
         "needs_review": {"ebitda": unverified(ebitdas), "net_debt": unverified(peer_debt + subjects_debt),
                          "share_count": sum(f.get("review_status") == "needs_review" for f in counts)},
     }

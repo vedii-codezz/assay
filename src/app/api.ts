@@ -15,6 +15,35 @@ export type Screen = {
 export type Candidates = { items: Peer[]; searched: number; downloaded: number; unreadable: number; same_filing: number; filtered_out: number; basis: 'company_10k' | 'typed_description'; problem: string | null }
 export type Filters = { sic: { code: string; description: string | null; count: number }[]; states: { code: string; count: number }[]; companies: number }
 
+export type Citation = {
+  source_type?: 'user_input'; note?: string; price_date?: string
+  form?: string; filed_date?: string; accession_number?: string; document_url?: string; xbrl_tag?: string; label?: string | null
+  period_start?: string | null; period_end?: string
+}
+export type Figure = {
+  value: number | null; status: 'ok' | 'NA' | 'NM'; na_detail: string | null; formula: string | null; unit?: string
+  flags: string[]; review: string[]; inputs: Input[]; review_status?: string
+}
+export type Input = { name: string; value: number | null; unit: string; citation: Citation | null; from?: Figure }
+export type Price = { price_date: string; close: number; note: string }
+export type Row = {
+  company: Company; fetched: boolean; data_problem: string | null; in_average: boolean; price: Price | null; period_end: string | null
+  ebitda_basis: string | null; enterprise_value: Figure; ev_revenue: Figure; ev_ebitda: Figure; pe: Figure; flags: string[]; needs_review: string[]
+}
+export type Metric = 'ev_ebitda' | 'ev_revenue' | 'pe'
+export type Method = 'harmonic' | 'median' | 'mean'
+type Stat = 'harmonic_mean' | 'median' | 'mean' | 'q1' | 'q3' | 'multiple_without_low' | 'multiple_without_high'
+type Implied = 'implied_enterprise_value' | 'implied_equity_value' | 'implied_value_per_share' | 'sensitivity_low' | 'sensitivity_high'
+  | 'range_low' | 'range_low_enterprise_value' | 'range_low_equity_value' | 'range_high' | 'range_high_enterprise_value' | 'range_high_equity_value'
+export type Valued = Record<Stat | Implied, Figure> & {
+  metric: Metric; average_method: Method; n_used: number; n_total: number; flags: string[]; rows: Row[]; sec_configured: boolean
+  needs_review: { ebitda: number; net_debt: number; share_count: number }; screen: { id: number; name: string }
+  subject: {
+    name: string; company: Company | null; fetched: boolean; data_problem: string | null; price: Price | null
+    figures: Record<string, Figure>; inputs: Record<string, { value: number; note: string }>
+  }
+}
+
 const DOWN = 'The local API is not answering. Start it with: uvicorn api.main:app'
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
@@ -26,7 +55,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     })
-    data = await response.json()
+    data = response.status === 204 ? undefined : await response.json()
   } catch {
     throw new Error(DOWN)
   }

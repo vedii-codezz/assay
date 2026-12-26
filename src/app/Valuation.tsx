@@ -1,0 +1,360 @@
+/** The Valuation screen. It only shows what the API calculated: no maths here. */
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Modal } from '../ui.tsx'
+import { api, type Citation, type Figure, type Input, type Method, type Metric, type Price, type Row, type Valued } from './api.ts'
+import { Successor, warning } from './company.tsx'
+
+const FIELD = 'min-h-11 w-full min-w-0 border border-[#444] bg-black px-2 text-sm text-white'
+const BTN = 'min-h-11 border border-[#555] px-3 text-xs hover:border-amber hover:text-amber disabled:text-[#8a8a8a]'
+const METRICS: [Metric, string][] = [['ev_ebitda', 'EV/EBITDA'], ['ev_revenue', 'EV/Revenue'], ['pe', 'P/E']]
+const METHODS: [Method, string][] = [['harmonic', 'harmonic mean'], ['median', 'median'], ['mean', 'mean']]
+const RUN = 'SEC_USER_AGENT="Your Name you@example.com" .venv/bin/uvicorn api.main:app'
+const INPUTS: [string, string][] = [
+  ['revenue', 'Revenue'], ['operating_income', 'Operating income'], ['depreciation_amortization', 'Depreciation and amortization'],
+  ['adjusted_ebitda', 'Adjusted EBITDA (used only without the two above)'], ['net_income', 'Net income'], ['total_debt', 'Total debt'],
+  ['cash', 'Cash'], ['preferred_equity', 'Preferred stock'], ['noncontrolling_interest', 'Minority interests'],
+  ['finance_lease_liabilities', 'Finance leases'], ['shares_outstanding', 'Shares outstanding'], ['dilutive_shares', 'Dilutive shares'],
+]
+
+const words = (code: string) => code.replaceAll('_', ' ')
+/** The backend's reason in words: "market_cap: price: …" → "market cap: price: …". */
+const reason = (f: Figure) => words(f.na_detail ?? '')
+const number = (v: number, digits = 0) => v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+
+/** Rounded here, for display only. */
+function show(value: number | null, unit = 'currency') {
+  if (value === null) return 'NA'
+  if (unit === 'ratio') return `${number(value, 1)}x`
+  if (unit === 'shares') return number(value)
+  const sign = value < 0 ? '−' : ''
+  const size = Math.abs(value)
+  if (unit === 'USD/shares') return `${sign}$${number(size, 2)}`
+  return size >= 1e6 ? `${sign}$${number(size / 1e6, 1)}m` : `${sign}$${number(size)}`
+}
+const unitOf = (f: Figure) => f.unit ?? f.inputs[0]?.unit ?? 'currency'
+
+type Open = (title: string, figure: Figure) => void
+
+/** A figure that opens its inputs; NA and NM show why. */
+function Value({ figure: f, title, onOpen, large }: { figure: Figure; title: string; onOpen: Open; large?: boolean }) {
+  return (
+    <span className={`inline-block ${f.value === null ? 'align-top' : 'align-baseline'}`}>
+      <button className={`src-btn ${large ? 'text-xl' : ''}`} aria-label={`${title}: ${f.value === null ? f.status : show(f.value, unitOf(f))}, show inputs`} onClick={() => onOpen(title, f)}>
+        {f.value === null ? f.status : show(f.value, unitOf(f))}
+      </button>
+      {f.value === null && <span className="block max-w-56 text-xs whitespace-normal text-amber">{reason(f)}</span>}
+    </span>
+  )
+}
+
+function Source({ citation: c }: { citation: Citation }) {
+  if (c.source_type === 'user_input') {
+    return <span className="block text-xs text-soft">entered by you{c.price_date && ` · price of ${c.price_date}`}{c.note && c.note !== 'entered by you' && ` · ${c.note}`}</span>
+  }
+  return (
+    <span className="block text-xs break-words text-soft">
+      <a className="src-btn inline-flex items-center" href={c.document_url} target="_blank" rel="noreferrer">{c.form} filed {c.filed_date}</a>
+      {' '}{c.accession_number} · {c.label ?? c.xbrl_tag} · {c.period_start ? `${c.period_start} to ` : 'at '}{c.period_end}
+    </span>
+  )
+}
+
+/** The inputs of one figure. A calculated input opens its own; an average's inputs are the rows' multiples. */
+function Trail({ path, resolve, onOpen, onBack, onClose }: {
+  path: { title: string; figure: Figure }[]; resolve: (i: Input) => Figure | undefined; onOpen: Open; onBack: () => void; onClose: () => void
+}) {
+  const { title, figure: f } = path[path.length - 1]
+  return (
+    <div className="p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-serif text-3xl break-words">{title}</h2>
+        <span className="flex gap-2">
+          {path.length > 1 && <button className={BTN} onClick={onBack}>back</button>}
+          <button className={BTN} onClick={onClose}>close</button>
+        </span>
+      </div>
+      <p className="mt-3 text-xl">{f.value === null ? f.status : show(f.value, unitOf(f))}</p>
+      {f.na_detail && <p className="text-sm break-words text-amber">{reason(f)}</p>}
+      {f.formula && <p className="mt-1 text-sm break-words text-soft">= {words(f.formula)}</p>}
+      {f.review_status === 'needs_review' && <p className="mt-2 text-sm text-amber">needs review: no person has checked this</p>}
+      {f.flags.length > 0 && <p className="mt-2 text-sm text-amber">Flags: {f.flags.map(words).join(', ')}</p>}
+      {f.review.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-soft">{f.review.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {f.inputs.length > 0 && (
+        <ul className="mt-4 border-t border-line" aria-label="Inputs">
+          {f.inputs.map((i, n) => {
+            const from = resolve(i)
+            return (
+              <li key={n} className="border-b border-line py-2 text-sm">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 break-words">{words(i.name)}</span>
+                  {from
+                    ? <button className="src-btn" aria-label={`Inputs of ${words(i.name)}`} onClick={() => onOpen(words(i.name), from)}>{from.value === null ? from.status : show(from.value, i.unit)}</button>
+                    : <span>{show(i.value, i.unit)}</span>}
+                </span>
+                {i.citation && <Source citation={i.citation} />}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** A typed price and its date. Nothing is ever filled in for the person. */
+function PriceEntry({ companyId, name, price, onSaved, onError }: { companyId: number; name: string; price: Price | null; onSaved: () => void; onError: (m: string) => void }) {
+  const [today] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const send = (method: string, body?: unknown) =>
+    api(`/companies/${companyId}/prices`, method, body).then(() => { onError(''); onSaved() }, (e: Error) => onError(e.message))
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    void send('POST', { price_date: data.get('date'), close: Number(data.get('close')), note: data.get('note') })
+  }
+  const note = price && price.note !== 'entered by you' ? price.note : ''
+  return (
+    <form key={price ? `${price.close} ${price.price_date} ${price.note}` : 'none'} onSubmit={save} className="grid w-full max-w-72 gap-1 text-left">
+      {price && <p className="text-sm">{show(price.close, 'USD/shares')} on {price.price_date}<span className="block text-xs text-soft">entered by you{note && ` · ${note}`}</span></p>}
+      <span className="grid grid-cols-[2fr_3fr] gap-1">
+        <input className={FIELD} name="close" type="number" step="any" min="0.000001" required aria-label={`Share price of ${name}, US dollars`} placeholder="price $" defaultValue={price?.close} />
+        <input className={FIELD} name="date" type="date" max={today} required aria-label={`Price date for ${name}`} defaultValue={price?.price_date} />
+      </span>
+      <input className={FIELD} name="note" maxLength={500} aria-label={`Where the price of ${name} came from (optional)`} placeholder="source (optional)" defaultValue={note} />
+      <span className="flex gap-1">
+        <button className={`${BTN} flex-1`} aria-label={`Save price for ${name}`}>save price</button>
+        {price && <button type="button" className={BTN} aria-label={`Remove price for ${name}`} onClick={() => void send('DELETE')}>remove</button>}
+      </span>
+    </form>
+  )
+}
+
+function Fetch({ companyId, name, configured, problem, onSaved, onError }: { companyId: number; name: string; configured: boolean; problem: string | null; onSaved: () => void; onError: (m: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const fetch_ = () => {
+    setBusy(true)
+    api(`/companies/${companyId}/financials`, 'POST').then(() => { onError(''); onSaved() }, (e: Error) => onError(`${name}: ${e.message}`)).finally(() => setBusy(false))
+  }
+  if (problem) return <p className="text-xs text-amber">{problem}</p>
+  return (
+    <p className="text-xs text-amber">
+      SEC financial data not downloaded.{' '}
+      {configured
+        ? <button className={BTN} disabled={busy} aria-label={`Fetch SEC data for ${name}`} onClick={fetch_}>{busy ? 'fetching…' : 'fetch from SEC'}</button>
+        : <a className="underline underline-offset-4" href="#sec-setup">See how to turn fetching on</a>}
+    </p>
+  )
+}
+
+function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <fieldset className="flex flex-wrap items-center gap-1">
+      <legend className="sample mb-1">{label}</legend>
+      {options.map(([v, text]) => (
+        <label key={v} className={`flex min-h-11 cursor-pointer items-center border px-3 text-sm has-focus-visible:outline-2 has-focus-visible:outline-amber ${value === v ? 'border-amber text-amber' : 'border-[#444]'}`}>
+          <input type="radio" className="sr-only" name={label} checked={value === v} onChange={() => onChange(v)} />
+          {text}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+export function Valuation({ id, onError }: { id: number; onError: (m: string) => void }) {
+  const [metric, setMetric] = useState<Metric>('ev_ebitda')
+  const [out, setOut] = useState<Valued>()
+  const [path, setPath] = useState<{ title: string; figure: Figure }[]>([])
+  const latest = useRef(0)
+
+  const load = useCallback(() => {
+    const call = ++latest.current
+    api<Valued>(`/screens/${id}/valuation?metric=${metric}`).then(
+      (r) => call === latest.current && setOut(r), (e: Error) => call === latest.current && onError(e.message))
+  }, [id, metric, onError])
+  useEffect(load, [load])
+
+  if (!out) return <p className="text-sm text-soft">Calculating… the first time, each company’s filings are read.</p>
+
+  const open: Open = (title, figure) => setPath([{ title, figure }])
+  const change = (path_: string, method: string, body: unknown) =>
+    api(path_, method, body).then(() => { onError(''); load() }, (e: Error) => onError(e.message))
+  const resolve = (i: Input) => i.from ?? out.rows.find((r) => r.company.name === i.name)?.[out.metric]
+  const method = METHODS.find(([m]) => m === out.average_method)![1]
+  const metricName = METRICS.find(([m]) => m === out.metric)![1]
+  const { subject } = out
+  const missingData = out.rows.some((r) => !r.fetched) || !subject.fetched
+
+  const stat = (label: string, figure: Figure, used: ReactNode, chosen = false) => (
+    <tr className={chosen ? '!text-amber' : ''}>
+      <th scope="row">{label}{chosen && ' (chosen)'}</th>
+      <td><Value figure={figure} title={`${label} ${metricName}`} onOpen={open} /></td>
+      <td className="!text-left whitespace-normal">{used}</td>
+    </tr>
+  )
+  const used = `${out.n_used} of ${out.n_total}`
+  const withoutOne = out.n_used > 1 ? `${out.n_used - 1} of ${out.n_total} in each of ${out.n_used} runs` : used
+
+  const implied: [string, Figure, Figure, Figure][] = [
+    ['Enterprise value', out.range_low_enterprise_value, out.implied_enterprise_value, out.range_high_enterprise_value],
+    ['Equity value', out.range_low_equity_value, out.implied_equity_value, out.range_high_equity_value],
+    ['Value per share', out.range_low, out.implied_value_per_share, out.range_high],
+  ]
+  const blocked = [...new Set([...implied.flatMap(([label, ...fs]) => fs.filter((f) => f.value === null).map((f) => `${label}: ${reason(f)}`))])]
+  const impliedFlags = [...new Set(implied.flatMap(([, ...fs]) => fs.flatMap((f) => f.flags)))]
+  const review = out.needs_review
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="font-serif text-4xl break-words sm:text-5xl">{out.screen.name}</h1>
+        <p className="mt-2 max-w-3xl text-sm text-soft">
+          Valuation of {subject.name}. Financials are the last twelve months from SEC filings; share prices are the ones you type.
+          Every figure built from them needs review until a person checks it.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
+        <Choice label="Multiple" value={metric} options={METRICS} onChange={setMetric} />
+        <Choice label="Average" value={out.average_method} options={METHODS} onChange={(v) => void change(`/screens/${id}`, 'PATCH', { average_method: v })} />
+      </div>
+      {missingData && !out.sec_configured && (
+        <div id="sec-setup" className="border border-amber p-3 text-sm">
+          <p className="text-amber">To fetch missing financials, SEC asks every program to say who is calling.</p>
+          <p className="mt-2">Stop the server, then start it with your own name and email:</p>
+          <code className="mt-2 block text-xs break-all">{RUN}</code>
+          <p className="mt-2 text-xs text-soft">The value stays in your shell. ASSAY does not store it.</p>
+        </div>
+      )}
+
+      <section>
+        <h2 className="sample mb-2 font-sans">Peers</h2>
+        <table role="table" className="sheet val !text-[13px]">
+          <caption className="sr-only">Peers and their multiples</caption>
+          <thead role="rowgroup">
+            <tr role="row"><th scope="col">Company</th><th scope="col">Share price</th><th scope="col">Enterprise value</th><th scope="col">EV/Revenue</th><th scope="col">EV/EBITDA</th><th scope="col">P/E</th></tr>
+          </thead>
+          <tbody role="rowgroup">
+            {out.rows.map((r: Row) => {
+              const c = r.company
+              const cell = (label: string, figure: Figure) => (
+                <td role="cell" data-label={label}><Value figure={figure} title={`${c.name}: ${label}`} onOpen={open} /></td>
+              )
+              return (
+                <tr role="row" key={c.company_id} data-testid="peer">
+                  <th role="rowheader" scope="row" className="!text-left !text-white xl:w-72 xl:whitespace-normal">
+                    {c.name}{c.ticker && !c.successor && <span className="text-soft"> {c.ticker}</span>}
+                    <Successor company={c} className="text-xs" />
+                    {warning(c) && <span className="block text-xs text-amber">{warning(c)}</span>}
+                    <label className="flex min-h-11 items-center gap-2 text-xs text-soft">
+                      <input type="checkbox" className="size-4 accent-amber" checked={r.in_average} aria-label={`Use ${c.name} in averages`}
+                        onChange={(e) => void change(`/screens/${id}/valuation-peers/${c.company_id}`, 'PUT', { in_average: e.target.checked })} />
+                      {r.in_average ? 'in averages' : 'left out of averages'}
+                    </label>
+                    {r.period_end && <span className="block text-xs text-soft">twelve months to {r.period_end}</span>}
+                    {r.ebitda_basis && <span className="block text-xs text-soft">EBITDA: {words(r.ebitda_basis)}</span>}
+                    {r.needs_review.length > 0 && <span className="block text-xs text-amber">needs review: {r.needs_review.join(', ')}</span>}
+                    {r.flags.length > 0 && <span className="block text-xs text-amber">Flags: {r.flags.map(words).join(', ')}</span>}
+                    {!r.fetched && <Fetch companyId={c.company_id} name={c.name} configured={out.sec_configured} problem={r.data_problem} onSaved={load} onError={onError} />}
+                  </th>
+                  <td role="cell" data-label="Share price"><PriceEntry companyId={c.company_id} name={c.name} price={r.price} onSaved={load} onError={onError} /></td>
+                  {cell('Enterprise value', r.enterprise_value)}
+                  {cell('EV/Revenue', r.ev_revenue)}
+                  {cell('EV/EBITDA', r.ev_ebitda)}
+                  {cell('P/E', r.pe)}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2 className="sample mb-2 font-sans">Summary of {metricName}</h2>
+        {out.flags.length > 0 && <p className="mb-2 text-sm text-amber">Flags: {out.flags.map(words).join(', ')}</p>}
+        <table className="sheet fit max-w-3xl" data-testid="summary">
+          <thead><tr><th scope="col">Statistic</th><th scope="col">Multiple</th><th scope="col" className="!text-left">Companies used</th></tr></thead>
+          <tbody>
+            {stat('Harmonic mean', out.harmonic_mean, used, out.average_method === 'harmonic')}
+            {stat('Median', out.median, used, out.average_method === 'median')}
+            {stat('Mean', out.mean, used, out.average_method === 'mean')}
+            {stat('Q1', out.q1, used)}
+            {stat('Q3', out.q3, used)}
+            {stat('Leave-one-out low', out.multiple_without_low, withoutOne)}
+            {stat('Leave-one-out high', out.multiple_without_high, withoutOne)}
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2 className="sample mb-2 font-sans">The subject: {subject.name}</h2>
+        {subject.company ? (
+          <div className="space-y-2">
+            {warning(subject.company) && <p className="text-xs text-amber">{warning(subject.company)}</p>}
+            <Successor company={subject.company} className="text-xs" />
+            {!subject.fetched && <Fetch companyId={subject.company.company_id} name={subject.name} configured={out.sec_configured} problem={subject.data_problem} onSaved={load} onError={onError} />}
+            <p className="max-w-xl text-xs text-soft">Its own filings are used. A share price is needed only to count its options.</p>
+            <PriceEntry companyId={subject.company.company_id} name={subject.name} price={subject.price} onSaved={load} onError={onError} />
+          </div>
+        ) : (
+          <form key={JSON.stringify(subject.inputs)} className="max-w-3xl space-y-2" onSubmit={(e) => {
+            e.preventDefault()
+            const data = new FormData(e.currentTarget)
+            const items = INPUTS.filter(([m]) => data.get(m) !== '').map(([m]) => ({ metric: m, value: Number(data.get(m)), note: data.get(`${m}-note`) }))
+            void change(`/screens/${id}/subject-inputs`, 'PUT', { items })
+          }}>
+            <p className="text-xs text-soft">Type the figures in US dollars in full (400000000, not 400), shares as a count, for the last twelve months. Each needs a note saying where it came from. Blank means not known; type 0 only for zero.</p>
+            {INPUTS.map(([m, label]) => (
+              <div key={m} className="grid items-center gap-1 sm:grid-cols-[14rem_10rem_minmax(0,1fr)]">
+                <label htmlFor={`in-${m}`} className="text-sm">{label}</label>
+                <input id={`in-${m}`} name={m} type="number" step="any" className={FIELD} defaultValue={subject.inputs[m]?.value} />
+                <input name={`${m}-note`} className={FIELD} maxLength={500} aria-label={`Where ${label} came from`} placeholder="where it came from" defaultValue={subject.inputs[m]?.note} />
+              </div>
+            ))}
+            <button className="box-btn">save figures</button>
+          </form>
+        )}
+        <dl className="mt-4 grid max-w-3xl grid-cols-2 gap-x-4 sm:grid-cols-4">
+          {Object.entries(subject.figures).map(([name, figure]) => (
+            <div key={name} className="border-t border-line py-2">
+              <dt className="sample">{words(name)}</dt>
+              <dd><Value figure={figure} title={`${subject.name}: ${words(name)}`} onOpen={open} /></dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <h2 className="sample mb-2 font-sans">Implied value from {metricName}</h2>
+        <table className="sheet fit max-w-3xl" data-testid="implied">
+          <thead><tr><th scope="col">Implied</th><th scope="col">Low (Q1)</th><th scope="col">{method}</th><th scope="col">High (Q3)</th></tr></thead>
+          <tbody>
+            {implied.map(([label, low, mid, high]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                {([['low', low], [method, mid], ['high', high]] as const).map(([at, f]) => (
+                  <td key={at}><button className="src-btn" aria-label={`${label} at ${at}: ${show(f.value, unitOf(f))}, show inputs`} onClick={() => open(`${label} (${at})`, f)}>{f.value === null ? f.status : show(f.value, unitOf(f))}</button></td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-sm">
+          Sensitivity, value per share leaving one peer out: <Value figure={out.sensitivity_low} title="Sensitivity low" onOpen={open} /> to <Value figure={out.sensitivity_high} title="Sensitivity high" onOpen={open} />
+          <span className="text-soft"> · {withoutOne}</span>
+        </p>
+        {impliedFlags.length > 0 && <p className="mt-2 text-sm text-amber">Flags: {impliedFlags.map(words).join(', ')}</p>}
+        {blocked.length > 0 && (
+          <div className="mt-3 text-sm text-amber">
+            <p>Steps that can’t be done:</p>
+            <ul className="list-disc pl-5 break-words">{blocked.map((b) => <li key={b}>{b}</li>)}</ul>
+          </div>
+        )}
+        {(review.ebitda + review.net_debt + review.share_count > 0) && (
+          <p className="mt-2 text-sm text-amber">Needs review: {review.ebitda} EBITDA, {review.net_debt} net debt and {review.share_count} share count figures behind this result.</p>
+        )}
+      </section>
+
+      <Modal open={path.length > 0} onClose={() => setPath([])} label="Inputs of a figure">
+        {path.length > 0 && <Trail path={path} resolve={resolve} onOpen={(title, figure) => setPath([...path, { title, figure }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
+      </Modal>
+    </div>
+  )
+}

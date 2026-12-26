@@ -2,7 +2,7 @@
 
 **Store: SQLite**, one file (`data/assay.db`, not committed). This replaces the PostgreSQL planned earlier: the single-user version runs locally and needs no database server. Revisit when more than one person uses it. pgvector is not used.
 
-Built: the Peer Finder tables only, in [`db/schema.sql`](../db/schema.sql). `python3 -m api.load` fills `companies` and `filings` from the downloaded 10-Ks. The rest of this page is planned and written with PostgreSQL types; SQLite versions use `integer`, `real` and `text`.
+Built: the Peer Finder tables, and `prices`, `subject_inputs` and `valuation_left_out` for Valuation, in [`db/schema.sql`](../db/schema.sql). `python3 -m api.load` fills `companies` and `filings` from the downloaded 10-Ks. The rest of this page is planned and written with PostgreSQL types; SQLite versions use `integer`, `real` and `text`.
 
 Where the built tables differ:
 
@@ -10,6 +10,9 @@ Where the built tables differ:
 - `companies` adds `former_names`, `sic_description` and `word_counts` (for the ranking), and has no `country`; `state` holds a country or province name outside the US.
 - `selected_peers.why_note` and `why_citation_id` may be null: a peer added by hand can have nothing in common to quote.
 - `citations` has only the filing columns, one row per filing and passage.
+- `prices` holds one current price per company (`company_id`, `price_date`, `close`, `note`, `entered_at`), in USD, with its note in the row instead of a citation.
+- `subject_inputs` holds `screen_id`, `metric`, `value` and `note`.
+- `valuation_left_out` (`screen_id`, `company_id`) lists peers shown on Valuation but left out of its averages.
 - A `meta` table holds the company names and common words removed from typed descriptions.
 
 The landing page uses `src/sampleData.ts`. The LTM financials in `api/` are calculated on request and not stored ([rules](research/sec-financials-rules.md)).
@@ -355,6 +358,7 @@ A flagged figure still has a value and stays in averages.
 | `cash_settled_excluded` | Awards tagged as cash-settled are left out |
 | `cash_settled_unclear` | Counted awards may include cash-only ones |
 | `average_outside_range` | The chosen average is outside Q1 to Q3 |
+| `old_price` | The price is dated more than 30 days before today (provisional) |
 
 A calculated figure also carries `review`: the label and amount of each line that the last few flags are about.
 

@@ -1,49 +1,41 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Logo, Modal } from '../ui.tsx'
 import { api, type Candidates, type Company, type Filters, type Peer, type Screen, type Selected } from './api.ts'
+import { Successor, warning } from './company.tsx'
+import { Valuation } from './Valuation.tsx'
 
 const FIELD = 'min-h-11 w-full border border-[#444] bg-black px-3 text-sm'
 const SMALL = 'min-h-8 border px-2 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11'
 
-/** One warning per company: a missing ticker says more than the age of the filing. */
-const warning = (c: Company) =>
-  c.unlisted ? 'not in SEC’s current ticker list, may no longer be listed'
-    : !c.old_filing ? null : c.successor ? 'old filing' : 'old filing, may no longer be listed'
-
 const replacedBy = (c: Company) => c.successor && `${c.ticker} · now ${c.successor.name}, per 8-K12B filed ${c.successor.filed_date}`
-
-/** The new ticker of a company that was replaced, with the filing that says so. */
-function Successor({ company: c, className }: { company: Company; className?: string }) {
-  return c.successor && (
-    <span className={`block text-soft ${className ?? ''}`}>
-      {c.ticker} · now {c.successor.name}, per{' '}
-      <a className="src-btn inline-flex items-center" href={c.successor.document_url} target="_blank" rel="noreferrer">8-K12B filed {c.successor.filed_date}</a>
-    </span>
-  )
-}
 
 /** A symbol read from a cover page is shown as such: it has not been checked. */
 const coverTicker = (c: Company) => c.cover_ticker && `${c.cover_ticker} · ticker from 10-K filed ${c.filing.filed_date}`
 
 const readId = () => Number(new URLSearchParams(location.search).get('screen')) || null
+const readView = () => new URLSearchParams(location.search).get('view') === 'valuation' ? 'valuation' : 'peers'
 
 export function PeerFinder() {
   const [id, setId] = useState(readId)
+  const [view, setView] = useState(readView)
   const [filters, setFilters] = useState<Filters>()
   const [error, setError] = useState('')
 
   useEffect(() => {
     api<Filters>('/filters').then(setFilters, (e: Error) => setError(e.message))
-    const back = () => setId(readId())
+    const back = () => { setError(''); setId(readId()); setView(readView()) }
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
   }, [])
 
-  const open = (next: number | null) => {
-    history.pushState(null, '', next ? `?screen=${next}` : location.pathname)
+  const open = (next: number | null, nextView: 'peers' | 'valuation' = 'peers') => {
+    history.pushState(null, '', next ? `?screen=${next}${nextView === 'valuation' ? '&view=valuation' : ''}` : location.pathname)
     setError('')
     setId(next)
+    setView(nextView)
   }
+  const valuing = !!id && view === 'valuation'
+  useEffect(() => { document.title = `${valuing ? 'Valuation' : 'Peer Finder'} | ASSAY` }, [valuing])
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
@@ -51,18 +43,23 @@ export function PeerFinder() {
         <a href="/" className="flex min-h-11 items-center" aria-label="ASSAY home"><Logo /></a>
         <nav aria-label="Screens" className="mt-2 flex flex-wrap gap-x-5 text-sm md:mt-8 md:flex-col">
           <button className="flex min-h-11 items-center text-left hover:text-amber" onClick={() => open(null)}>New screen</button>
-          <span aria-current="page" className="flex min-h-11 items-center text-amber">Peer Finder</span>
-          {['Precedent Deals', 'Valuation'].map((n) => (
-            <span key={n} className="flex min-h-11 items-center text-[#8a8a8a]">{n} (not built)</span>
-          ))}
+          {valuing
+            ? <button className="flex min-h-11 items-center text-left hover:text-amber" onClick={() => open(id)}>Peer Finder</button>
+            : <span aria-current="page" className="flex min-h-11 items-center text-amber">Peer Finder</span>}
+          <span className="flex min-h-11 items-center text-[#8a8a8a]">Precedent Deals (not built)</span>
+          {valuing
+            ? <span aria-current="page" className="flex min-h-11 items-center text-amber">Valuation</span>
+            : <span className="flex min-h-11 items-center text-[#8a8a8a]">Valuation (open from a screen)</span>}
         </nav>
       </header>
       <main className="min-w-0 px-4 py-6">
         {error && <p role="alert" className="mb-4 border border-amber p-3 text-sm text-amber">{error}</p>}
-        {id ? <Finder key={id} id={id} filters={filters} onError={setError} /> : <Setup filters={filters} onCreated={open} onError={setError} />}
+        {valuing ? <Valuation key={id} id={id} onError={setError} />
+          : id ? <Finder key={id} id={id} filters={filters} onError={setError} onValue={() => open(id, 'valuation')} />
+          : <Setup filters={filters} onCreated={open} onError={setError} />}
         <p className="mt-10 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-soft">
           Searches only the {filters?.companies ?? ''} companies downloaded to this computer, not every US company. Not built
-          yet: size filter, share prices, multiples, Precedent Deals, Valuation, Source Trail and Excel Export.
+          yet: size filter, Precedent Deals, the Source Trail panel with passages, and Excel Export.
         </p>
       </main>
     </div>
@@ -200,7 +197,7 @@ function Setup({ filters, onCreated, onError }: { filters?: Filters; onCreated: 
 
 type Pickable = Peer & { included?: boolean }
 
-function Finder({ id, filters, onError }: { id: number; filters?: Filters; onError: (m: string) => void }) {
+function Finder({ id, filters, onError, onValue }: { id: number; filters?: Filters; onError: (m: string) => void; onValue: () => void }) {
   const [screen, setScreen] = useState<Screen>()
   const [found, setFound] = useState<Candidates>()
   const [picks, setPicks] = useState<Record<number, Selected>>({})
@@ -300,6 +297,9 @@ function Finder({ id, filters, onError }: { id: number; filters?: Filters; onErr
         <span data-testid="searched">{found ? `Searching ${found.searched} companies` : 'Searching…'}</span>
         <span><span data-testid="selected">{included} included</span> <span className="text-soft">{saved}</span></span>
       </p>
+      <button className="box-btn disabled:text-[#8a8a8a]" disabled={!included || saved === 'Saving…' || saved === 'Not saved'} onClick={onValue}>
+        {included ? `open Valuation with ${included} ${included === 1 ? 'peer' : 'peers'}` : 'include a peer to open Valuation'}
+      </button>
       {found && found.searched < found.downloaded && <p className="text-xs text-soft" data-testid="not-searched">{notSearched(found)}</p>}
       {!subject && (
         <p className="border border-line p-3 text-sm">

@@ -15,7 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import db, peers
+from . import company_data, db, peers, screen_valuation
+from .ingest.edgar import EdgarError
 
 app = FastAPI(title="ASSAY", docs_url=None, redoc_url=None)
 # A web page elsewhere cannot reach this local server by pointing its own host name at 127.0.0.1.
@@ -102,6 +103,31 @@ class PeerItem(BaseModel):
     included: bool = True
     why_note: str | None = None
     why_citation_id: int | None = None
+
+
+class Price(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    price_date: date
+    close: float = Field(gt=0, allow_inf_nan=False)
+    currency: str = "USD"
+    note: str = Field("", max_length=500)
+
+
+class SubjectInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    metric: str
+    value: float = Field(allow_inf_nan=False)
+    note: str = Field(min_length=1, max_length=500)
+
+
+class SubjectInputs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[SubjectInput] = Field(max_length=len(screen_valuation.INPUTS))
+
+
+class InAverage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    in_average: bool
 
 
 class Peers(BaseModel):
@@ -209,7 +235,8 @@ def selected(con, idx, s):
 def full(con, s):
     idx = index(con)
     subject = idx.companies.get(s["subject_company_id"]) if s["subject_company_id"] else None
-    out = {**s, "subject_company": public(subject) if subject else None, "subject_inputs": [],
+    inputs = con.execute("SELECT metric, value, note FROM subject_inputs WHERE screen_id = ?", [s["id"]])
+    out = {**s, "subject_company": public(subject) if subject else None, "subject_inputs": [dict(r) for r in inputs],
            "selected_peers": selected(con, idx, s), "selected_deals": []}
     con.commit()
     return out
@@ -321,6 +348,94 @@ def save_peers(screen_id: int, body: Peers, con: sqlite3.Connection = Depends(co
     items = selected(con, idx, screen(con, screen_id))
     con.commit()  # citations made while describing the saved peers
     return {"items": items}
+
+
+# ---- Valuation
+
+@app.get("/api/v1/screens/{screen_id}/valuation")
+def read_valuation(screen_id: int, metric: str = "ev_ebitda", average_method: str | None = None,
+                   con: sqlite3.Connection = Depends(connection)):
+    s, idx = screen(con, screen_id), index(con)
+    if metric not in ("ev_ebitda", "ev_revenue", "pe"):
+        raise invalid("metric must be ev_ebitda, ev_revenue or pe.")
+    average_method = average_method or s["average_method"]
+    if average_method not in ("harmonic", "median", "mean"):
+        raise invalid("average_method must be harmonic, median or mean.")
+    rows = con.execute("SELECT p.company_id, o.company_id IS NULL AS in_average FROM selected_peers p "
+                       "LEFT JOIN valuation_left_out o USING (screen_id, company_id) "
+                       "WHERE p.screen_id = ? AND p.included ORDER BY p.match_score DESC, p.company_id", [screen_id]).fetchall()
+    if not rows:
+        raise ApiError(422, "no_peers_selected", "Include at least one peer in Peer Finder first.")
+    subject = idx.companies.get(s["subject_company_id"]) if s["subject_company_id"] else None
+    return screen_valuation.build(
+        s, [(public(idx.companies[r["company_id"]]), bool(r["in_average"])) for r in rows],
+        public(subject) if subject else None,
+        {r["company_id"]: dict(r) for r in con.execute("SELECT * FROM prices")},
+        {r["metric"]: {"value": r["value"], "note": r["note"]}
+         for r in con.execute("SELECT * FROM subject_inputs WHERE screen_id = ?", [screen_id])},
+        metric, average_method)
+
+
+@app.post("/api/v1/companies/{company_id}/prices", status_code=201)
+def save_price(company_id: int, body: Price, con: sqlite3.Connection = Depends(connection)):
+    company(con, company_id)
+    if body.currency != "USD":
+        raise invalid("Only USD.")
+    if body.price_date > date.today():
+        raise invalid("The price date is in the future.")
+    row = {"company_id": company_id, "price_date": body.price_date.isoformat(), "close": body.close,
+           "note": body.note or "entered by you", "entered_at": now()}
+    with con:
+        con.execute("INSERT OR REPLACE INTO prices VALUES (:company_id, :price_date, :close, :note, :entered_at)", row)
+    return row
+
+
+@app.delete("/api/v1/companies/{company_id}/prices", status_code=204)
+def clear_price(company_id: int, con: sqlite3.Connection = Depends(connection)):
+    company(con, company_id)
+    with con:
+        con.execute("DELETE FROM prices WHERE company_id = ?", [company_id])
+
+
+@app.post("/api/v1/companies/{company_id}/financials")
+def fetch_financials(company_id: int, con: sqlite3.Connection = Depends(connection)):
+    company(con, company_id)
+    cik = con.execute("SELECT cik FROM companies WHERE id = ?", [company_id]).fetchone()[0]
+    try:
+        company_data.fetch(cik)
+    except EdgarError as e:  # never holds the User-Agent
+        raise ApiError(400 if not company_data.configured() else 502, "sec_unavailable", str(e))
+    return {"company_id": company_id}
+
+
+@app.put("/api/v1/screens/{screen_id}/valuation-peers/{company_id}")
+def set_in_average(screen_id: int, company_id: int, body: InAverage, con: sqlite3.Connection = Depends(connection)):
+    screen(con, screen_id)
+    if not con.execute("SELECT 1 FROM selected_peers WHERE screen_id = ? AND company_id = ? AND included",
+                       [screen_id, company_id]).fetchone():
+        raise ApiError(404, "not_found", f"Company {company_id} is not a peer on this screen.")
+    with con:
+        con.execute("DELETE FROM valuation_left_out WHERE screen_id = ? AND company_id = ?", [screen_id, company_id])
+        if not body.in_average:
+            con.execute("INSERT INTO valuation_left_out VALUES (?, ?)", [screen_id, company_id])
+    return {"company_id": company_id, "in_average": body.in_average}
+
+
+@app.put("/api/v1/screens/{screen_id}/subject-inputs")
+def save_subject_inputs(screen_id: int, body: SubjectInputs, con: sqlite3.Connection = Depends(connection)):
+    if screen(con, screen_id)["subject_company_id"]:
+        raise invalid("This subject is a public company: its own filings are used.")
+    seen = set()
+    for i in body.items:
+        if i.metric not in screen_valuation.INPUTS or i.metric in seen:
+            raise invalid(f"Unknown or repeated figure: {i.metric}.")
+        seen.add(i.metric)
+        if i.metric in screen_valuation.SHARES and (i.value < 0 or (i.metric == "shares_outstanding" and i.value == 0)):
+            raise invalid(f"{i.metric} must be above zero." if i.metric == "shares_outstanding" else f"{i.metric} cannot be negative.")
+    with con:
+        con.execute("DELETE FROM subject_inputs WHERE screen_id = ?", [screen_id])
+        con.executemany("INSERT INTO subject_inputs VALUES (?, ?, ?, ?)", [(screen_id, i.metric, i.value, i.note) for i in body.items])
+    return {"items": [i.model_dump() for i in body.items]}
 
 
 # ---- the built screen

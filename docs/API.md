@@ -1,6 +1,6 @@
 # API
 
-The Peer Finder endpoints below are built (`api/main.py`), except share prices. Everything else is planned. Base path: `/api/v1`. JSON in and out. Fields are defined in [DATA_MODEL.md](DATA_MODEL.md).
+The Peer Finder and Valuation endpoints below are built (`api/main.py`). Everything else is planned. Base path: `/api/v1`. JSON in and out. Fields are defined in [DATA_MODEL.md](DATA_MODEL.md).
 
 - Authentication: none in the MVP (single user, bind to localhost). Add it before anyone else gets access.
 - Money is in whole currency units.
@@ -17,7 +17,10 @@ The Peer Finder endpoints below are built (`api/main.py`), except share prices. 
 | Peer Finder | PATCH | `/screens/{screen_id}` |
 | Peer Finder | GET | `/screens/{screen_id}/peer-candidates` |
 | Peer Finder | PUT | `/screens/{screen_id}/peers` |
-| Peer Finder (not built) | POST | `/companies/{company_id}/prices` |
+| Valuation | POST, DELETE | `/companies/{company_id}/prices` |
+| Valuation | POST | `/companies/{company_id}/financials` |
+| Valuation | PUT | `/screens/{screen_id}/valuation-peers/{company_id}` |
+| Valuation | PUT | `/screens/{screen_id}/subject-inputs` |
 | Precedent Deals | GET | `/screens/{screen_id}/deal-candidates` |
 | Precedent Deals | PUT | `/screens/{screen_id}/deals` |
 | Precedent Deals | PATCH | `/deal-metrics/{deal_metric_id}` |
@@ -90,11 +93,11 @@ The values the screen can filter on.
 
 - `name` and `subject_name` are required, with a `subject_company_id` or a `business_description`. With a company, its 10-K description is used and the typed one is ignored.
 - `as_of_date` defaults to today. `currency` is `USD` only.
-- Not built: `revenue_min`, `revenue_max` and `subject_inputs` are refused with 400, not ignored.
+- Not built: `revenue_min` and `revenue_max` are refused with 400, not ignored. Subject figures are saved with `PUT /screens/{screen_id}/subject-inputs`, so `subject_inputs` is refused here too.
 - 201: the screen, as `GET` returns it. Errors: 400.
 
 ### GET /screens/{screen_id}
-- 200: the screen with `subject_company`, `selected_peers`, and empty `subject_inputs` and `selected_deals`. Each selected peer is a company with `included`, `why_note`, `why_citation_id`, `match_score` and `why`.
+- 200: the screen with `subject_company`, `selected_peers`, `subject_inputs` (`metric`, `value`, `note`) and an empty `selected_deals`. Each selected peer is a company with `included`, `why_note`, `why_citation_id`, `match_score` and `why`.
 - Errors: 404.
 
 ### PATCH /screens/{screen_id}
@@ -150,17 +153,6 @@ Replaces the selection.
 - Leave out `why_citation_id` to have the note and citation worked out (a peer added by hand). The citation stays null when nothing is shared, and the note says "Weak match".
 - 200: the saved items. Errors: 400 (unknown company, the subject, a company listed twice, or another company's citation), 404.
 
-### POST /companies/{company_id}/prices
-Enter a share price until a provider is licensed.
-
-```json
-{ "price_date": "2026-12-22", "close": 42.0, "currency": "USD", "note": "Closing price, exchange website" }
-```
-
-- 201: the price with its `citation_id` (a `user_input` citation holding `note`).
-- A second entry for the same date replaces the first.
-- Errors: 400 (including a missing `note`), 404.
-
 ## Precedent Deals
 
 ### GET /screens/{screen_id}/deal-candidates
@@ -199,37 +191,48 @@ Verify or reject a value after checking it.
 ## Valuation
 
 ### GET /screens/{screen_id}/valuation
-- Query: `metric` (`ev_ebitda`, `ev_revenue`, `pe`; default `ev_ebitda` for peers and `ev_revenue` for deals), `basis` (`peers` default, `deals`), `average_method` (default: the screen's).
+- Query: `metric` (`ev_ebitda` default, `ev_revenue`, `pe`), `average_method` (default: the screen's). Peers only: there is no `basis` yet.
+- Peers are the screen's selected peers with `included`. Errors: 400, 404, 422.
+
+| Field | Holds |
+| --- | --- |
+| `rows[]` | `company`, `fetched`, `data_problem`, `in_average`, `price` (`close`, `price_date`, `note`, `entered_at`, or null), `period_end`, `ebitda_basis`, the Figures `enterprise_value`, `ev_revenue`, `ev_ebitda`, `pe`, then `flags` and `needs_review` |
+| `harmonic_mean`, `median`, `mean`, `q1`, `q3` | Figures over the peers in the averages |
+| `multiple_without_low`, `multiple_without_high` | the chosen average, leaving out one peer at a time |
+| `implied_enterprise_value`, `implied_equity_value`, `implied_value_per_share` | at the chosen average |
+| `range_low`, `range_low_equity_value`, `range_low_enterprise_value` | value per share, equity and enterprise value at Q1; `range_high...` at Q3 |
+| `sensitivity_low`, `sensitivity_high` | value per share, leaving one peer out |
+| `n_used`, `n_total`, `flags`, `needs_review` | `n_total` counts the peers in the averages; `needs_review` as before: EBITDA, net debt and share counts no person has checked |
+| `subject` | `name`, `company` (null when private), `fetched`, `price`, `inputs`, and `figures` |
+| `sec_configured` | whether `SEC_USER_AGENT` is set; its value is never returned |
+
+- A Figure here has `formula` and `inputs`. A calculated input carries its own Figure in `from`; a filing input's `citation` has the form, filed date, accession number, XBRL tag, period and `document_url` (no passage yet); a typed one has `source_type: "user_input"` and `note`. There are no `citation_ids`.
+- The inputs of an average leave out `from`: the peer's Figure is in its row.
+
+### POST /companies/{company_id}/prices
+The current price a person typed. A new one replaces it, whatever its date.
 
 ```json
-{
-  "metric": "ev_ebitda", "basis": "peers", "average_method": "harmonic",
-  "as_of_date": "2026-12-22", "currency": "USD",
-  "rows": [{ "company_id": 12, "deal_id": null, "name": "…", "included": true, "ebitda_basis": "calculated",
-             "multiple": { "value": 12.2, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] } }],
-  "harmonic_mean": { "value": 12.73, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "median": { "value": 12.54, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "mean": { "value": 15.86, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "q1": { "value": 10.64, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "q3": { "value": 14.21, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "n_used": 10, "n_total": 10, "flags": [],
-  "needs_review": { "ebitda": 11, "net_debt": 11, "share_count": 2 },
-  "implied_enterprise_value": { "value": 993200000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "implied_equity_value": { "value": 928200000, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "implied_value_per_share": { "value": 37.13, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "range_low": { "value": 30.59, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "range_high": { "value": 41.74, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "sensitivity_low": { "value": 34.09, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] },
-  "sensitivity_high": { "value": 38.83, "status": "ok", "na_reason": null, "citation_ids": [1, 2, 3] }
-}
+{ "price_date": "2026-12-22", "close": 42.0, "currency": "USD", "note": "Closing price, exchange website" }
 ```
 
-- Everything from `rows[].multiple` down is `calc`. Example numbers are illustrative.
-- `range_low`/`range_high` are at Q1 and Q3; the chosen average can fall outside them.
-- `needs_review` counts the EBITDA and net debt figures behind this result (peers used and the subject) that no person has verified, and the share counts flagged for review.
-- The top-level `flags` holds set-wide warnings such as `mixed_ebitda_basis`.
-- `rows[].name` is `companies.name` or `deals.target_name`.
-- Errors: 400, 404, 422.
+- `note` is optional; left out, it is stored as "entered by you".
+- 201: the stored price. Errors: 400 (zero or less, a future date, not USD), 404.
+- `DELETE` removes it (204).
+- A price dated more than 30 days before today (provisional) is flagged `old_price`.
+
+### POST /companies/{company_id}/financials
+Downloads what is missing from SEC into the cache (`ASSAY_SEC_CACHE`, default `~/.cache/assay-sec`). Files already there are kept, so cached data is never refreshed.
+
+- 200. Errors: 400 `sec_unavailable` when `SEC_USER_AGENT` is not set, 502 `sec_unavailable` when SEC cannot be read, 404.
+
+### PUT /screens/{screen_id}/valuation-peers/{company_id}
+Body: `{ "in_average": false }`. The peer stays on the screen and out of the averages. Errors: 404.
+
+### PUT /screens/{screen_id}/subject-inputs
+Replaces the figures of a private subject. Body: `{ "items": [{ "metric": "revenue", "value": 400000000, "note": "Management accounts" }] }`, with the metrics of [`subject_inputs`](DATA_MODEL.md). Every figure needs a note; one left out is NA.
+
+- Errors: 400 (unknown or repeated metric, no note, a share count of zero or less, a public subject), 404.
 
 ## Source Trail
 
