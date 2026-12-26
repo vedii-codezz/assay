@@ -1,0 +1,11 @@
+cik,company,shares,options,exercise_price,unit_awards,finance_leases,preferred,noncontrolling,debt,cash,note
+1528129,Vital Energy,38689952,0,,0,0,0,0,2282320000,14697000,"restricted stock awards already issued; PSUs left are cash-settled; no options table"
+1831915,Cytek Biosciences,130783967,9201347,7.58,6011749,0,0,0,99000,66806000,
+314808,Valaris,69435807,0,,1288000,0,0,-2900000,1087600000,541200000,"time-based 781k + performance 507k, from the 10-K; 10-Q gives no counts"
+894871,Paradium.AI,47610653,2996449,8.94,0,0,0,0,97418000,10135000,"option count from the 10-Q EPS table; price only in the 10-K"
+37472,Flexsteel,4161973,50485,12.04,189000,0,0,0,0,4407000,"PSUs and RSUs 178k + restricted shares and RSUs 11k"
+1681622,Varex Imaging,42100000,1625000,24.88,2564000,5700000,0,13900000,347100000,99200000,"cover rounds to 42.1m (balance sheet 42,147,925); leases 0.4m + 5.3m, outside debt"
+1077183,NeoGenomics,129389465,8001754,12.70,310716,5855000,0,0,374688000,139281000,"restricted stock awards taken as already issued; PSUs counted"
+1758009,Quantum Computing,226931758,5776000,4.50,0,0,0,0,0,174280000,"restricted stock already issued; short-term investments are not cash"
+895456,Rocky Brands,7530767,150050,29.62,97422,0,0,0,116028000,2292000,"options and RSUs from the 10-K"
+1584549,Village Farms,122319352,6005245,3.44,2357030,inside debt,0,6408000,38680000,79289000,"10-K says finance leases sit in debt; restricted share grants are not yet issued; warrants left out"

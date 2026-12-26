@@ -4,7 +4,7 @@
 
 ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
 
-**Status:** only the landing page is built. It runs on sample data: every company, deal and filing is fictional. The first backend piece returns a company's LTM financials from SEC data; there is no server or database yet.
+**Status:** only the landing page is built. It runs on sample data: every company, deal and filing is fictional. The backend returns a company's LTM financials and share counts from SEC data and has the valuation calculations (`api/calc.py`), with no screen or endpoint for them; there is no server or database yet.
 
 ## Users
 

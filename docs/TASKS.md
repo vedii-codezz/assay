@@ -38,12 +38,14 @@ One sitting each. Ticked only where code or checks prove it.
 
 ## 4. Valuation with Source Trail
 
-- [ ] `calc.py` multiples. *Done when:* tests cover missing, zero, negative and near-zero denominators.
-- [ ] `calc.py` EV and share count. *Done when:* tests cover preferred, minority interest, finance leases, dilution and their flags.
-- [ ] EBITDA basis. *Done when:* the fallback is labelled and mixed sets are flagged.
-- [ ] Averages, Q1 to Q3 range and sensitivity. *Done when:* tests match hand-worked values.
+- [x] `calc.py` multiples. *Done when:* tests cover missing, zero, negative and near-zero denominators.
+- [x] `calc.py` EV and share count. *Done when:* tests cover preferred, minority interest, finance leases, dilution and their flags.
+- [x] EBITDA basis. *Done when:* the fallback is labelled and mixed sets are flagged.
+- [x] Averages, Q1 to Q3 range and sensitivity. *Done when:* tests match hand-worked values.
 - [ ] Review of EBITDA and net debt. *Done when:* a person can mark a figure "verified", a changed value or source resets it, and multiples show how many are unverified.
 - [ ] Valuation endpoint. *Done when:* it matches API.md, including `n_used`.
+- [ ] Test enterprise value on fresh companies. *Done when:* companies not used to write the rules are checked by hand, and correct, NA, flagged wrong and unflagged wrong are recorded.
+- [ ] Several share classes. *Done when:* a company with more than one class gets a share count with each class cited, or NA with the reason.
 - [ ] Citation endpoint. *Done when:* all three source types return correctly.
 - [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly.
 - [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula.

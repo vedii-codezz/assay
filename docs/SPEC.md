@@ -109,6 +109,7 @@ The one fresh test of the SEC company financials had 2 unflagged errors in 80 fi
 | EV | Adds preferred stock, minority interests and finance leases; no operating leases (US GAAP) |
 | Denominators | Zero or negative is NM ("not meaningful"), a missing input is NA; EBITDA or net income under 2% of revenue is flagged "near zero" (2% is provisional) |
 | Shares | Latest shares outstanding plus disclosed dilution; flag missing dilution |
+| Paid AI | No paid AI for now (2026-12-24) |
 
 ## Assumptions
 
@@ -124,4 +125,4 @@ The one fresh test of the SEC company financials had 2 unflagged errors in 80 fi
 | # | Item |
 | --- | --- |
 | 1 | Market price provider with a commercial display licence |
-| 2 | AI provider for text matching and extraction: after the merger proxy sample |
+| 2 | AI provider for text matching and extraction: on hold, no paid AI for now |

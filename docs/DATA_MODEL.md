@@ -242,7 +242,17 @@ Planned (no database yet):
 
 ## Calculated values
 
-Computed in Python at full precision, rounded only for display.
+Computed in Python at full precision, rounded only for display (`api/calc.py`: `multiples()` and `valuation()`, for companies; deals are not built).
+
+- **Shares:** the latest filing's cover-page count, never an older filing's; else its balance sheet count, flagged. Several different counts, or none (usual with several share classes), give NA. A cover count more than 10% (provisional) from the balance sheet count is flagged `share_count_gap`.
+- **Stock splits:** a tagged split ratio, a sentence saying a split took effect, or a share count restated by 1.5 times or more flags `possible_split`. Options and RSUs found only in the earlier 10-K are then not used.
+- **Dilution:** options and RSUs are read from the filing itself (company facts leave out values tagged by award type or plan). Amounts are added only when the tags show they cannot overlap; otherwise NA. Two plan totals where one is the other rounded are one count. An award count above the share count is NA. Options disclosed without a price give NA. With neither options nor RSUs the count is `basic_shares_only`. Any missing dilution, gap, split, unclear restricted stock or possibly cash-only award makes `share_count` `needs_review`.
+- **Restricted stock:** what the filing says decides, from the latest 10-K and 10-Q. Not yet issued (issued on vesting): counted. Already issued or outstanding: left out. Both or neither: left out, `restricted_stock_unclear`, needs review, with the number and its effect on the share count. A part of a restricted stock total (a performance-based row) is restricted stock too, as is a count the text calls "performance restricted stock"; unless the filing says those are not yet issued, they are unclear.
+- **Cash-only awards:** left out when the tag or member says cash. When the text speaks of cash-only awards but the tags do not show which, they are kept, `cash_settled_unclear`, needs review. "May be settled in cash" does not count.
+- **Enterprise value** is always `needs_review`.
+- **Finance leases:** the balance sheet line, else the tagged amount (total, or current plus long-term). Where the filer tags which balance sheet line holds it, an amount inside a debt line is not added again. With no amount, zero (`no_finance_leases_reported`) only if the 10-K and 10-Q were both read, tag no lease amount, and either never mention finance leases or state there are none. Otherwise NA.
+- **Entered values** (price, subject figures) need a source note, and are not used without one.
+- **Too few:** an average needs 1 usable multiple, sensitivity 2, the Q1 to Q3 range 4 (provisional).
 
 | Field | Formula |
 | --- | --- |
@@ -270,7 +280,7 @@ Computed in Python at full precision, rounded only for display.
 
 ## NA and NM reasons
 
-`NM` (not meaningful): the denominator is zero or negative. `NA`: data is missing. Both carry one of the codes below in `na_reason`; `api/` adds what was missing in `na_detail`.
+`NM` (not meaningful): the denominator, or enterprise value, is zero or negative. `NA`: data is missing. Both carry one of the codes below in `na_reason`; `api/` adds what was missing in `na_detail`.
 
 | `na_reason` | When |
 | --- | --- |
@@ -278,6 +288,7 @@ Computed in Python at full precision, rounded only for display.
 | `not_extracted` | Text exists but no value could be extracted and cited |
 | `zero_denominator` | Denominator is zero |
 | `negative_denominator` | Denominator below zero |
+| `negative_numerator` | Enterprise value is zero or negative: the multiple means nothing |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
 | `segment_only` | The target is part of a company, or that is not yet known: the parent's figures are not used |
@@ -285,7 +296,7 @@ Computed in Python at full precision, rounded only for display.
 | `too_few_values` | Not enough usable multiples for an average or range |
 
 - NA and NM multiples are left out of averages, and `n_used` shows it.
-- `zero_denominator` and `negative_denominator` give status `NM`; every other reason gives `NA`.
+- `zero_denominator`, `negative_denominator` and `negative_numerator` give status `NM`; every other reason gives `NA`. A missing input is reported before a meaningless one.
 
 ## Flags
 
@@ -295,7 +306,8 @@ A flagged figure still has a value and stays in averages.
 | --- | --- |
 | `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
-| `dilution_missing` | No option or RSU data: `share_count` is shares outstanding only |
+| `dilution_missing` | Options or RSUs not found: `share_count` leaves them out |
+| `basic_shares_only` | Neither options nor RSUs found: the count is basic shares |
 | `da_line_missing_in_a_period` | A D&A line has no value in one of the three periods |
 | `not_on_statement`, `statement_not_read` | The tagged figure is not shown on the statement, or the statement was not found |
 | `larger_total_revenue_on_statement` | A total revenue or sales line is larger than the figure |
@@ -314,6 +326,20 @@ A flagged figure still has a value and stays in averages.
 | `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |
 | `cash_includes_restricted_cash` | The only cash line on the balance sheet includes restricted cash |
 | `operating_income_calculated` | No operating income line: worked out from the statement's lines, which add up to pretax income |
+| `shares_from_balance_sheet` | No cover-page share count: the balance sheet's is used |
+| `dilution_from_annual_report` | Options or RSUs are from the 10-K, not the later 10-Q |
+| `near_zero_not_checked` | Revenue is missing, so the near-zero test could not run |
+| `negative_equity` | Implied equity value is below zero |
+| `no_finance_leases_reported` | The filings show no finance leases, counted as zero |
+| `partly_in_total_debt` | Only the part of the finance lease outside the debt lines is counted |
+| `share_count_gap` | The cover-page count differs from the balance sheet count by more than 10% |
+| `possible_split` | The filing shows or suggests a stock split |
+| `restricted_stock_excluded` | The filing says restricted stock is issued, so it is not counted again |
+| `restricted_stock_counted` | The filing says restricted stock is not yet issued, so it is counted |
+| `restricted_stock_unclear` | The filing does not settle it; restricted stock is left out |
+| `cash_settled_excluded` | Awards tagged as cash-settled are left out |
+| `cash_settled_unclear` | Counted awards may include cash-only ones |
+| `average_outside_range` | The chosen average is outside Q1 to Q3 |
 
 A calculated figure also carries `review`: the label and amount of each line that the last few flags are about.
 
@@ -325,5 +351,5 @@ A calculated figure also carries `review`: the label and amount of each line tha
 - Some debt tags already include finance leases; those must not be added twice.
 - `total_debt` may need several XBRL tags. Store each part as its own `total_debt` row with its citation, and sum them on request.
 - Operating leases are left out of EV for US GAAP companies.
-- Preferred stock or a minority interest not on the balance sheet counts as zero and is flagged. Missing finance leases are NA: they are often only in the notes.
+- Preferred stock or a minority interest not on the balance sheet counts as zero and is flagged. Finance leases count as zero only when the filings show none (see above).
 - The landing page's sample companies have no preferred stock, minority interests or finance leases.
