@@ -52,8 +52,9 @@ No new colors are proposed. Errors and warnings use amber plus words.
 ## Landing layout
 
 - One idea per screen, centered headlines, lots of empty space.
+- First screen: the amber-and-ivory balance (`public/balance*`, AVIF and WebP, phone crop below 5:8), headline all white above the scale. Light fades in, dust drifts, the amber glows, the camera moves 5% closer on scroll; reduced motion holds still.
 - Order: hero, story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
-- Still images on small or short screens, reduced motion or no WebGL.
+- The precedent deals scene shows a still image on small or short screens, reduced motion or no WebGL.
 
 ## App screens (proposed)
 

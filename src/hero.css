@@ -1,0 +1,71 @@
+/* The first screen. --iw and --ih are the picture's size on screen; its top of the scale is 46.55% up. */
+.hero {
+  --h: max(clamp(100svh, 56.3vw, 115svh), 40rem);
+  --iw: max(100vw, var(--h) * 1672 / 941);
+  --ih: calc(var(--iw) * 941 / 1672);
+  position: relative;
+  height: var(--h);
+  overflow: hidden;
+}
+.hero-art {
+  position: absolute;
+  bottom: 0;
+  left: calc((100% - var(--iw)) / 2);
+  width: var(--iw);
+  height: var(--ih);
+  transform-origin: 50% 53.5%;
+}
+.hero-art img { display: block; width: 100%; height: 100%; }
+.hero-light { position: absolute; inset: 0; opacity: 0; transition: opacity 2.4s ease-out; }
+.hero[data-lit='true'] .hero-light { opacity: 1; }
+/* the floor below the slab runs into the black of the next section */
+.hero-fade { position: absolute; inset: 0; background: linear-gradient(to top, #000 1%, transparent 13%); }
+
+.hero-glow {
+  position: absolute;
+  left: 40.97%;
+  top: 72.6%;
+  width: 11%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(255 150 30 / 0.42), rgb(255 120 0 / 0.12) 55%, transparent);
+  mix-blend-mode: screen;
+  animation: hero-glow 6s ease-in-out infinite alternate;
+}
+.hero-dust { position: absolute; border-radius: 50%; background: #ffd9a0; opacity: 0; animation: hero-dust linear infinite; }
+
+/* between the header and the top of the scale, never lower */
+.hero-words {
+  position: absolute;
+  inset: 5.5rem 1.25rem calc(var(--ih) * 0.4655 + 1rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.hero-words h1 { font-size: clamp(2.6rem, min(13vw, 11svh), 9.5rem); }
+
+/* phones: a narrower crop that keeps both pans, black above it */
+@media (max-aspect-ratio: 5/8) {
+  .hero { --iw: 100vw; --ih: calc(100vw * 941 / 560); }
+  .hero-fade { background: linear-gradient(to top, #000 1%, transparent 13%), linear-gradient(to bottom, #000 4%, transparent 42%); }
+  .hero-glow { left: 23.04%; width: 33%; }
+  .hero-dust { display: none; }
+}
+
+@keyframes hero-glow {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+@keyframes hero-dust {
+  0% { opacity: 0; translate: 0 0; }
+  20%, 70% { opacity: 0.55; }
+  100% { opacity: 0; translate: 1.5rem 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-light { transition: none; }
+  .hero-glow { animation: none; opacity: 0.5; }
+  .hero-dust { display: none; }
+}
