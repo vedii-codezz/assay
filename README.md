@@ -4,7 +4,7 @@
 
 ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
 
-**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, and a command that returns a company's LTM financials from SEC data.
+**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and the valuation calculations (`api/calc.py`), which have no screen or endpoint yet.
 
 ## Users
 
@@ -55,7 +55,7 @@ While changing the screen, keep uvicorn running, run `npm run dev` and open `/ap
 
 Built: company search, screens from a company or a typed description, industry and state filters, top 20, include, exclude, add by hand, "why this peer" with quoted 10-K passages.
 
-**Not built:** size filter, share prices, multiples, subject figures, Precedent Deals, Valuation, Source Trail, Excel Export, login. It searches only the downloaded companies.
+**Not built:** size filter, share prices, multiples, subject figures, Precedent Deals, the Valuation screen and endpoint, Source Trail, Excel Export, login. It searches only the downloaded companies.
 
 ## LTM financials
 

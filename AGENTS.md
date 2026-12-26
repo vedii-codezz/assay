@@ -2,7 +2,7 @@
 
 ## Project
 
-ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data), SEC company financials in `api/`, and a local Peer Finder (`/app`, FastAPI, SQLite).
+ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data); in `api/`, SEC company financials and the valuation calculations; and a local Peer Finder (`/app`, FastAPI, SQLite). The valuation calculations have no screen or endpoint yet.
 
 Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before starting work.
 

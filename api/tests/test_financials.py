@@ -153,7 +153,8 @@ class Financials(unittest.TestCase):
         self.assertEqual([r[k]["value"] for k in ("total_debt", "finance_lease_liabilities", "preferred_equity",
                                                   "noncontrolling_interest")], [75, 4, 12, 3])
         r = self.run_on()
-        self.assertEqual(r["finance_lease_liabilities"]["status"], "NA")
+        lease = r["finance_lease_liabilities"]  # the filings never mention one
+        self.assertEqual((lease["value"], lease["flags"]), (0, ["no_finance_leases_reported"]))
         self.assertEqual((r["preferred_equity"]["value"], r["preferred_equity"]["flags"]), (0, ["ev_item_not_reported"]))
 
     def test_leases_discontinued_and_pension_lines_are_not_d_and_a(self):
