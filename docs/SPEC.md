@@ -14,7 +14,7 @@
 
 ## Status
 
-Built: the landing page, on sample data; company financials from SEC data in `api/`; and a local Peer Finder (no size filter yet) and Valuation screen for peers, with a FastAPI server and SQLite.
+Built: the landing page, on sample data; company financials from SEC data in `api/`; a local Peer Finder (no size filter yet), a read-only Precedent Deals screen (20 researched deals, date filter only) and a Valuation screen for peers, with a FastAPI server and SQLite.
 
 ## MVP features
 

@@ -103,6 +103,8 @@ No new colors are proposed. Errors and warnings use amber plus words.
 
 ### Precedent Deals
 
+Built so far: median, Q1 to Q3, harmonic mean and count for EV/Revenue and EV/EBITDA, then target, buyer, announced, enterprise value, both multiples and review, newest first, with a date filter. Cards on narrow screens. The drawing below is the full plan.
+
 ```
 ┌ … │ PRECEDENT DEALS │ … ───────────────────────────────────────────┐
 │ Date [from]–[to]   Size [min]–[max]   Type [▾]                     │

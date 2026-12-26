@@ -1,6 +1,6 @@
 # API
 
-The Peer Finder and Valuation endpoints below are built (`api/main.py`). Everything else is planned. Base path: `/api/v1`. JSON in and out. Fields are defined in [DATA_MODEL.md](DATA_MODEL.md).
+The Peer Finder and Valuation endpoints below, and `GET /deals`, are built (`api/main.py`). Everything else is planned. Base path: `/api/v1`. JSON in and out. Fields are defined in [DATA_MODEL.md](DATA_MODEL.md).
 
 - Authentication: none in the MVP (single user, bind to localhost). Add it before anyone else gets access.
 - Money is in whole currency units.
@@ -22,6 +22,7 @@ The Peer Finder and Valuation endpoints below are built (`api/main.py`). Everyth
 | Valuation | POST | `/companies/{company_id}/financials` |
 | Valuation | PUT | `/screens/{screen_id}/valuation-peers/{company_id}` |
 | Valuation | PUT | `/screens/{screen_id}/subject-inputs` |
+| Precedent Deals | GET | `/deals` |
 | Precedent Deals | GET | `/screens/{screen_id}/deal-candidates` |
 | Precedent Deals | PUT | `/screens/{screen_id}/deals` |
 | Precedent Deals | PATCH | `/deal-metrics/{deal_metric_id}` |
@@ -161,6 +162,17 @@ Replaces the selection.
 - 200: the saved items. Errors: 400 (unknown company, the subject, a company listed twice, or another company's citation), 404.
 
 ## Precedent Deals
+
+### GET /deals (built)
+Every researched deal, newest first. Read-only, and not tied to a screen. The other `deal` endpoints below are planned.
+
+- Query: `date_from`, `date_to` (announcement date, inclusive).
+- 200: `{ "items": [deal], "total": 20, "summary": { "ev_revenue": stats, "ev_ebitda": stats } }`. `total` counts all deals; `items` and `summary` follow the dates.
+- A deal: `deal_id` (the proxy's accession number), `target_name`, `acquirer_name`, `announced_date`, `currency`, `review_status` (always `needs_review`), `ebitda_basis`, `note`, `proxy` (form, filed date, link), `announcement_passage`, `buyer_passage`, and the Figures `enterprise_value`, `equity_value`, `ev_revenue`, `ev_ebitda`, `pe`.
+- `stats`: `n_used`, `n_total`, and the Figures `median`, `harmonic_mean`, `q1`, `q3` (Q1 and Q3 need the same minimum number of values as Valuation).
+- Figures are calculated from [research/sec-gap-inputs.csv](research/sec-gap-inputs.csv) by the [research rules](research/sec-gap-rules.md). Each input cites a filing by form, filed date, accession number and link. No XBRL tag or passage is stored for them.
+- Names, dates and links: [research/deals.csv](research/deals.csv) and [deal-filings.csv](research/deal-filings.csv), built by `scripts/research/deals.py`, which keeps a date or buyer only with a passage from the proxy.
+- Errors: 400.
 
 ### GET /screens/{screen_id}/deal-candidates
 - Query: `deal_date_from`, `deal_date_to`, `deal_type`, `deal_size_min`, `deal_size_max` (default to the screen's values).

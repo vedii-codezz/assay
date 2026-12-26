@@ -1,0 +1,128 @@
+"""Precedent Deals: the researched deals and their multiples (docs/API.md, GET /deals).
+
+Figures come from docs/research/sec-gap-inputs.csv, entered from the filings; deals.csv and deal-filings.csv
+(scripts/research/deals.py) add the names, announcement dates and links. Code does every sum, with the rules of
+docs/research/sec-gap-rules.md. Every deal is "needs_review": no person has checked one, and there is no write path.
+"""
+import csv
+import re
+from pathlib import Path
+
+from .calc import MIN_FOR_RANGE, average, figure, near_zero, quantile, ratio, statistic, term
+
+RESEARCH = Path(__file__).resolve().parents[1] / "docs/research"
+NAMES = {"revenue": "revenue", "operating_income": "operating income", "da": "depreciation and amortisation",
+         "net_income": "net income", "cash": "cash", "debt": "debt", "other_claims": "preferred, minority interests and leases",
+         "price": "offer price per share", "shares": "shares outstanding", "dilution": "disclosed dilution",
+         "options": "options", "strike": "average exercise price", "equity_value": "equity value"}
+
+
+def read(name):
+    with open(RESEARCH / name, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def numbers(cell):
+    """'1,200+35-2' -> [1200.0, 35.0, -2.0]; blank -> []."""
+    return [float(n.replace(",", "")) for n in re.findall(r"[+-]?[\d,.]+", cell)]
+
+
+def raw(row, filings):
+    """One input row: a single value, a sum of reported lines, or the last twelve months from three figures."""
+    item, scale = row["item"], float(row["scale"])
+    unit = "shares" if item in ("shares", "dilution", "options") else "currency"
+    terms = []
+    for column, source, when in (("fy", "fy_source", "full year"), ("ytd", "ytd_source", "year to date"),
+                                 ("prior_ytd", "prior_source", "year to date, a year earlier")):
+        filed = filings.get(row[source])
+        label = NAMES[item] if not row["ytd"] else f"{NAMES[item]}, {when}"
+        for n in numbers(row[column]):
+            terms.append(term(label, n * scale, filed and {**filed, "label": label}, unit))
+    if not terms:
+        return figure(na_reason="missing_input", na_detail=f"{NAMES[item]} not found" + (f", {row['note']}" if row["note"] else ""))
+    value = sum(t["value"] for t in terms if not t["name"].endswith("a year earlier")) - \
+        sum(t["value"] for t in terms if t["name"].endswith("a year earlier"))
+    formula = "full year + year to date − year to date a year earlier" if row["ytd"] else \
+        "sum of the reported lines" if len(terms) > 1 else None
+    return figure(value, formula, terms)
+
+
+def total(formula, parts, calculate, unit="currency"):
+    """A figure from named figures: NA saying which is missing, else calculate(values)."""
+    inputs = [{**term(name, f["value"], None, unit), "from": f} for name, f in parts]
+    missing = [name for name, f in parts if f["value"] is None]
+    if missing:
+        return figure(formula=formula, inputs=inputs, na_reason="missing_input", na_detail="no " + " or ".join(missing))
+    return figure(calculate(*(f["value"] for _, f in parts)), formula, inputs)
+
+
+def one(deal, rows, filings):
+    """The public record of one deal."""
+    v = {r["item"]: raw(r, filings) for r in rows}
+    absent = lambda item: v.get(item) or figure(na_reason="missing_input", na_detail=f"{NAMES[item]} not found")
+    nothing = figure(0.0)
+    if deal["not_used"]:
+        equity = ev = figure(na_reason="missing_input", na_detail=deal["not_used"])
+        v = {}
+    else:
+        if "equity_value" in v:
+            equity = v["equity_value"]
+        else:
+            parts = [("offer price", absent("price")), ("shares outstanding", absent("shares"))]
+            extra = [(NAMES[n], v[n]) for n in ("dilution", "options", "strike") if n in v and v[n]["value"] is not None]
+
+            def value(price, shares, *rest):
+                got = dict(zip((n for n, _ in extra), rest))
+                options = got.get("options", 0) * max(0, 1 - got.get(NAMES["strike"], price) / price)  # treasury stock method
+                return price * (shares + got.get(NAMES["dilution"], 0) + options)
+            equity = total("offer price × (shares + dilution + options × (1 − exercise price ÷ offer price))", parts + extra, value)
+        claims = v.get("other_claims", nothing)
+        ev = total("equity value + debt + other claims − cash",
+                   [("equity value", equity), ("debt", absent("debt")), ("other claims", claims), ("cash", absent("cash"))],
+                   lambda e, d, o, c: e + d + o - c)
+    revenue, income = (v.get(n) or figure(na_reason="missing_input", na_detail=deal["not_used"] or f"{n} not found")
+                       for n in ("revenue", "net_income"))
+    ebitda = total("operating income + depreciation and amortisation",
+                   [("operating income", absent("operating_income")), ("D&A", absent("da"))], lambda a, b: a + b)
+    multiples = {
+        "ev_revenue": ratio("ev_revenue", "enterprise_value", ev, "revenue", revenue, []),
+        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue)),
+        "pe": ratio("pe", "equity_value", equity, "net_income", income, near_zero("net_income", income, revenue)),
+    }
+    proxy = filings[deal["accession"]]
+    return {
+        "deal_id": deal["accession"], "target_name": deal["target"], "acquirer_name": deal["buyer"],
+        "announced_date": deal["announced"], "currency": "USD", "review_status": "needs_review",
+        "ebitda_basis": "calculated", "note": deal["note"] or None, "proxy": proxy,
+        "announcement_passage": deal["date_passage"], "buyer_passage": deal["buyer_passage"],
+        "enterprise_value": ev, "equity_value": equity, **multiples,
+    }
+
+
+def load():
+    """Every deal, newest first."""
+    filings = {r["accession"]: {"accession_number": r["accession"], "form": r["form"], "filed_date": r["filed_date"],
+                                "document_url": r["document_url"]} for r in read("deal-filings.csv")}
+    rows = {}
+    for r in read("sec-gap-inputs.csv"):
+        rows.setdefault(r["accession"], []).append(r)
+    deals = [one(d, rows[d["accession"]], filings) for d in read("deals.csv")]
+    return sorted(deals, key=lambda d: (d["announced_date"], d["target_name"]), reverse=True)
+
+
+def summary(deals, metric):
+    """Median, harmonic mean and Q1 to Q3 over the deals that have the multiple."""
+    used = [(d["target_name"], d[metric]) for d in deals if d[metric]["value"] is not None]
+    over = lambda formula, needed, calculate: statistic(formula, used, needed, calculate)
+    return {
+        "n_used": len(used), "n_total": len(deals),
+        "median": over("median of the usable multiples", 1, lambda v: average(v, "median")),
+        "harmonic_mean": over("harmonic mean of the usable multiples", 1, lambda v: average(v, "harmonic")),
+        "q1": over("quartile 0.25 (inclusive)", MIN_FOR_RANGE, lambda v: quantile(v, 0.25)),
+        "q3": over("quartile 0.75 (inclusive)", MIN_FOR_RANGE, lambda v: quantile(v, 0.75)),
+    }
+
+
+def listing(deals, date_from=None, date_to=None):
+    shown = [d for d in deals if (not date_from or d["announced_date"] >= date_from) and (not date_to or d["announced_date"] <= date_to)]
+    return {"items": shown, "total": len(deals), "summary": {m: summary(shown, m) for m in ("ev_revenue", "ev_ebitda")}}

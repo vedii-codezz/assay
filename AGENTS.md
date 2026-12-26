@@ -2,7 +2,7 @@
 
 ## Project
 
-ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data); in `api/`, SEC company financials and the valuation calculations; and a local Peer Finder and Valuation screen (`/app`, FastAPI, SQLite).
+ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data); in `api/`, SEC company financials and the valuation calculations; and a local Peer Finder, Precedent Deals and Valuation screen (`/app`, FastAPI, SQLite).
 
 Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before starting work.
 
@@ -22,6 +22,8 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `node scripts/check.mjs` | Browser checks; screenshots in `shots/` |
 | `node scripts/check-frontend.mjs` | Browser check of the app shell, Home and Valuation's states; needs the preview, not the API |
 | `node scripts/check-app.mjs` | Peer Finder browser check; needs the preview and the API on a copy of the database (`ASSAY_DB`), or its test screens appear on Home |
+| `node scripts/check-deals.mjs` | Precedent Deals browser check; needs the built API |
+| `python3 scripts/research/deals.py` | Rebuild the deals' names, dates and filing links from cached proxies |
 | `node scripts/check-valuation.mjs` | Valuation browser check; needs the built API on a copy of the database, no `SEC_USER_AGENT` |
 | `node scripts/stills.mjs` | Recapture `public/*.jpg` after changing a scene (then rebuild) |
 | `node scripts/sheet.mjs` | Contact sheets of `shots/` |

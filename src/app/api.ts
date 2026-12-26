@@ -44,6 +44,14 @@ export type Valued = Record<Stat | Implied, Figure> & {
   }
 }
 
+export type Deal = {
+  deal_id: string; target_name: string; acquirer_name: string; announced_date: string; review_status: string; note: string | null
+  proxy: { form: string; filed_date: string; document_url: string }; announcement_passage: string; buyer_passage: string
+  enterprise_value: Figure; ev_revenue: Figure; ev_ebitda: Figure
+}
+export type DealStats = { n_used: number; n_total: number; median: Figure; harmonic_mean: Figure; q1: Figure; q3: Figure }
+export type Deals = { items: Deal[]; total: number; summary: Record<'ev_revenue' | 'ev_ebitda', DealStats> }
+
 const DOWN = 'The local API is not answering. Start it with: uvicorn api.main:app'
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {

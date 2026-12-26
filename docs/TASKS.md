@@ -53,6 +53,8 @@ One sitting each. Ticked only where code or checks prove it.
 
 ## 5. Precedent Deals
 
+A first screen is built: 20 researched operating-company deals, read-only, every one "needs review", with a date filter (`GET /deals`, `api/deals.py`, from CSVs in `docs/research/`, not the database). The boxes below stay open until the parts they name exist.
+
 - [ ] Ingest merger proxies. *Done when:* `deals` rows link to filings.
 - [ ] Join each deal to SEC company data as of the proxy date. *Done when:* revenue, EBITDA, net income and net debt are cited.
 - [ ] Extract deal terms. *Done when:* each value in `deal_metrics` has a verified passage.
