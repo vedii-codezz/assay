@@ -97,7 +97,7 @@ for (const width of [1280, 1366, 1920]) {
 }
 
 // the hero: words clear of the header and the scale, the whole scale on screen, also part-way through the zoom
-for (const [width, height] of [[320, 568], [390, 664], [390, 844], [768, 1024], [1024, 768], [1366, 650], [1440, 900], [1920, 1080]]) {
+for (const [width, height] of [[320, 568], [360, 560], [375, 553], [390, 664], [390, 844], [768, 1024], [1024, 768], [1366, 650], [1440, 900], [1920, 1080]]) {
   const { page, context } = await open({ width, height })
   await page.locator('#top[data-lit="true"]').waitFor()
   for (const part of [0, 0.15]) {
@@ -107,7 +107,7 @@ for (const [width, height] of [[320, 568], [390, 664], [390, 844], [768, 1024], 
       const box = (s) => document.querySelector(s).getBoundingClientRect()
       const art = box('.hero-art')
       // the scale in the picture: finial 503/941 down; pans and slab, 575 to 1098 of the 1672 px (556 off the phone crop)
-      const phone = matchMedia('(max-aspect-ratio: 5/8)').matches
+      const phone = matchMedia('(max-aspect-ratio: 5/8), (max-width: 480px) and (orientation: portrait)').matches
       const x = (px) => art.left + (art.width * (phone ? px - 556 : px)) / (phone ? 560 : 1672)
       return {
         header: box('header a[aria-label]').bottom, title: box('#top h1').top, button: box('#top a[href="#demo"]').bottom,

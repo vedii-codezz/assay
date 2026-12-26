@@ -29,7 +29,11 @@ function Header() {
     return () => removeEventListener('scroll', check)
   }, [])
   return (
-    <header className={`pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-black from-60% via-black/90 via-75% to-transparent px-3 pt-4 pb-8 sm:px-10 sm:pt-7 ${atTop ? '!bg-none' : ''}`}>
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-3 pt-4 pb-8 sm:px-10 sm:pt-7">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 -z-10 bg-gradient-to-b from-black from-60% via-black/90 via-75% to-transparent transition-opacity duration-500 motion-reduce:transition-none ${atTop ? 'opacity-0' : ''}`}
+      />
       <a href="#top" className="pointer-events-auto flex min-h-11 items-center" aria-label="ASSAY, back to top">
         <Logo />
       </a>

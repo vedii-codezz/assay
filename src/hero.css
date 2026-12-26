@@ -47,7 +47,7 @@
 .hero-words h1 { font-size: clamp(2.6rem, min(13vw, 11svh), 9.5rem); }
 
 /* phones: a narrower crop that keeps both pans, black above it */
-@media (max-aspect-ratio: 5/8) {
+@media (max-aspect-ratio: 5/8), (max-width: 480px) and (orientation: portrait) {
   .hero { --iw: 100vw; --ih: calc(100vw * 941 / 560); }
   .hero-fade { background: linear-gradient(to top, #000 1%, transparent 13%), linear-gradient(to bottom, #000 4%, transparent 42%); }
   .hero-glow { left: 23.04%; width: 33%; }

@@ -8,17 +8,17 @@ import { useGSAP } from '@gsap/react'
 import './hero.css'
 
 // keep in step with the same query in hero.css
-const PHONE = '(max-aspect-ratio: 5/8)'
+const PHONE = '(max-aspect-ratio: 5/8), (max-width: 480px) and (orientation: portrait)'
 const set = (name: string, widths: number[], type: string) => widths.map((w) => `/${name}-${w}.${type} ${w}w`).join(', ')
 const WIDE_WIDTHS = [960, 1280, 1672]
 const PHONE_WIDTHS = [390, 560]
 // the wide picture covers the screen, so a tall window needs a file wider than itself
 const WIDE_SIZES = 'max(100vw, 178vh)'
 
-/** Motes along the beam, in the 1672×941 picture's own coordinates; scattered by the golden ratio. */
+/** Motes along the beam, in the 1672×941 picture's own coordinates; scattered by two unrelated steps. */
 const DUST = Array.from({ length: 28 }, (_, i) => {
-  const t = (i * 0.618) % 1
-  const across = ((i * 0.381) % 1) * 2 - 1
+  const t = (i * 0.7549) % 1
+  const across = ((i * 0.5698) % 1) * 2 - 1
   return {
     left: `${((200 + 320 * t + across * (20 + 60 * t)) / 1672) * 100}%`,
     top: `${((40 + 480 * t - across * (10 + 20 * t)) / 941) * 100}%`,
