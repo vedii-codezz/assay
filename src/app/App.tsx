@@ -1,4 +1,4 @@
-/** The app's sidebar and which screen is shown: ?view=home|peers|valuation, with ?screen= for a saved screen. */
+/** The app's sidebar and which screen is shown: ?view=home|new|peers|valuation, with ?screen= for a saved screen. */
 import { useEffect, useState } from 'react'
 import { Logo } from '../ui.tsx'
 import { Home } from './Home.tsx'
@@ -7,6 +7,7 @@ import { PeerFinder } from './PeerFinder.tsx'
 import { Valuation } from './Valuation.tsx'
 
 const TITLES = { home: 'Home', peers: 'Peer Finder', valuation: 'Valuation' }
+const PAGE_TITLES = { ...TITLES, new: 'New screen' }
 
 export function App() {
   const [search, setSearch] = useState(location.search)
@@ -26,12 +27,16 @@ export function App() {
   const params = new URLSearchParams(search)
   const screen = Number(params.get('screen')) || null
   const asked = params.get('view')
-  const view = asked === 'peers' || asked === 'valuation' ? asked : screen ? 'peers' : 'home'
-  useEffect(() => { document.title = `${TITLES[view]} | ASSAY` }, [view])
+  const view = asked === 'new' || asked === 'peers' || asked === 'valuation' ? asked : screen ? 'peers' : 'home'
+  useEffect(() => { document.title = `${PAGE_TITLES[view]} | ASSAY` }, [view])
+  // the sidebar goes back to the last saved screen, from Home too; only “New screen” starts another
+  const [last, setLast] = useState(screen)
+  if (screen && screen !== last) setLast(screen)
+  const current = screen ?? last
 
   const item = (to: string, name: keyof typeof TITLES) => (
-    <Link to={to} onGo={go} aria-current={view === name ? 'page' : undefined}
-      className={`flex min-h-11 items-center ${view === name ? 'text-amber' : 'hover:text-amber'}`}>
+    <Link to={to} onGo={go} aria-current={(view === 'new' ? 'peers' : view) === name ? 'page' : undefined}
+      className={`flex min-h-11 items-center ${(view === 'new' ? 'peers' : view) === name ? 'text-amber' : 'hover:text-amber'}`}>
       {TITLES[name]}
     </Link>
   )
@@ -42,25 +47,28 @@ export function App() {
         <a href="/" className="flex min-h-11 items-center" aria-label="ASSAY home page"><Logo /></a>
         <nav aria-label="Screens" className="mt-2 flex flex-wrap gap-x-5 text-sm md:mt-8 md:flex-col">
           {item(location.pathname, 'home')}
-          {item(view === 'valuation' && screen ? `?screen=${screen}` : '?view=peers', 'peers')}
+          {item(current ? `?screen=${current}` : '?view=peers', 'peers')}
           <span className="flex min-h-11 items-center text-[#8a8a8a]">Precedent Deals (not built yet)</span>
           {unsaved ? <span className="flex min-h-11 items-center text-[#8a8a8a]">Valuation (peers not saved yet)</span>
-            : item(screen ? `?screen=${screen}&view=valuation` : '?view=valuation', 'valuation')}
+            : item(current ? `?screen=${current}&view=valuation` : '?view=valuation', 'valuation')}
         </nav>
       </header>
       <main className="min-w-0 px-4 py-6 lg:px-8">
         {view === 'home' ? <Home onGo={go} />
-          : view === 'peers' ? (
-            <PeerFinder id={screen} onOpen={(id) => go(`?screen=${id}`)}
+          : view === 'new' || (view === 'peers' && screen) ? (
+            <PeerFinder id={view === 'new' ? null : screen} onOpen={(id) => go(`?screen=${id}`)}
               onValue={() => go(`?screen=${screen}&view=valuation`)} onUnsaved={setUnsaved} />
           )
-          : screen ? <Valuation key={screen} id={screen} onGo={go} />
+          : view === 'valuation' && screen ? <Valuation key={screen} id={screen} onGo={go} />
           : (
             <div className="max-w-3xl space-y-6">
-              <h1 className="font-serif text-5xl">Valuation</h1>
+              <h1 className="font-serif text-5xl">{TITLES[view]}</h1>
               <div className="border border-line p-4 text-sm">
-                <p>Valuation works from a saved screen. Make one in Peer Finder, or open one by its address.</p>
-                <Link to="?view=peers" onGo={go} className="box-btn mt-3 !min-h-11">go to Peer Finder</Link>
+                <p>{TITLES[view]} works from a saved screen. Open one from Home, or start a new one.</p>
+                <span className="mt-3 flex flex-wrap gap-3">
+                  <Link to={location.pathname} onGo={go} className="box-btn !min-h-11">go to Home</Link>
+                  <Link to="?view=new" onGo={go} className="box-btn !min-h-11">New screen</Link>
+                </span>
               </div>
             </div>
           )}

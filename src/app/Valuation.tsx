@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Modal } from '../ui.tsx'
 import { api, type Citation, type Figure, type Input, type Method, type Metric, type Price, type Row, type Valued } from './api.ts'
 import { Successor, warning } from './company.tsx'
+import { byColour } from './flags.ts'
 import { Failed, Link, Loading } from './parts.tsx'
 
 const FIELD = 'min-h-11 w-full min-w-0 border border-[#444] bg-black px-2 text-sm text-white'
@@ -24,7 +25,15 @@ const FLAGS: Record<string, string> = {
   near_zero_denominator: 'near-zero denominator',
   average_outside_range: 'the chosen average is outside Q1 to Q3',
 }
-const flags = (codes: string[]) => capital(codes.map((c) => FLAGS[c] ?? words(c)).join(', '))
+
+/** Flags in words: the ones that could change a value in amber, the routine ones in grey. */
+function Flags({ codes, className, end = '' }: { codes: string[]; className: string; end?: string }) {
+  return byColour(codes).map((group, routine) => group.length > 0 && (
+    <span key={routine} data-flags={routine ? 'routine' : 'warning'} className={`block ${className} ${routine ? 'text-soft' : 'text-amber'}`}>
+      {capital(group.map((c) => FLAGS[c] ?? words(c)).join(', '))}{end}
+    </span>
+  ))
+}
 
 /** One plain sentence from the backend's reason ("a: b: finance_lease: …"); the dialog shows it in full. */
 function reason(f: Figure) {
@@ -63,7 +72,7 @@ function Value({ figure: f, title, onOpen, large }: { figure: Figure; title: str
       <button className={`src-btn ${large ? 'text-xl sm:text-2xl' : ''}`} aria-label={`${title}: ${text}, show inputs`} onClick={() => onOpen(title, f)}>
         {text}
       </button>
-      {f.value === null && <span className="block max-w-56 text-xs whitespace-normal text-amber">{reason(f)}</span>}
+      {f.value === null && <span className={`block max-w-56 text-xs whitespace-normal ${f.na_reason === 'no_price' ? 'text-soft' : 'text-amber'}`}>{reason(f)}</span>}
     </span>
   )
 }
@@ -98,7 +107,7 @@ function Trail({ path, resolve, onOpen, onBack, onClose }: {
       {f.na_detail && <p className="text-sm break-words text-amber">{words(f.na_detail)}</p>}
       {f.formula && <p className="mt-1 text-sm break-words text-soft">= {words(f.formula)}</p>}
       {f.review_status === 'needs_review' && <p className="mt-2 text-sm text-soft">Needs review: no person has checked this</p>}
-      {f.flags.length > 0 && <p className="mt-2 text-sm text-amber">{flags(f.flags)}</p>}
+      <Flags codes={f.flags} className="mt-2 text-sm" />
       {f.review.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-soft">{f.review.map((r) => <li key={r}>{r}</li>)}</ul>}
       {f.inputs.length > 0 && (
         <ul className="mt-4 border-t border-line" aria-label="Inputs">
@@ -122,27 +131,56 @@ function Trail({ path, resolve, onOpen, onBack, onClose }: {
   )
 }
 
-/** A typed price and its date. Nothing is ever filled in for the person. */
-function PriceEntry({ companyId, name, price, onSaved, onError }: { companyId: number; name: string; price: Price | null; onSaved: () => void; onError: (m: string) => void }) {
+/** A typed price and its date: a form to enter it, then one line. Nothing is ever filled in for the person. */
+function PriceEntry({ companyId, name, price, labelled, onSaved, onError }: {
+  companyId: number; name: string; price: Price | null; labelled?: boolean; onSaved: () => void; onError: (m: string) => void
+}) {
   const [today] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [editing, setEditing] = useState(false)
+  const edit = useRef<HTMLButtonElement>(null)
+  const refocus = useRef(false)
+  // focus goes back to “edit” when the form it was in closes
+  useEffect(() => {
+    if (!editing && refocus.current && edit.current) {
+      edit.current.focus()
+      refocus.current = false
+    }
+  }, [editing, price])
+
+  const close = () => { refocus.current = true; setEditing(false) }
   const send = (method: string, body?: unknown) =>
-    api(`/companies/${companyId}/prices`, method, body).then(() => { onError(''); onSaved() }, (e: Error) => onError(e.message))
+    api(`/companies/${companyId}/prices`, method, body).then(() => {
+      onError('')
+      if (method === 'POST') close()
+      else setEditing(false)
+      onSaved()
+    }, (e: Error) => onError(e.message))
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
     void send('POST', { price_date: data.get('date'), close: Number(data.get('close')), note: data.get('note') })
   }
+
+  if (price && !editing) {
+    return (
+      <p className="flex items-center gap-2 text-left text-sm whitespace-nowrap">
+        <span>{show(price.close, 'USD/shares')} · {price.price_date}{labelled && <span className="text-soft"> · entered by you</span>}</span>
+        <button ref={edit} type="button" className={BTN} aria-label={`Edit price for ${name}`} onClick={() => setEditing(true)}>edit</button>
+      </p>
+    )
+  }
   const note = price && price.note !== 'entered by you' ? price.note : ''
   return (
-    <form key={price ? `${price.close} ${price.price_date} ${price.note}` : 'none'} onSubmit={save} className="grid w-full gap-1 text-left">
+    <form onSubmit={save} onKeyDown={(e) => price && e.key === 'Escape' && close()} className="grid w-full gap-1 text-left">
       <span className="fields">
-        <input className={FIELD} name="close" type="number" step="any" min="0.000001" required aria-label={`Share price of ${name}, US dollars`} placeholder="price $" defaultValue={price?.close} />
+        <input className={FIELD} name="close" type="number" step="any" min="0.000001" required autoFocus={editing}
+          aria-label={`Share price of ${name}, US dollars`} placeholder="price $" defaultValue={price?.close} />
         <input className={FIELD} name="date" type="date" max={today} required aria-label={`Price date for ${name}`} defaultValue={price?.price_date} />
       </span>
       <input className={FIELD} name="note" maxLength={500} aria-label={`Where the price of ${name} came from (optional)`} placeholder="source (optional)" defaultValue={note} />
-      {price && <p className="text-xs whitespace-normal text-soft">{show(price.close, 'USD/shares')} on {price.price_date}, entered by you</p>}
       <span className="flex gap-1">
         <button className={`${BTN} flex-1`} aria-label={`Save price for ${name}`}>save price</button>
+        {price && <button type="button" className={BTN} aria-label={`Cancel editing the price of ${name}`} onClick={close}>cancel</button>}
         {price && <button type="button" className={BTN} aria-label={`Remove price for ${name}`} onClick={() => void send('DELETE')}>remove</button>}
       </span>
     </form>
@@ -279,7 +317,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         <table role="table" className="sheet val">
           <caption className="sr-only">Peers, their share prices and multiples</caption>
           <thead role="rowgroup">
-            <tr role="row">{['Company', 'Share price and date', 'Enterprise value', 'EV/Revenue', 'EV/EBITDA', 'P/E'].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
+            <tr role="row">{['Company', 'Price, entered by you', 'Enterprise value', 'EV/Revenue', 'EV/EBITDA', 'P/E'].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
           </thead>
           <tbody role="rowgroup">
             {out.rows.map((r: Row) => {
@@ -293,7 +331,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                     <span className="block text-sm text-white">{c.name}{c.ticker && !c.successor && <span className="text-soft"> {c.ticker}</span>}</span>
                     <Successor company={c} className="text-xs" />
                     {warning(c) && <span className="block text-xs text-amber">{capital(warning(c)!)}</span>}
-                    {r.flags.length > 0 && <span className="block text-xs text-amber">{flags(r.flags)}</span>}
+                    <Flags codes={r.flags} className="text-xs" />
                     <label className="flex min-h-11 items-center gap-2 text-xs">
                       <input type="checkbox" className="size-4 accent-amber" checked={r.in_average} aria-label={`Use ${c.name} in averages`}
                         onChange={(e) => void change(`/screens/${id}/valuation-peers/${c.company_id}`, 'PUT', { in_average: e.target.checked })} />
@@ -304,7 +342,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                     {r.needs_review.length > 0 && <span className="block text-xs">Needs review: {r.needs_review.map(words).join(', ')} unchecked</span>}
                     {!r.fetched && <Fetch companyId={c.company_id} name={c.name} configured={out.sec_configured} problem={r.data_problem} onSaved={load} onError={onError} />}
                   </th>
-                  <td role="cell" data-label="Share price and date" className="price"><PriceEntry companyId={c.company_id} name={c.name} price={r.price} onSaved={load} onError={onError} /></td>
+                  <td role="cell" data-label="Price, entered by you" className="price"><PriceEntry companyId={c.company_id} name={c.name} price={r.price} onSaved={load} onError={onError} /></td>
                   {cell('Enterprise value', r.enterprise_value)}
                   {cell('EV/Revenue', r.ev_revenue)}
                   {cell('EV/EBITDA', r.ev_ebitda)}
@@ -319,7 +357,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
       <section aria-labelledby="averages">
         <h2 id="averages" className="mb-1 font-serif text-3xl">Averages of {metricName}</h2>
         <p className="mb-3 text-sm text-soft">{used} peers used. NA and NM multiples, and peers you left out, are not counted.</p>
-        {out.flags.length > 0 && <p className="mb-3 text-sm text-amber">{flags(out.flags)}.</p>}
+        <div className="mb-3 empty:hidden"><Flags codes={out.flags} className="text-sm" end="." /></div>
         <dl data-testid="summary" className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-3 xl:grid-cols-6">
           {statistics.map(([label, figure]) => (
             <div key={label} className={`bg-black p-3 ${label === method ? 'text-amber' : ''}`}>
@@ -347,7 +385,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
             <Successor company={subject.company} className="text-xs" />
             {!subject.fetched && <Fetch companyId={subject.company.company_id} name={subject.name} configured={out.sec_configured} problem={subject.data_problem} onSaved={load} onError={onError} />}
             <p className="max-w-xl text-xs text-soft">Its own filings are used. A share price is needed only to count its options.</p>
-            <div className="max-w-xs"><PriceEntry companyId={subject.company.company_id} name={subject.name} price={subject.price} onSaved={load} onError={onError} /></div>
+            <div className="max-w-xs"><PriceEntry companyId={subject.company.company_id} name={subject.name} price={subject.price} labelled onSaved={load} onError={onError} /></div>
           </div>
         ) : (
           <form key={JSON.stringify(subject.inputs)} className="max-w-3xl space-y-2" onSubmit={(e) => {
@@ -402,7 +440,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
           <Value figure={out.sensitivity_high} title="Sensitivity high" onOpen={open} />
           <span className="text-soft"> · {withoutOne}</span>
         </div>
-        {impliedFlags.length > 0 && <p className="mt-2 text-sm text-amber">{flags(impliedFlags)}</p>}
+        <div className="mt-2 empty:hidden"><Flags codes={impliedFlags} className="text-sm" /></div>
         {blocked.length > 0 && (
           <div className="mt-3 text-sm text-amber">
             <p>Steps that can’t be done:</p>

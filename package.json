@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node --test src/valuation.test.ts"
+    "test": "node --test src/valuation.test.ts src/app/flags.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

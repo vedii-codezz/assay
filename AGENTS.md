@@ -2,7 +2,7 @@
 
 ## Project
 
-ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data); in `api/`, SEC company financials and the valuation calculations; and a local Peer Finder and Valuation screen (`/app`, FastAPI, SQLite). Home in the app still lists made-up sample screens.
+ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing. Built: the landing page (on sample data); in `api/`, SEC company financials and the valuation calculations; and a local Peer Finder and Valuation screen (`/app`, FastAPI, SQLite).
 
 Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before starting work.
 
@@ -14,14 +14,14 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `npm run dev` | Dev server |
 | `npm run build` | Type-check and build |
 | `npm run preview -- --port 4317` | Serve the build |
-| `npm test` | Valuation maths tests |
+| `npm test` | Valuation maths and flag colour tests |
 | `.venv/bin/python -m api.load` | Downloaded 10-Ks into `data/assay.db` (venv from `api/requirements.txt`) |
 | `.venv/bin/uvicorn api.main:app` | Peer Finder API, and the built site at :8000 |
 | `python3 -m unittest discover -s api -t .` | Backend tests (no network); use `.venv/bin/python` to include the API tests |
 | `python3 -m api TICKER_OR_CIK` | LTM financials from SEC; needs `SEC_USER_AGENT` |
 | `node scripts/check.mjs` | Browser checks; screenshots in `shots/` |
 | `node scripts/check-frontend.mjs` | Browser check of the app shell, Home and Valuation's states; needs the preview, not the API |
-| `node scripts/check-app.mjs` | Peer Finder browser check; needs the API and preview |
+| `node scripts/check-app.mjs` | Peer Finder browser check; needs the preview and the API on a copy of the database (`ASSAY_DB`), or its test screens appear on Home |
 | `node scripts/check-valuation.mjs` | Valuation browser check; needs the built API on a copy of the database, no `SEC_USER_AGENT` |
 | `node scripts/stills.mjs` | Recapture `public/*.jpg` after changing a scene (then rebuild) |
 | `node scripts/sheet.mjs` | Contact sheets of `shots/` |
@@ -32,7 +32,7 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 
 - TypeScript strict; function components; imports keep the `.ts`/`.tsx` extension.
 - Tailwind classes, with shared styles and tokens in `src/index.css`.
-- Sample data lives only in `src/sampleData.ts` (landing page) and `src/app/sampleData.json` (app screens, read through `src/app/sample.ts`). Companies and filings are fictional and labelled "Sample data".
+- Sample data lives only in `src/sampleData.ts` (landing page). Companies and filings are fictional and labelled "Sample data". The app shows only real data.
 - Keep accessibility: keyboard use, visible focus, reduced motion, 44px targets.
 - Match [docs/DESIGN.md](docs/DESIGN.md): one amber accent, square corners.
 - Use the names in the docs for features, entities, fields and endpoints. Update the docs with the code.

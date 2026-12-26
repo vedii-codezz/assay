@@ -62,7 +62,7 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - 13px tables, 32px rows, full width, 16px gutters. Source figures keep a 44px touch target on touch devices.
 - Left nav: Home (saved screens), Peer Finder (setup, then peers), Precedent Deals, Valuation.
 - Source Trail is a right side panel, so the table stays visible.
-- Every NA and NM shows its reason on focus and hover. Flags show the same way, in amber. Amber is for warnings specific to one company; “needs review” is grey, since it appears on every peer.
+- Every NA and NM shows its reason on focus and hover. Flags show the same way, in amber or grey ([Flag colours](#flag-colours)); “needs review” is grey, since it appears on every peer.
 - Price cells are editable, with an optional source note.
 - Desktop first; tables scroll sideways on small screens.
 
@@ -147,3 +147,48 @@ No new colors are proposed. Errors and warnings use amber plus words.
 ```
 
 `↗` opens Source Trail.
+
+## Flag colours
+
+Amber is only for a flag that could noticeably change that company’s value. Grey records a rule the code applied, or describes the group of peers. A new flag is amber until listed here (`src/app/flags.ts`). "No share price entered" is grey too: it is the starting state.
+
+| Flag | Colour | Why |
+| --- | --- | --- |
+| `dilution_missing` | amber | Options or RSUs are left out, so the share count may be too low. |
+| `basic_shares_only` | amber | No awards found at all: the same risk. |
+| `share_count_gap` | amber | Two share counts differ by more than 10%. |
+| `possible_split` | amber | A split not reflected would change the value many times over. |
+| `shares_from_balance_sheet` | amber | An older count with nothing to check it against. |
+| `restricted_stock_unclear` | amber | Shares that may belong in the count are left out. |
+| `cash_settled_unclear` | amber | Awards in the count may not be shares. |
+| `uncounted_borrowing_line` | amber | A borrowing may be missing from enterprise value. |
+| `financing_liability_to_review` | amber | A liability a person may decide is debt. |
+| `balance_sheet_debt_lines_differ` | amber | Two readings of total debt disagree. |
+| `debt_note_exceeds_balance_sheet` | amber | Debt may be understated. |
+| `may_be_in_total_debt` | amber | Leases may be counted twice. |
+| `cash_includes_restricted_cash` | amber | Cash, taken off enterprise value, may be too high. |
+| `da_line_missing_in_a_period` | amber | EBITDA may be too low. |
+| `da_line_sign_to_review` | amber | EBITDA may be off by twice the line. |
+| `da_lines_differ` | amber | A D&A line may be missed. |
+| `da_tags_exceed_cash_flow` | amber | A D&A line may be missed. |
+| `operating_income_calculated` | amber | EBITDA rests on the code’s reading of which lines are operating. |
+| `not_on_statement` | amber | The figure could not be seen on the statement. |
+| `statement_not_read` | amber | The figure was not checked against the statement. |
+| `larger_total_revenue_on_statement` | amber | Revenue may be understated. |
+| `includes_noncontrolling_interest` | amber | P/E uses earnings that are partly not the shareholders’. |
+| `near_zero_denominator` | amber | The multiple is extreme and can distort the averages. |
+| `near_zero_not_checked` | amber | The test for an extreme multiple could not run. |
+| `negative_equity` | amber | Debt exceeds the implied enterprise value. |
+| `old_price` | amber | The price may have moved since. |
+| `ev_item_not_reported` | grey | No line on a balance sheet that adds up: normal for most companies. |
+| `no_finance_leases_reported` | grey | The filings were read and show none. |
+| `no_debt_reported` | grey | The balance sheet adds up without debt. |
+| `includes_finance_leases` | grey | Counted once, inside debt. |
+| `already_in_total_debt` | grey | The filer says so, and they are not added again. |
+| `partly_in_total_debt` | grey | Only the part outside debt is added. |
+| `dilution_from_annual_report` | grey | Awards are one report older: a small effect. |
+| `restricted_stock_excluded` | grey | The filing settles it. |
+| `restricted_stock_counted` | grey | The filing settles it. |
+| `cash_settled_excluded` | grey | Cash awards are not shares. |
+| `mixed_ebitda_basis` | grey | About the set of peers, not one company. |
+| `average_outside_range` | grey | About the set of peers, not one company. |

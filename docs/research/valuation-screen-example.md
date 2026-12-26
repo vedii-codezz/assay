@@ -6,15 +6,17 @@ Flexsteel Industries (CIK 37472), price $40. Inputs are its facts in the 10-K fi
 
 | Step | Working | Result | On screen |
 | --- | --- | --- | --- |
-| Shares | 4,161,973 + 50,485 options × (40 − 12.04) ÷ 40 | 4,197,262 | |
-| Market cap | 4,197,262 × 40 | $167,890,481 | |
+| Shares | 4,161,973 + 50,485 options × (40 − 12.04) ÷ 40 | 4,197,262 | 4,197,262 |
+| Market cap | 4,197,262 × 40 | $167,890,481 | $167.9m |
 | Enterprise value | market cap − 4,407,000 cash (no debt, preferred, minority interest or finance leases) | $163,483,481 | $163.5m |
-| Revenue, twelve months | 459,178,000 + 113,966,000 − 110,439,000 | 462,705,000 | |
-| EBITDA | (42,550,000 + 6,894,000 − 8,987,000) + (3,827,000 + 1,097,000 − 836,000) | 44,545,000 | |
-| Net income | 33,128,000 + 5,424,000 − 7,327,000 | 31,225,000 | |
+| Revenue, twelve months | 459,178,000 + 113,966,000 − 110,439,000 | 462,705,000 | $462.7m |
+| EBITDA | (42,550,000 + 6,894,000 − 8,987,000) + (3,827,000 + 1,097,000 − 836,000) | 44,545,000 | $44.5m |
+| Net income | 33,128,000 + 5,424,000 − 7,327,000 | 31,225,000 | $31.2m |
 | EV/Revenue | 163,483,481 ÷ 462,705,000 | 0.353x | 0.4x |
 | EV/EBITDA | 163,483,481 ÷ 44,545,000 | 3.670x | 3.7x |
 | P/E | 167,890,481 ÷ 31,225,000 | 5.377x | 5.4x |
+
+**The share count is incomplete.** The match shows the arithmetic is right, not that every share is in it. The 10-Q tags about 178,000 long-term incentive units (67,000 time-based, 111,000 performance) and 11,000 restricted stock and RSUs at 2026-09-30, each only under a plan or award type. The code does not add such figures, so it flags Flexsteel "dilution missing". Counting all of them would add about 4.5% to the share count (not done; performance units may not all vest).
 
 ## Implied value
 

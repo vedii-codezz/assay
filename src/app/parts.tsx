@@ -24,12 +24,6 @@ export function useLoad<T>(load: () => Promise<T>) {
   return { data, error, retry: useCallback(() => setAttempt((n) => n + 1), []) }
 }
 
-export const SampleNote = ({ children }: { children?: ReactNode }) => (
-  <p className="border border-amber px-3 py-2 text-sm">
-    <strong className="font-medium text-amber">Sample data.</strong> Every company and figure on this screen is made up. {children}
-  </p>
-)
-
 export const Loading = () => <p role="status" className="py-8 text-sm text-soft">Loading…</p>
 
 export const Failed = ({ message, onRetry }: { message: string; onRetry: () => void }) => (

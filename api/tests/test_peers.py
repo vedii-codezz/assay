@@ -70,6 +70,17 @@ class PeerFinder(unittest.TestCase):
         fields = {"name": "S", "subject_name": "Subject", **fields}
         return self.send("POST", "/screens", fields, 201)["id"]
 
+    def test_saved_screens_are_listed_newest_first(self):
+        self.assertEqual(self.get("/screens"), {"items": []})
+        first = self.screen(name="First", business_description="Pressure gauges.")
+        second = self.screen(name="Second", business_description="Pressure gauges.", as_of_date="2026-01-05")
+        peers = [{"company_id": self.cid("Alpha")}, {"company_id": self.cid("Bravo"), "included": False}]
+        self.send("PUT", f"/screens/{first}/peers", {"items": peers})
+        items = self.get("/screens")["items"]
+        self.assertEqual([i["id"] for i in items], [second, first])  # by creation, not by the last change
+        self.assertEqual(items[0], {"id": second, "name": "Second", "subject_name": "Subject", "as_of_date": "2026-01-05", "peer_count": 0})
+        self.assertEqual(items[1]["peer_count"], 1)  # an excluded company is not a peer
+
     def names(self, screen_id):
         return [i["name"] for i in self.get(f"/screens/{screen_id}/peer-candidates")["items"]]
 

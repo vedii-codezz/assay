@@ -268,6 +268,14 @@ def filters(con: sqlite3.Connection = Depends(connection)):
             "states": [{"code": k, "count": n} for k, n in sorted(states.items())], "companies": len(idx.companies)}
 
 
+@app.get("/api/v1/screens")
+def list_screens(con: sqlite3.Connection = Depends(connection)):
+    rows = con.execute("SELECT s.id, s.name, s.subject_name, s.as_of_date, "
+                       "(SELECT count(*) FROM selected_peers p WHERE p.screen_id = s.id AND p.included) AS peer_count "
+                       "FROM screens s ORDER BY s.created_at DESC, s.id DESC").fetchall()
+    return {"items": [dict(r) for r in rows]}
+
+
 @app.post("/api/v1/screens", status_code=201)
 def create(body: ScreenFields, con: sqlite3.Connection = Depends(connection)):
     fields = check(con, body)

@@ -63,5 +63,5 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   return data as T
 }
 
-/** A row of the saved-screens list. docs/API.md has no such endpoint yet. */
+/** A row of GET /screens. */
 export type SavedScreen = { id: number; name: string; subject_name: string; as_of_date: string; peer_count: number }

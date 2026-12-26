@@ -63,13 +63,29 @@ for (const [label, viewport, extra] of [
   assert.equal(await page.getByRole('textbox', { name: /Share price/ }).count(), 0)
   for (const input of await page.getByRole('spinbutton', { name: /^Share price/ }).all()) assert.equal(await input.inputValue(), '', 'a price was filled in')
   await shot('1-no-prices')
+  await shot('1-no-prices-full', true)
 
   // one price typed on screen, the rest through the API
   await page.getByLabel(`Share price of ${flex}, US dollars`).fill('40')
   await page.getByLabel(`Price date for ${flex}`).fill(DAY)
   await page.getByLabel(`Where the price of ${flex} came from (optional)`).fill(NOTE)
   await page.getByRole('button', { name: `Save price for ${flex}` }).click()
-  await row(flex).getByText('entered by you').waitFor()
+  const edit = page.getByRole('button', { name: `Edit price for ${flex}` })
+  await edit.waitFor()
+  assert.equal(await row(flex).locator('.price').innerText(), `$40.00 · ${DAY}\nedit`.replace('\n', (await row(flex).locator('.price').innerText()).includes('\n') ? '\n' : ' '))
+  assert.equal(await page.getByLabel(`Share price of ${flex}, US dollars`).count(), 0)
+  assert.equal(await edit.evaluate((e) => e === document.activeElement), true, 'focus goes to edit after saving')
+  // edit by keyboard, then cancel: the form opens filled in, and focus comes back
+  await page.keyboard.press('Enter')
+  const input = page.getByLabel(`Share price of ${flex}, US dollars`)
+  assert.equal(await input.inputValue(), '40')
+  assert.equal(await input.evaluate((e) => e === document.activeElement), true)
+  await page.keyboard.press('Escape')
+  assert.equal(await edit.evaluate((e) => e === document.activeElement), true, 'focus returns to edit')
+  // saving the same price closes the form too
+  await edit.click()
+  await page.getByRole('button', { name: `Save price for ${flex}` }).click()
+  await edit.waitFor()
   for (const [i, [query, close]] of PEERS.entries()) {
     if (i && close) await call(`/companies/${ids[i].id}/prices`, 'POST', { price_date: query === 'Varex' ? OLD : DAY, close, note: NOTE })
   }
@@ -92,6 +108,10 @@ for (const [label, viewport, extra] of [
   await row('HNI CORP').getByText(/no share price entered/i).first().waitFor()
   await row('HNI CORP').getByText(/SEC financial data not downloaded\./).waitFor()
   await page.getByText('SEC_USER_AGENT=').waitFor()
+  // amber for what could change a company's value, grey for routine notes
+  await row(flex).locator('[data-flags="warning"]').getByText(/dilution missing/i).waitFor()
+  await row('TEGNA').locator('[data-flags="routine"]').getByText(/EV item not reported/i).waitFor()
+  assert.equal(await page.locator('[data-flags="warning"]').getByText(/EV item not reported|no finance leases reported|no debt reported/i).count(), 0)
 
   // summary and implied value against plain arithmetic on the multiples shown
   const api = await call(`/screens/${screen.id}/valuation`)
@@ -112,6 +132,21 @@ for (const [label, viewport, extra] of [
   await row(flex).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
   await shot('2-valuation')
   await shot('3-full', true)
+
+  // the working figures of the hand example, as the inputs show them
+  const panelText = async (metric, value, ...steps) => {
+    await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show inputs` }).click()
+    const dialog = page.getByRole('dialog', { name: 'Inputs of a figure' })
+    for (const step of steps) await dialog.getByRole('button', { name: `Inputs of ${step}` }).click()
+    const text = await dialog.innerText()
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    return text
+  }
+  assert.match(await panelText('EV/Revenue', '0.4x'), /\$462\.7m/)
+  assert.match(await panelText('EV/EBITDA', '3.7x'), /\$44\.5m/)
+  assert.match(await panelText('P/E', '5.4x'), /\$167\.9m[\s\S]*\$31\.2m/)
+  assert.match(await panelText('P/E', '5.4x', 'market cap'), /4,197,262/)
 
   // a number opens its inputs, down to the filing
   await row(flex).getByRole('button', { name: `${flex}: EV/EBITDA: 3.7x, show inputs` }).click()
@@ -231,9 +266,34 @@ for (const [label, viewport, extra] of [
   save()
   await sidebar.getByRole('link', { name: 'Valuation' }).click()
   await loaded()
-  await sidebar.getByRole('link', { name: 'Peer Finder' }).click()
-  await page.waitForURL(`**?screen=${screen.id}`)
+  // Peer Finder keeps the saved screen: from Valuation, from itself, and by way of Home
+  const kept = async () => {
+    // let the last screen’s requests finish: two at once can fail with “database is locked” (PR #12, known problems)
+    await page.waitForLoadState('networkidle')
+    await sidebar.getByRole('link', { name: 'Peer Finder' }).click()
+    await page.waitForURL(`**?screen=${screen.id}`)
+    await page.getByRole('heading', { name: screen.name }).waitFor()
+  }
+  await kept()
+  await kept()
+  await sidebar.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('heading', { name: 'Saved screens' }).waitFor()
+  await kept()
   await page.unrouteAll()
+
+  // Home lists the real saved screens, newest first, and each one opens
+  const list = (await call('/screens')).items
+  assert.deepEqual(list.map((s) => s.id), [...list.map((s) => s.id)].sort((a, b) => b - a))
+  await page.goto(APP)
+  await page.getByRole('heading', { name: 'Saved screens' }).waitFor()
+  const cards = page.locator('main li a')
+  await cards.first().waitFor()
+  assert.deepEqual(await cards.evaluateAll((all) => all.map((a) => a.getAttribute('href'))), list.map((s) => `?screen=${s.id}`))
+  await fits()
+  await shot('12-home', true)
+  await page.waitForLoadState('networkidle')
+  await page.locator(`main a[href="?screen=${screen.id}"]`).click()
+  await page.getByRole('heading', { name: screen.name }).waitFor()
   console.log(`${label} ok`)
   await context.close()
 }
