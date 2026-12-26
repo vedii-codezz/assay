@@ -28,7 +28,7 @@ export function PeerFinder({ id, onOpen, onValue, onUnsaved }: Props) {
       {id ? <Finder key={id} id={id} filters={filters} onError={setError} onValue={onValue} onUnsaved={onUnsaved} /> : <Setup filters={filters} onCreated={onOpen} onError={setError} />}
       <p className="mt-10 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-soft">
         Searches only the {filters?.companies ?? ''} companies downloaded to this computer, not every US company. Not built
-        yet: size filter and Excel Export.
+        yet: size filter.
       </p>
     </>
   )

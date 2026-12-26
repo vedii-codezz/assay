@@ -272,20 +272,23 @@ Replaces the figures of a private subject. Body: `{ "items": [{ "metric": "reven
 
 ## Excel Export
 
-Each EBITDA and net debt cell has its `review_status` beside it, and a sheet lists their `lines` with sources. A multiple is marked unverified while any status it uses is `needs_review`.
+Built. Each peer row says which of its figures need review.
 
 ### GET /screens/{screen_id}/export.xlsx
-- Query: `metric`, `basis`, `average_method` as for Valuation.
+- Query: `metric`, `average_method` as for Valuation. There is no `basis` yet: the value is from peers.
 - 200: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
 - Errors: 400, 404, 422.
 
 | Sheet | Contents |
 | --- | --- |
-| Summary | Subject inputs, chosen multiple, implied values, range and sensitivity (live formulas) |
-| Peers | Raw values, calculated columns as formulas, source beside each figure |
-| Deals | Same, for selected deals |
-| Sources | Citation list: form, accession number, passage, URL |
+| Summary | Implied values, range and sensitivity, and what needs review (formulas) |
+| Peers | Price (input), share count, enterprise value, revenue, EBITDA, net income and multiples (formulas), warnings and NA/NM reasons |
+| Valuation | Averages and quartiles, the subject's figures, implied value and leave-one-out (formulas) |
+| Precedent Deals | Every researched deal, each “needs review”, with its multiples and their averages; a screen saves no selection of deals |
+| Sources | Each input with company, period, filing, tag or line, accession number and filing link |
 
-- The range uses `QUARTILE.INC`. Sensitivity is written as formulas over one row per left-out peer or deal.
-- Flags are written beside the figures they apply to.
-- NA and NM cells hold the text `NA` or `NM` with the reason beside it, so Excel averages skip them.
+- Inputs are blue, formulas black. A new share price on Peers (or the subject's on Valuation) moves every result that uses it. Warnings, review marks and NA reasons are as exported.
+- The quartiles use `QUARTILE`, the same as `QUARTILE.INC`.
+- NA and NM cells hold the text `NA` or `NM`, so Excel's averages skip them.
+- Text is stored as text, so nothing from a filing or a person runs as a formula.
+- `python -m scripts.check_export` recalculates a real workbook in LibreOffice and compares it with the app.

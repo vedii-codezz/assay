@@ -63,9 +63,11 @@ Only companies whose SEC data is in the cache have financials. To fetch a peer's
 SEC_USER_AGENT="Your Name you@example.com" .venv/bin/uvicorn api.main:app
 ```
 
+**Excel Export:** “Export to Excel” on Valuation downloads a workbook with live formulas and a source for each input. Reinstall the requirements (`api/requirements.txt`) after updating.
+
 Precedent Deals: 20 operating-company deals from merger proxies, each "needs review", with EV/Revenue, EV/EBITDA and a date filter.
 
-**Not built:** size filter, passages for company and deal figures in the Source Trail panel, verifying a figure, Excel Export, login. It searches only the downloaded companies.
+**Not built:** size filter, passages for company and deal figures in the Source Trail panel, verifying a figure, login. It searches only the downloaded companies.
 
 ## LTM financials
 

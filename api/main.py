@@ -9,13 +9,13 @@ from datetime import date, datetime, timezone
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import company_data, db, deals, peers, screen_valuation
+from . import company_data, db, deals, export, peers, screen_valuation
 from .ingest.edgar import EdgarError
 
 app = FastAPI(title="ASSAY", docs_url=None, redoc_url=None)
@@ -392,6 +392,15 @@ def read_valuation(screen_id: int, metric: str = "ev_ebitda", average_method: st
         {r["metric"]: {"value": r["value"], "note": r["note"]}
          for r in con.execute("SELECT * FROM subject_inputs WHERE screen_id = ?", [screen_id])},
         metric, average_method)
+
+
+@app.get("/api/v1/screens/{screen_id}/export.xlsx")
+def export_valuation(screen_id: int, metric: str = "ev_ebitda", average_method: str | None = None,
+                     con: sqlite3.Connection = Depends(connection)):
+    """The Valuation as a workbook with live formulas, from the same figures the screen shows."""
+    book = export.workbook(read_valuation(screen_id, metric, average_method, con), deals.listing(deals.load()))
+    return Response(book, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="assay-valuation-{screen_id}-{metric}.xlsx"'})
 
 
 @app.post("/api/v1/companies/{company_id}/prices", status_code=201)

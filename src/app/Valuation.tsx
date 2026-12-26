@@ -245,7 +245,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
             Every figure built from them needs review until a person checks it.
           </p>
         </div>
-        <button className="box-btn text-[#8a8a8a] disabled:cursor-default disabled:!border-[#555] disabled:!text-[#8a8a8a]" disabled>Excel Export · coming soon</button>
+        <a className="box-btn" href={`/api/v1/screens/${id}/export.xlsx?metric=${out.metric}&average_method=${out.average_method}`} download>Export to Excel</a>
       </div>
       <div className="flex flex-wrap gap-x-10 gap-y-3">
         <Choice label="Multiple" value={metric} options={METRICS} onChange={setMetric} />
