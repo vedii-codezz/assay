@@ -15,7 +15,7 @@ BOILERPLATE = re.compile(r"(?i)website|www\.|sec\.gov|forward-looking|incorporat
 # Which shared words are worth showing. None of this touches the ranking.
 USES, USES_IF_COMMON, COMMON = 3, 10, 0.25  # a word in a quarter of the filings must be used far more to mean something
 # A word a fifth of a large industry group uses ("api" in software) does not tell its companies apart.
-# Provisional. Only large groups: in a small one such words ("drilling", "dealer") are what peers have in common.
+# Both numbers are provisional. The size cutoff leaves small groups (oil, RVs) alone; pharma loses some good words too.
 GROUP_MIN, GROUP_COMMON = 100, 0.2
 OLD_MONTHS = 18
 
