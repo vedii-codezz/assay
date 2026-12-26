@@ -875,17 +875,14 @@ def valuation(peers, subject, metric, average_method="harmonic"):
 
     ev, equity, per_share = implied(chosen)
 
-    def at_each(name, figures):
-        return [(name, f) for f in figures]
-
     loo, multiples_without = [], []
     if len(used) >= MIN_FOR_SENSITIVITY:
         for i, (name, _) in enumerate(used):
             rest = used[:i] + used[i + 1:]
             without = statistic(f"{average_method} without {name}", rest, 1,
                                 lambda v: average(v, average_method), flags)
-            loo.append(implied(without)[2])
-            multiples_without.append(("multiple_without_one", without))
+            loo.append((f"value per share without {name}", implied(without)[2]))
+            multiples_without.append((f"multiple without {name}", without))
     ends = {}
     for key, pick in (("multiple_without_low", min), ("multiple_without_high", max)):
         ends[key] = statistic(f"{pick.__name__} multiple, leaving one peer out", multiples_without, 1, pick, flags) if loo else \
@@ -895,9 +892,9 @@ def valuation(peers, subject, metric, average_method="harmonic"):
             ends[key] = derived("leave one peer out", used, na_reason="too_few_values",
                                 na_detail=f"{len(used)} usable, {MIN_FOR_SENSITIVITY} needed", unit="USD/shares")
             continue
-        stopped = next((f for f in loo if f["value"] is None), None)
+        stopped = next((f for _, f in loo if f["value"] is None), None)
         ends[key] = stopped or derived(f"{pick.__name__} value per share, leaving one peer out",
-                                       at_each("value_per_share_without_one", loo), pick(f["value"] for f in loo),
+                                       loo, pick(f["value"] for _, f in loo),
                                        unit="USD/shares")
 
     low, high = implied(q1), implied(q3)

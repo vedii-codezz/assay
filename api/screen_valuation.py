@@ -74,7 +74,7 @@ def slim(value, peers):
         return [slim(v, peers) for v in value]
     if not isinstance(value, dict):
         return value
-    repeated = value.get("name") in peers or str(value.get("name")).endswith("_without_one")
+    repeated = value.get("name") in peers or " without " in str(value.get("name"))
     return {k: slim(v, peers) for k, v in value.items() if not (k == "from" and repeated)}
 
 

@@ -61,6 +61,7 @@ The Peer Finder and Valuation endpoints below are built (`api/main.py`). Everyth
 | 404 | `not_found` | Unknown id |
 | 422 | `no_peers_selected` | Valuation or export with nothing selected |
 | 500 | `internal_error` | Unexpected failure |
+| 502 | `sec_unavailable` | SEC could not be read (400 when `SEC_USER_AGENT` is not set) |
 
 A missing or meaningless figure is not an error: it is a Figure with `status: "NA"` or `"NM"` and a `na_reason`.
 
@@ -140,7 +141,7 @@ The values the screen can filter on.
 - To check cover symbols against SEC's current list, download it once and run the loader again: a match becomes `ticker`, a symbol now belonging to another company is dropped. `curl --compressed -A "$SEC_USER_AGENT" https://www.sec.gov/files/company_tickers.json -o ~/.cache/assay-sec/company_tickers.json`
 - Each passage is a sentence of that Item 1, chosen by code; it is null if none holds a shared word. No text is generated.
 - `problem` says why nothing can be ranked (for example, the subject's Item 1 could not be read).
-- `enterprise_value` is not returned yet: there are no prices.
+- `enterprise_value` is not returned here: see Valuation.
 - Errors: 404.
 
 ### PUT /screens/{screen_id}/peers

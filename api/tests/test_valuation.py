@@ -300,7 +300,7 @@ class Averages(Check):
         self.assertEqual(count("ev_ebitda", [checked] + FOUR[1:]), {"ebitda": 4, "net_debt": 5, "share_count": 0})
 
     def test_every_input_says_its_unit(self):
-        units = {"price": "USD/shares", "value_per_share_without_one": "USD/shares", "shares_outstanding": "shares",
+        units = {"price": "USD/shares", "shares_outstanding": "shares",
                  "dilutive_shares": "shares", "share_count": "shares", "multiple": "ratio", "options_outstanding": "shares",
                  "rsus_outstanding": "shares", "option_exercise_price": "USD/shares"}
 
@@ -308,7 +308,7 @@ class Averages(Check):
             for i in f["inputs"]:
                 if "from" in i:
                     peer_multiple = i["name"] in "ABCD"  # the averages' inputs are named after the peers
-                    self.assertEqual(i["unit"], "ratio" if peer_multiple else units.get(i["name"], "currency"), i["name"])
+                    self.assertEqual(i["unit"], "ratio" if peer_multiple else units.get(i["name"], "USD/shares" if i["name"].startswith("value per share without") else "currency"), i["name"])
                     self.assertEqual(i["currency"] is None, i["unit"] in ("shares", "ratio"), i["name"])
                     walk(i["from"])
 

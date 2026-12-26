@@ -12,7 +12,7 @@ from api.tests.test_peers import READY
 
 if READY:
     from api import company_data
-    from api.ingest.edgar import Edgar
+    from api.ingest.edgar import Edgar, EdgarError
     from api.tests.test_valuation import company
 
 TODAY = date.today().isoformat()
@@ -173,6 +173,28 @@ class Valuation(unittest.TestCase):
         self.price("Echo", 10)  # 100 shares + 10 x (10 - 5) / 10 = 105
         self.assertAlmostEqual(self.valuation()["implied_value_per_share"]["value"], 800 / 105)
         self.assertEqual(self.inputs(revenue=1).status_code, 400)
+
+    def test_fetching_through_the_api(self):
+        url = f"/api/v1/companies/{self.ids['Alpha']}/financials"
+        del self.on_disk["1"]
+        with mock.patch.dict(os.environ, {"SEC_USER_AGENT": ""}):
+            r = self.client.post(url)
+            self.assertEqual((r.status_code, r.json()["error"]["code"]), (400, "sec_unavailable"))
+            self.assertIn("SEC_USER_AGENT", r.json()["error"]["message"])
+            self.assertFalse(self.valuation()["sec_configured"])
+        with mock.patch.dict(os.environ, {"SEC_USER_AGENT": "Test Agent test@example.com"}):
+            with mock.patch.object(company_data, "fetch", side_effect=EdgarError("SEC returned HTTP 503")):
+                self.assertEqual(self.client.post(url).status_code, 502)
+            with mock.patch.object(company_data, "fetch", lambda cik: self.on_disk.update({cik: figures()})):
+                self.assertEqual(self.client.post(url).status_code, 200)
+            out = self.valuation()
+        self.assertTrue(self.row(out, "Alpha")["fetched"])
+        self.assertNotIn("test@example.com", json.dumps(out))
+
+    def test_leave_one_out_names_who_was_left_out(self):
+        self.prices()
+        names = [i["name"] for i in self.valuation()["multiple_without_low"]["inputs"]]
+        self.assertIn("multiple without Delta Gauges Holdings", names)
 
     def test_summary_inputs_do_not_repeat_every_peers_tree(self):
         self.prices()

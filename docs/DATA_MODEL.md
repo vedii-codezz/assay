@@ -269,7 +269,7 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 - **Cash-only awards:** left out when the tag or member says cash. When the text speaks of cash-only awards but the tags do not show which, they are kept, `cash_settled_unclear`, needs review. "May be settled in cash" does not count.
 - **Enterprise value** is always `needs_review`.
 - **Finance leases:** the balance sheet line, else the tagged amount (total, or current plus long-term). Where the filer tags which balance sheet line holds it, an amount inside a debt line is not added again. With no amount, zero (`no_finance_leases_reported`) only if the 10-K and 10-Q were both read, tag no lease amount, and either never mention finance leases or state there are none. Otherwise NA.
-- **Entered values** (price, subject figures) need a source note, and are not used without one.
+- **Entered values** need a source note, and are not used without one. A price typed with no note gets the note "entered by you".
 - **Too few:** an average needs 1 usable multiple, sensitivity 2, the Q1 to Q3 range 4 (provisional).
 
 | Field | Formula |

@@ -74,7 +74,7 @@ for (const [label, viewport, extra] of [
   await page.reload()
   await loaded()
 
-  // worked by hand from the SEC facts (see the pull request)
+  // worked by hand from the SEC facts (docs/research/valuation-screen-example.md)
   for (const [metric, value] of [['Enterprise value', '$163.5m'], ['EV/Revenue', '0.4x'], ['EV/EBITDA', '3.7x'], ['P/E', '5.4x']]) {
     await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show inputs` }).waitFor()
   }
@@ -133,6 +133,31 @@ for (const [label, viewport, extra] of [
     await page.setViewportSize({ width: 320, height: 700 })
     await fits()
   }
+  // the fetch button, as it looks with SEC_USER_AGENT set; both answers are stubbed, SEC is never contacted
+  const errorsBefore = problems.length
+  let release, fetches = 0
+  await page.route('**/valuation?*', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), sec_configured: true } })
+  })
+  await page.route('**/financials', async (route) => {
+    if (++fetches === 1) await new Promise((r) => (release = r))
+    await route.fulfill(fetches === 1 ? { status: 502, json: { error: { code: 'sec_unavailable', message: 'SEC returned HTTP 503' } } } : { json: {} })
+  })
+  await page.reload()
+  await loaded()
+  const button = page.getByRole('button', { name: /^Fetch SEC data for HNI/ })
+  await button.click()
+  await page.getByRole('button', { name: /^Fetch SEC data for HNI/, disabled: true }).waitFor()
+  release()
+  await page.getByRole('alert').getByText('SEC returned HTTP 503').waitFor()
+  await shot('7-fetch-error')
+  const reloaded = page.waitForResponse((r) => r.url().includes('/valuation?'))
+  await button.click()
+  await reloaded
+  await page.getByRole('alert').waitFor({ state: 'detached' })
+  problems.splice(errorsBefore, problems.length, ...problems.slice(errorsBefore).filter((p) => !p.includes('502')))
+  await page.unrouteAll()
   console.log(`${label} ok`)
   await context.close()
 }
