@@ -62,10 +62,8 @@ The range runs from the peers' lower quartile to their upper quartile. The share
 ## How it works
 
 ```mermaid
-flowchart TD
-  A[SEC filings] --> B[Peers you choose]
-  B --> C[Valuation]
-  C --> D[Excel Export]
+flowchart LR
+  A[SEC<br>filings] --> B[Peers] --> C[Valuation] --> D[Excel]
   classDef box fill:#0a0a0a,stroke:#f0a23c,color:#f4ecdc
   class A,B,C,D box
 ```
