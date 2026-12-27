@@ -4,9 +4,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createMotion } from './motion.js'
 import { TRACE } from './tracer.js'
 import { can3d } from './can.ts'
-import { createBurst, RELEASE } from './burst.js'
 import { createHall } from './hall.js'
-import { SIDE, story } from './story.ts'
+import { LOW, REST as SEATS, SCREENS, SIDE, story, weightAt } from './story.ts'
+import { PAGE, SHEET, drawPage, makeSheet, makeSlab, makeWeights, onto } from './props.js'
+import { aim, between, blank, fit } from './camera.js'
 // match the Blender pictures' finish: neutral tone curve, then a 0.8 gamma
 const GRADE = '#include <colorspace_fragment>\n#ifdef TONE_MAPPING\n gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.), vec3(1.25));\n#endif\n'
 
@@ -33,6 +34,9 @@ const buildAway = (groups, signal) => new Promise((resolve, reject) => {
   worker.postMessage(groups)
 })
 
+const VARS = ['--words', '--away', '--dim', '--range', '--sample', '--hall', '--edge', '--c1', '--c2', '--c3']
+const UP = Math.PI / 180
+
 function run(root, tallQuery) {
   const $ = name => root.querySelector(`[data-part="${name}"]`)
   const off = new AbortController(), { signal } = off
@@ -49,7 +53,7 @@ function run(root, tallQuery) {
     dispatchEvent(new Event('resize'))                            // scroll-linked animations measure again
   }
   pin(true)
-  const end = () => { off.abort(); disposeView(); pin(false); delete root.dataset.live; delete root.dataset.broken; delete root.dataset.gone; for (const v of ['--burst', '--dim', '--c1', '--c2', '--c3']) root.style.removeProperty(v); root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
+  const end = () => { off.abort(); disposeView(); pin(false); delete root.dataset.live; delete root.dataset.story; delete root.dataset.gone; delete root.dataset.landed; delete root.dataset.one; $('page').removeAttribute('style'); for (const v of VARS) root.style.removeProperty(v); root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
   build().catch(e => { if (!signal.aborted) { console.warn('3D scale unavailable, keeping the still picture', e); end() } })
   return end
 
@@ -136,7 +140,7 @@ function run(root, tallQuery) {
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vNo;varying vec4 vAo;uniform float uGlow;${NOISE}${defs}`)
           .replace('#include <color_fragment>', body).replace('#include <envmap_physical_pars_fragment>', '#include <envmap_physical_pars_fragment>\n' + TRACE)
           .replace('#include <lights_fragment_begin>', `
-            vec3 wN=transformDirectionByInverseViewMatrix(normal,viewMatrix),wV=normalize(vViewPosition),wP=cameraPosition-vViewPosition;   // the camera never turns
+            vec3 wO=transpose(mat3(viewMatrix))*vViewPosition,wN=transformDirectionByInverseViewMatrix(normal,viewMatrix),wV=normalize(wO),wP=cameraPosition-wO;
             float keyLit=1.;
             if(uTrace>.5){pixel=uint(gl_FragCoord.x)+uint(gl_FragCoord.y)*8192u;
               vec3 L=normalize(vec3(-3.,4.8,1.6));if(uRest>.5)L=tilted(L,.22);
@@ -222,100 +226,149 @@ function run(root, tallQuery) {
     pass(mirrorMat, sheet)
     // the scale is drawn to `now`; at rest, frames are averaged in `sum` until the grain is gone
     const target = (samples, filter = THREE.NearestFilter) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, minFilter: filter, magFilter: filter })
-    const now2d = target(4, THREE.LinearFilter), sum = [target(0), target(0)]; sum.forEach(t => { t.depthBuffer = false })
+    const now2d = target(2, THREE.LinearFilter), sum = [target(0), target(0)]; sum.forEach(t => { t.depthBuffer = false })
     const quad = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', plain = { depthTest: false, depthWrite: false, vertexShader: quad }
     const blendMat = new THREE.ShaderMaterial({ ...plain, uniforms: { a: { value: null }, b: { value: now2d.texture }, k: { value: 1 } }, blending: THREE.NoBlending,
       fragmentShader: 'varying vec2 u;uniform sampler2D a,b;uniform float k;void main(){vec4 old=texture2D(a,u),c=texture2D(b,u);bool ok=c.r>=0.&&c.g>=0.&&c.b>=0.&&c.a>=0.&&c.r<4.&&c.g<4.&&c.b<4.;gl_FragColor=k==1.?(ok?c:vec4(0.)):mix(old,ok?c:old,k);}' })
-    const showMat = new THREE.ShaderMaterial({ ...plain, uniforms: { t: { value: null }, uP: { value: 0 }, uCore: { value: new THREE.Vector2(.5, .25) }, uRatio: { value: 1.6 }, uReach: { value: .34 } }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      fragmentShader: `varying vec2 u;uniform sampler2D t;uniform float uP;${RELEASE}void main(){vec4 c=texture2D(t,u);if(uP>0.)c*=1.-smoothstep(release(u),release(u)+.04,uP);gl_FragColor=vec4(c.rgb/max(c.a,1e-4),1.);
+    const showMat = new THREE.ShaderMaterial({ ...plain, uniforms: { t: { value: null } }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      fragmentShader: `varying vec2 u;uniform sampler2D t;void main(){vec4 c=texture2D(t,u);gl_FragColor=vec4(c.rgb/max(c.a,1e-4),1.);
         #include <tonemapping_fragment>
         ${GRADE}
         gl_FragColor=vec4(gl_FragColor.rgb*c.a,c.a);}` })
     const blend = pass(blendMat), show = pass(showMat)
-    // the brief amber light from inside, before it breaks
-    const haloMat = new THREE.ShaderMaterial({ ...plain, uniforms: { k: { value: 0 }, uCore: showMat.uniforms.uCore, uRatio: showMat.uniforms.uRatio }, transparent: true,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-      fragmentShader: 'varying vec2 u;uniform float k,uRatio;uniform vec2 uCore;void main(){vec2 d=(u-uCore)*vec2(uRatio,1.);gl_FragColor=vec4(vec3(1.,.55,.13)*k*(exp(-dot(d,d)*90.)*.75+exp(-dot(d,d)*14.)*.22),0.);}' })
-    const halo = pass(haloMat)
     await breathe(); if (signal.aborted) return
-    // ---- the pieces
-    const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 600
-    const sources = []
-    table.updateMatrixWorld(true)
-    gltf.scene.traverse(o => {
-      if (!o.isMesh || !o.visible) return
-      let part = 0
-      for (let a = o; a; a = a.parent) { if (a === beam) part = 1; if (a === hang[0]) part = 2; if (a === hang[1]) part = 3; if (part) break }
-      sources.push({ mesh: o, part, weight: o.name === 'Paper' ? .25 : 1, colour: o.name === 'Amber' ? [.75, .27, .01] : o.name === 'Paper' ? [.55, .42, .25] : [.20, .12, .045] })
-    })
-    const burst = createBurst(sources, [table, beam, ...hang], phone ? 24000 : 64000, GRADE), pieces = new THREE.Scene()
-    pieces.add(burst.points)
+    // ---- what the story brings: the writing, the weights, the slab
+    await document.fonts.ready
+    if (signal.aborted) return
+    const pageCanvas = $('page'); drawPage(pageCanvas)
+    const sheetMesh = makeSheet(pageCanvas), slab = makeSlab()
+    const weights = makeWeights(() => metal(1, true), 0)
+    const extras = [[world, slab], [hang[1], sheetMesh], ...weights.flatMap(w => [[hang[1], w.group], [hang[1], w.under]])]   // added once the scale is up
 
     // ---- size: reproduce the same crop as the pictures
     let quality = 0, view, W = 1, H = 1, settled = 0, arm = 180
     const pads2d = [$('pressL'), $('pressR')]
-    // where the pictures go: the part of the hero on screen, beside the words or under them
-    const area = () => {
-      const W = hero.clientWidth, vis = Math.min(hero.clientHeight, innerHeight), side = matchMedia(SIDE).matches
-      const [x0, x1, y0, y1] = side ? [W * .37, W * .97, Math.max(vis * .13, 84), vis * .95] : [W * .04, W * .96, Math.min(vis * .36, 250), vis - 24]
-      return { x0, x1, y0, y1, vis, a: (x1 - x0) / (y1 - y0) }
+    // where the hanger pivots are at a given beam tilt, and the shots, worked out once per size
+    const pivot = (side, tilt) => V(side * .6 * Math.cos(tilt) + .0095 * Math.sin(tilt), .8 + side * .6 * Math.sin(tilt) - .0095 * Math.cos(tilt), 0)
+    const from3 = (yaw, pitch) => V(Math.sin(yaw * UP) * Math.cos(pitch * UP), Math.sin(pitch * UP), Math.cos(yaw * UP) * Math.cos(pitch * UP))
+    let shots
+    const now3d = blank(), mid = blank()
+    const frame3d = () => {
+      // the free part of the screen for the object, beside the words or under them
+      const vis = Math.min(hero.clientHeight, innerHeight), side = matchMedia(SIDE).matches, top = H - vis
+      const box = (x0, x1, y0, y1) => [W * x0, W * x1, top + vis * y0, top + vis * y1]
+      const c = CAMS[view], opening = { target: V(c.at[0], c.at[1], 0), turn: new THREE.Quaternion(), dist: c.at[2] }
+      const half = 18 / c.lens, k = Math.max(W / c.w, H / c.h), right = half * W / (c.w * k), hh = half * c.h / c.w
+      const low = 2 * half * c.shift - hh, high = low + 2 * hh * H / (c.h * k)
+      Object.assign(opening, { wide: 2 * right * opening.dist, ox: 0, oy: (low + high) / 2 / (2 * right) })
+      const paperAt = pivot(1, LOW), amberAt = pivot(-1, 0).add(V(-.014, -.49, .007))
+      // the whole scale: the rims of both pans, level, as far out as the metal goes
+      const scalePoints = [V(0, 1.02, 0), V(-.25, 0, .25), V(.25, 0, .25)]
+      for (const end of [-1, 1]) for (const [x, z] of [[.275, 0], [-.275, 0], [0, .275], [0, -.275]]) scalePoints.push(pivot(end, 0).add(V(x, -.56, z)))
+      // close on the paper pan and the end of the beam; the camera holds still, so the pan is seen to sink
+      const closePoints = [pivot(1, LOW).add(V(.3, -.56, 0)), pivot(1, LOW).add(V(-.3, -.56, 0)), pivot(1, 0).add(V(0, -.6, .3)), pivot(1, LOW).add(V(0, -.03, 0))]
+      shots = {
+        opening,
+        page: fit(SHEET.map(p => V(...p).add(paperAt)), from3(0, 68), .36, side ? box(.43, .98, .12, .9) : box(.03, .97, .34, .84), W, H),
+        close: fit(closePoints, from3(0, 27), 2.2, side ? box(.48, .97, .1, .94) : box(.03, .97, .46, .92), W, H),
+        weigh: fit(scalePoints, from3(0, 15), 4, side ? box(.38, .99, .1, .93) : box(.015, .985, .54, .9), W, H),
+        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-6, 14), 1.5, side ? box(.35, .62, .2, .86) : box(.14, .86, .24, .59), W, H),
+      }
+    }
+    const shoot = () => {
+      const s = told
+      between(shots.opening, shots.page, s.toPage, now3d)
+      if (s.toWeigh) between(shots.page, shots.close, s.toWeigh, now3d)
+      if (s.toWide) between(shots.close, shots.weigh, s.toWide, now3d)
+      if (s.toValue) { between(shots.weigh, shots.value, s.toValue, now3d); now3d.target.y += .22 * Math.sin(Math.PI * s.toValue) }   // along the beam
+      if (s.toEnd) { between(shots.value, shots.opening, s.toEnd, mid); between(mid, mid, 0, now3d) }
+      aim(cam, now3d, W, H)
+      gl.toneMappingExposure = .98 - .3 * s.toPage * (1 - s.toWeigh)     // the pan close up would outshine the page
+      const e = V(0, FLOOR, .43).project(cam), up = V(0, 1 + FLOOR, .43).project(cam)
+      mirrorMat.uniforms.edge.value = e.y / 2 + .5; mirrorMat.uniforms.unit.value = (up.y - e.y) / 2
+      mirrorMat.uniforms.gain.value = 1 - s.away
     }
     const resize = () => {
       W = hero.clientWidth; H = hero.clientHeight
       const name = tall.matches ? 'tall' : 'wide'
       if (view !== name) { view = name; const src = `/scale-${name}-hall.webp`; if (backdrop.getAttribute('src') !== src) backdrop.src = src }
-      const c = CAMS[name], half = 18 / c.lens, k = Math.max(W / c.w, H / c.h), n = .5
-      const right = half * W / (c.w * k), hh = half * c.h / c.w, bottom = 2 * half * c.shift - hh, top = bottom + 2 * hh * H / (c.h * k)
-      cam.position.set(...c.at); cam.near = n; cam.far = 30
-      cam.projectionMatrix.makePerspective(-right * n, right * n, top * n, bottom * n, n, 30); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld()
+      frame3d()
+      aim(cam, shots.opening, W, H)
       const dpr = Math.min(devicePixelRatio, [2, 1.25, 1, 1][quality], Math.max(1, Math.sqrt(2.6e6 / (W * H))))   // big sharp screens start at a size most graphics chips can trace
-      gl.setPixelRatio(dpr); gl.setSize(W, H, false); pillars.resize(W, H); pillars.draw(cam, rolled); frozen = null
-      const core = V(0, .42, 0).project(cam); showMat.uniforms.uCore.value.set(core.x / 2 + .5, core.y / 2 + .5); showMat.uniforms.uRatio.value = W / H
-      showMat.uniforms.uReach.value = burst.uniforms.uReach.value = V(.6, .29, 0).project(cam).x * W / 2 * 1.66 / H   // by the scale's width on screen
-      burst.uniforms.uCore.value.copy(showMat.uniforms.uCore.value); burst.uniforms.uRatio.value = W / H; burst.uniforms.uPx.value = Math.max(2, (phone ? 2.6 : 2.3) * dpr * Math.min(1.3, Math.max(W, H) / 1200))
+      gl.setPixelRatio(dpr); gl.setSize(W, H, false); pillars.resize(W, H)
       const f = quality ? .35 : .5; rt.setSize(Math.ceil(W * dpr * f), Math.ceil(H * dpr * f)); for (const t of [now2d, ...sum]) t.setSize(canvas.width, canvas.height)
-      const e = V(0, FLOOR, .43).project(cam), up = V(0, 1 + FLOOR, .43).project(cam)
-      mirrorMat.uniforms.edge.value = e.y / 2 + .5; mirrorMat.uniforms.unit.value = (up.y - e.y) / 2
       arm = V(.6, .29, 0).project(cam).x * W / 2                 // drag this far to turn one radian
       pads2d.forEach((b, i) => { const p = V(i ? .6 : -.6, .29, 0).project(cam), r = V((i ? .6 : -.6) + .3, .29, 0).project(cam)
         b.style.left = (p.x * .5 + .5) * 100 + '%'; b.style.top = (.5 - p.y * .5) * 100 + '%'; b.style.width = b.style.height = (r.x - p.x) * W + 'px' })
-      const { x0, x1, y0, y1, vis, a } = area()
-      const reach = (y1 - y0) / 2
-      burst.uniforms.uBox.value.set((x0 + x1) / W - 1, 1 - 2 * (H - vis + y0 + reach) / H, 2 * reach / W, 2 * reach / H)
-      burst.layout(a)
-      burst.uniforms.uDot.value = Math.max(1.6, (phone ? 1.35 : 1.7) * dpr * reach / 360)
+      shoot(); hall()
       settled = 0; scrolled(); wake()
     }
 
     // ---- drawing: only while something moves
     let running = false, looping = false, last = 0, seen = true, hot = 0, slow = 0, count = 0
-    let ready = false, p = 0, goal = 0, frozen = null, rolled = 0, screens = 4.5, told = story(0)
-    const pointer = [0, 0]
+    let ready = false, p = 0, goal = 0, kept = null, rolled = 0, told = story(0)
     const pose = () => {
-      table.rotation.set(move.tip, move.turn, 0); beam.rotation.z = move.tilt
-      hang.forEach((h, i) => h.rotation.set(move.swing[i][0], 0, -move.tilt + move.swing[i][1]))
-      glowAmount.value += ((hot === -1 ? 1.3 : 1) - glowAmount.value) * .12; glow.intensity = .55 * glowAmount.value
-      lit.value += ((hot === 1 ? .14 : 0) - lit.value) * .12; part.Paper.material.emissiveIntensity = lit.value
+      const s = told, k = s.front, was = kept ?? move                 // the story starts from however the visitor left it
+      const turn = kept ? Math.atan2(Math.sin(kept.turn), Math.cos(kept.turn)) : move.turn, tilt = was.tilt + (s.tilt - was.tilt) * k
+      table.rotation.set(was.tip * (1 - k), turn * (1 - k), 0); beam.rotation.z = tilt
+      hang.forEach((h, i) => h.rotation.set(was.swing[i][0] * (1 - k), 0, -tilt + was.swing[i][1] * (1 - k) + (i ? s.sway : 0)))
+      if (kept) { glowAmount.value = s.glow; lit.value = 0 }
+      else {
+        glowAmount.value += ((hot === -1 ? 1.3 : 1) - glowAmount.value) * .12
+        lit.value += ((hot === 1 ? .14 : 0) - lit.value) * .12
+      }
+      glow.intensity = .55 * glowAmount.value; part.Paper.material.emissiveIntensity = lit.value
+      sheetMesh.material.opacity = s.ink; sheetMesh.visible = s.ink > 0
+      // close up it has to match the flat page laid over it, so the tone curve is undone for it (numbers solved for #eee3ca at this exposure)
+      const near = s.toPage * (1 - s.toWeigh)
+      sheetMesh.material.color.setRGB(.89 + .91 * near, .79 + 1.05 * near, .63 + 1.32 * near)
+      slab.material.forEach(m => m.opacity = s.away); slab.visible = s.away > 0
+      weights.forEach((w, i) => {
+        const at = weightAt(i, (kept ? p : 0) * length)
+        w.group.visible = w.under.visible = at.show > 0
+        w.group.position.set(at.x, at.y, at.z); w.under.position.set(at.x, SEATS[i][1] + .0002, at.z)
+        w.fade(at.show); w.under.material.opacity = at.show * Math.max(0, 1 - (at.y - SEATS[i][1]) * 7)
+      })
     }
     // the object buttons ride on the amber and the paper; where they overlap, the farther one fades
     const place = () => {
       const seenAt = [part.Amber, part.Paper].map(o => { const p = o.getWorldPosition(V(0, 0, 0)), far = p.distanceTo(cam.position); p.project(cam); return { x: (p.x * .5 + .5), y: (.5 - p.y * .5), far } })
       spots.forEach((b, i) => { const p = seenAt[i], q = seenAt[1 - i]; b.style.left = p.x * 100 + '%'; b.style.top = p.y * 100 + '%'; b.style.bottom = 'auto'
         b.toggleAttribute('data-far', p.far > q.far && Math.hypot((p.x - q.x) * W, (p.y - q.y) * H) < 44) })
+      pageCanvas.style.opacity = told.sharp
+      pageCanvas.style.visibility = told.sharp > 0 ? 'visible' : 'hidden'
+      if (told.sharp > 0) pageCanvas.style.transform = onto(PAGE.w, PAGE.h, SHEET.map(c => {
+        const q = hang[1].localToWorld(V(c[0], c[1] + .0004, c[2])).project(cam)
+        return [(q.x * .5 + .5) * W, (.5 - q.y * .5) * H]
+      }))
     }
     const REST = 96                                             // frames averaged once it stops
     let turnwise = 0, began = 0
+    // from 1.3 screens the pillars are seen from where the story began, so they stay standing behind the close shots
+    const hallCam = new THREE.PerspectiveCamera()
+    const hall = () => {
+      if (!shots || told.toWeigh === 0) return pillars.draw(cam, rolled)
+      aim(hallCam, shots.opening, W, H); pillars.draw(hallCam, rolled)
+    }
     const mirror = () => {
+      if (told.away === 1) return void (rays.uTrace.value = +(quality < 3), gl.setRenderTarget(rt), gl.clear(), world.updateMatrixWorld())
+      const off = [slab, sheetMesh, ...weights.flatMap(w => [w.group, w.under])].filter(o => o.visible)
+      off.forEach(o => o.visible = false)
       world.scale.y = -1; world.position.y = 2 * FLOOR; block.visible = true; rays.uTrace.value = 0
       const lit = [key.intensity, glow.intensity]; key.intensity = glow.intensity = 0   // these would light the mirrored undersides
       gl.setRenderTarget(rt); gl.clear(); gl.render(scene, cam)
       world.scale.y = 1; world.position.y = 0; block.visible = false; rays.uTrace.value = +(quality < 3); [key.intensity, glow.intensity] = lit
+      off.forEach(o => o.visible = true)
       world.updateMatrixWorld()
     }
     const present = t => { showMat.uniforms.t.value = t.texture; gl.setRenderTarget(null); gl.clear(); gl.render(sheet, flat); gl.render(show, flat) }
     const draw = all => {
       pose()
-      const small = all || !move.turning ? 1 : Math.min(1, Math.sqrt(1.5e6 / (canvas.width * canvas.height)))   // fewer pixels while it moves on big screens
+      // fewer pixels while it moves on big screens; fewer still in the story, where the camera is close and tracing costs most (it sharpens at rest)
+      // fewest pixels while the camera travels; more while it holds, so the engraving stays sharp as the weights land
+      const travelling = ['toPage', 'toWeigh', 'toWide', 'toValue', 'toEnd'].some(k => told[k] > 0 && told[k] < 1)
+      const budget = p !== goal ? (travelling ? 4e5 : 6.5e5) : move.turning && !all ? 1.5e6 : 0
+      const small = budget ? Math.min(1, Math.sqrt(budget / (canvas.width * canvas.height))) : 1
       now2d.setSize(Math.round(canvas.width * small), Math.round(canvas.height * small))
       if (all || ++turnwise % 2) mirror(); else world.updateMatrixWorld()
       place()
@@ -334,16 +387,19 @@ function run(root, tallQuery) {
     const frame = now => {
       const ms = now - last; last = now
       if (quality < 2) rolled += Math.min(ms, 100) / 1000          // slow devices keep the pillars still
-      pillars.draw(cam, rolled)
-      if (p !== goal) { p += (goal - p) * Math.min(1, ms / 1000 * 14); if (Math.abs(goal - p) < .002) p = goal; broken() }
-      if (p > 0) return pieceFrame(ms)
+      const moved = p !== goal
+      if (moved) { p += (goal - p) * Math.min(1, ms / 1000 * 9); if (Math.abs(goal - p) < .0008) p = goal; advance(); running = true; settled = 0 }
+      hall()
       if (!running) return
-      move.advance(Math.min(ms / 1000, .05)); stats.frames++
-      if (move.still && Math.abs(glowAmount.value - (hot === -1 ? 1.3 : 1)) < .004 && Math.abs(lit.value - (hot === 1 ? .14 : 0)) < .002) { if (quality > 2 ? (draw(true), true) : refine()) { running = false; stats.refined = true } return }
+      if (!kept) move.advance(Math.min(ms / 1000, .05))
+      stats.frames++
+      const quiet = kept ? !moved : move.still && Math.abs(glowAmount.value - (hot === -1 ? 1.3 : 1)) < .004 && Math.abs(lit.value - (hot === 1 ? .14 : 0)) < .002
+      if (quiet) { if (quality > 2 ? (draw(true), true) : refine()) { running = false; stats.refined = true } return }
       stats.refined = false; draw()
       if (ms > 0 && ms < 400) { stats.ms = stats.ms * .92 + ms * .08; count++; slow = ms > 30 ? slow + ms / 30 : Math.max(0, slow - 1) }
       if (held === null && count > 12 && slow > 30) {                            // too slow: lower the detail twice, then stop tracing rays, then keep the still picture
         slow = count = 0
+        if (quality === 3 && kept) return                                        // never drop the page out from under a reader mid-story
         if (++quality > 3) { console.warn('3D scale too slow here, using the still picture'); return end() }
         resize()
       }
@@ -351,47 +407,35 @@ function run(root, tallQuery) {
     const loop = () => { if (!ready || looping || !seen || document.hidden || signal.aborted) return; looping = true; last = performance.now(); gl.setAnimationLoop(frame) }
     const halt = () => { looping = false; gl.setAnimationLoop(null) }
     const wake = () => { if (!running && seen && !signal.aborted) { running = true; settled = 0 } loop() }
-    // ---- the burst follows the scroll; 0 is the whole scale, 1 the end of the pinned stretch
+    // ---- the story follows the scroll; 0 is the opening, 1 the end of the pinned stretch
+    let length = SCREENS
     const scrolled = () => {
-      const length = root.offsetHeight - innerHeight, top = -root.getBoundingClientRect().top
-      screens = Math.max(1, length - 16) / innerHeight
-      goal = length > 0 ? Math.max(0, Math.min(1, (top - 16) / (length - 16))) : 0   // a nudge of a few pixels leaves it whole
+      const run = root.offsetHeight - innerHeight, top = -root.getBoundingClientRect().top
+      length = Math.max(1, run - 16) / innerHeight
+      // one "sample data" label at a time: the story's steps aside once the next section's is on screen
+      const next = root.nextElementSibling?.querySelector('.sample')
+      root.toggleAttribute('data-one', !!next && next.getBoundingClientRect().top < innerHeight)
+      goal = run > 0 ? Math.max(0, Math.min(1, (top - 16) / (run - 16))) : 0      // a nudge of a few pixels leaves it as it was
       loop()
     }
-    const broken = () => {
-      told = story(p * screens)
-      root.style.setProperty('--burst', told.burst.toFixed(3))
-      root.style.setProperty('--dim', told.dim.toFixed(3))
-      told.captions.forEach((o, i) => root.style.setProperty(`--c${i + 1}`, o.toFixed(3)))
-      root.toggleAttribute('data-gone', seen && told.burst > .12)                // off screen they stay reachable
-      if (p > 0 === root.hasAttribute('data-broken')) return
-      root.toggleAttribute('data-broken', p > 0)
-      if (p > 0) {                                                // hold the pose, keep one good picture of it
+    const advance = () => {
+      told = story(p * length)
+      for (const [name, v] of [['words', told.words], ['away', told.away], ['dim', told.dim], ['range', told.range], ['sample', told.sample], ['hall', told.hall], ['edge', told.edge], ...told.captions.map((o, i) => [`c${i + 1}`, o])])
+        root.style.setProperty(`--${name}`, v.toFixed(3))
+      root.dataset.landed = told.landed
+      root.toggleAttribute('data-gone', seen && told.words < .1)                // off screen they stay reachable
+      if (p > 0 && !kept) {                                                     // remember the pose, to give it back
         if (held !== null) drop({ type: 'pointercancel' })
         move.free(); hover(0); pick = 0; canvas.classList.remove('turning')
-        root.dispatchEvent(new Event('broken'))
-      } else { frozen = null; showMat.uniforms.uP.value = 0; mirrorMat.uniforms.gain.value = 1; wake() }
+        kept = { turn: move.turn, tip: move.tip, tilt: move.tilt, swing: move.swing.map(a => [...a]) }
+        root.toggleAttribute('data-story', true); root.dispatchEvent(new Event('story'))
+      } else if (p === 0 && kept) { kept = null; root.toggleAttribute('data-story', false); wake() }
+      shoot()
     }
-    const pieceFrame = ms => {
-      if (!frozen) {
-        if (settled > REST) frozen = sum[0].texture
-        else { draw(true); frozen = now2d.texture }
-        ;[table, beam, ...hang].forEach((o, i) => burst.uniforms.uPart.value[i].copy(o.matrixWorld))
-      }
-      const uP = told.burst, step = (a, b) => { const t = Math.max(0, Math.min(1, (uP - a) / (b - a))); return t * t * (3 - 2 * t) }
-      const u = burst.uniforms
-      u.uP.value = showMat.uniforms.uP.value = uP; u.uStage.value = told.stage; u.tFrame.value = frozen; u.uTime.value += Math.min(ms, 100) / 1000
-      u.uTurn.value.x += (pointer[0] * .13 - u.uTurn.value.x) * Math.min(1, ms / 250)
-      u.uTurn.value.y += (pointer[1] * .08 - u.uTurn.value.y) * Math.min(1, ms / 250)
-      burst.points.geometry.setDrawRange(0, Math.round(burst.points.geometry.attributes.position.count * (quality ? .65 : 1)))
-      mirrorMat.uniforms.gain.value = 1 - step(.1, .32)
-      haloMat.uniforms.k.value = step(.01, .08) * (1 - step(.1, .3))
-      gl.setRenderTarget(null); gl.clear()
-      gl.render(sheet, flat)
-      if (uP < .6) { showMat.uniforms.t.value = frozen; gl.render(show, flat); gl.render(halo, flat) }
-      gl.render(pieces, cam)
-    }
-    const stats = window.scaleStats = { frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get stage() { return told.stage }, get triangles() { return gl.info.render.triangles } }
+    // where the two ends of the beam are on screen, amber's first: the checks read the tilt as a visitor sees it
+    const ends = () => [-.6, .6].map(x => { const q = beam.localToWorld(V(x, 0, 0)).project(cam); return [(q.x * .5 + .5) * W, (.5 - q.y * .5) * H] })
+    const stats = window.scaleStats = { ends, frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get story() { return told },
+      get pose() { return [table.rotation.x, table.rotation.y, beam.rotation.z, ...hang.map(h => h.rotation.z), ...weights.flatMap(w => [+w.group.visible, ...w.group.position.toArray()])] }, get camera() { return [...cam.position.toArray(), ...cam.quaternion.toArray(), ...cam.projectionMatrix.elements] }, get triangles() { return gl.info.render.triangles } }
 
     // ---- pointer: sideways drag turns, a press on a pan tips. Vertical swipes stay with the page.
     const ray = new THREE.Raycaster(), pt = new THREE.Vector2()
@@ -444,7 +488,6 @@ function run(root, tallQuery) {
       on(b, 'click', () => { down(); up() })                    // assistive tools send a plain click
     })
     on(window, 'scroll', scrolled, { passive: true })
-    on(window, 'pointermove', e => { if (e.pointerType === 'mouse') { pointer[0] = e.clientX / innerWidth * 2 - 1; pointer[1] = e.clientY / innerHeight * 2 - 1 } }, { passive: true })
     on(document, 'visibilitychange', () => document.hidden ? halt() : loop())
     on($('turn'), 'focus', e => { e.target.value = wrap(move.turnTo) })   // a glide moves on after the last drag
     on($('turn'), 'input', e => { move.face(e.target.value * Math.PI / 180); used(); wake() })
@@ -452,26 +495,24 @@ function run(root, tallQuery) {
     on(canvas, 'webglcontextlost', e => { e.preventDefault(); if (!signal.aborted) end() })
 
     // every shader, for the target it will draw to, compiled in the background: left to the first draw they freeze the page
-    for (const [scene_, camera, into] of [[scene, cam, rt], [scene, cam, now2d], [sheet, flat, null], [show, flat, null], [halo, flat, null], [blend, flat, sum[0]], [pieces, cam, null]]) {
+    for (const [scene_, camera, into] of [[scene, cam, rt], [scene, cam, now2d], [sheet, flat, null], [show, flat, null], [blend, flat, sum[0]]]) {
       gl.setRenderTarget(into)
       await gl.compileAsync(scene_, camera)
       if (signal.aborted) return
     }
     await pillars.compile(cam)
     await breathe(); if (signal.aborted) return
-    burst.layout(area().a)
-    await breathe(); if (signal.aborted) return
     resize(); await backdrop.decode()
     await breathe(); if (signal.aborted) return
     const ro = new ResizeObserver(resize); ro.observe(hero); ro.observe(root)
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; scrolled()
-      if (seen) wake(); else { halt(); p = goal; broken() } }); io.observe(root)
+      if (seen) wake(); else { halt(); p = goal; advance(); settled = 0; running = true } }); io.observe(root)
     signal.addEventListener('abort', () => { ro.disconnect(); io.disconnect() })
     // the first use of each pass uploads its data: one at a time, so the page stays answering
     for (const first of [
       () => { pose(); mirror() },
       () => { gl.setRenderTarget(now2d); gl.clear(); gl.render(scene, cam) },
-      () => { gl.setRenderTarget(null); gl.render(halo, flat); gl.render(pieces, cam) },   // and the points, before the first scroll
+      () => { gl.setRenderTarget(null); gl.render(show, flat) },
     ]) {
       first(); await gpuDone()
       if (signal.aborted) return
@@ -481,5 +522,18 @@ function run(root, tallQuery) {
     root.dataset.live = ''; $('controls').hidden = $('hint').hidden = false
     scrolled(); wake()
     setTimeout(() => { if (!signal.aborted && held === null && !p) { move.pressPan(-1); move.release(); wake() } }, 1100)   // one small dip shows that it moves
+    // what the story adds: nothing on the first screen needs it, so it neither delays that nor lengthens its freeze
+    const spare = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })
+    for (const [parent, o] of extras) {
+      await breathe(); if (signal.aborted) return
+      parent.add(o)
+      gl.setRenderTarget(spare); const compiled = gl.compileAsync(o, cam, scene); gl.setRenderTarget(null)
+      await compiled
+      if (signal.aborted) return
+      const was = o.visible; o.visible = true
+      gl.setRenderTarget(spare); gl.render(scene, cam); gl.setRenderTarget(null); o.visible = was     // its upload, before the first scroll
+    }
+    spare.dispose()
+    stats.ready = true; if (p) { running = true; settled = 0 }
   }
 }
