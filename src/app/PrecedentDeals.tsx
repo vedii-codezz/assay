@@ -37,6 +37,8 @@ export function PrecedentDeals() {
           Every deal <strong className="font-normal text-white">needs review</strong>: no person has checked it.
           A deal marked called off is shown but left out of every average and range.
           EBITDA is operating income plus depreciation and amortisation.
+          Net debt here does not subtract short-term investments or marketable securities, unlike Valuation,
+          so a target that held them has a higher enterprise value and multiples than on Valuation’s basis.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3 text-sm">
