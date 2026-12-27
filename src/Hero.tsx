@@ -8,7 +8,8 @@ import { useGSAP } from '@gsap/react'
 import './hero.css'
 import { Modal } from './ui.tsx'
 import { can3d } from './scale/can.ts'
-import { shapes } from './scale/shapes.ts'
+import { peers, subject } from './sampleData.ts'
+import { usd, valuation } from './valuation.ts'
 
 // keep in step with the same query in hero.css
 const TALL = '(max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait)'
@@ -25,26 +26,29 @@ const SPOTS = [
   },
 ]
 
-const STORY = [
-  { line: 'find the companies like it.', shape: 'peers', alt: 'Dots: one company linked to about twenty others like it, in a wider field' },
-  { line: 'see where every number comes from.', shape: 'page', alt: 'Dots: a filing page with a table and one highlighted line' },
-  { line: 'know what it’s really worth.', shape: 'chart', alt: 'Dots: a chart of four ranges with one line crossing them' },
-] as const
+const LINES = ['see where every number comes from.', 'weigh it against companies like it.', 'know what it’s really worth.']
+const WEIGHED = peers.slice(0, 5).map((p) => p.name.split(' ')[0]) // the names engraved on the weights
+const STILLS = [
+  { name: 'source', alt: 'A sample filing page on the paper pan of the scale: a heading, lines of text and a small table with one line lit amber' },
+  { name: 'weigh', alt: `The scale level, with five brass weights engraved ${WEIGHED.join(', ')} beside the paper` },
+  { name: 'value', alt: 'The amber on its pan, glowing warmly' },
+]
 
-/** Without the 3D the same three pictures are drawn once, flat. */
-function Still({ shape, alt }: { shape: 'peers' | 'page' | 'chart'; alt: string }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const g = ref.current?.getContext('2d')
-    if (!g) return
-    const points = shapes(14000, 1.25)[shape]
-    for (let i = 0; i < points.length; i += 4) {
-      const [x, y, , tone] = points.subarray(i, i + 4)
-      g.fillStyle = tone > 0.8 ? '#ffe6a3' : tone > 0.6 ? '#f0a23c' : tone > 0.25 ? '#c4a56c' : '#5c4320'
-      g.fillRect(400 + x * 300, 320 - y * 300, 1.8, 1.8)
-    }
-  }, [shape])
-  return <canvas ref={ref} width={800} height={640} role="img" aria-label={alt} />
+/** The sample company's implied value per share at the peers' Q1, harmonic mean and Q3. */
+function Range() {
+  const v = valuation(peers, subject, 'evEbitda', 'harmonic')
+  return (
+    <dl className="range">
+      <p className="sample">Implied value per share</p>
+      <p className="sample pb-2">{subject.name} · EV/EBITDA</p>
+      {([['high', v.high], ['middle', v.perShare], ['low', v.low]] as const).map(([name, n]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{usd(n)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
 export function Hero() {
@@ -77,11 +81,11 @@ export function Hero() {
     fade()
     query.addEventListener('change', change)
     addEventListener('scroll', fade, { passive: true })
-    root.addEventListener('broken', close)
+    root.addEventListener('story', close)
     return () => {
       query.removeEventListener('change', change)
       removeEventListener('scroll', fade)
-      root.removeEventListener('broken', close)
+      root.removeEventListener('story', close)
     }
   }, [])
 
@@ -140,7 +144,7 @@ export function Hero() {
         </div>
         <div className="hero-fade" />
       </div>
-      <div className="hero-words" onFocus={() => ref.current!.hasAttribute('data-broken') && scrollTo({ top: 0, behavior: 'instant' })}>
+      <div className="hero-words" onFocus={() => ref.current!.hasAttribute('data-story') && scrollTo({ top: 0, behavior: 'instant' })}>
         <h1>
           <span className="block">know what it’s</span> <span className="block">really worth.</span>
         </h1>
@@ -181,23 +185,41 @@ export function Hero() {
         </div>
       </Modal>
       {pin && (
-        <div className="hero-story">
-          {STORY.map(({ line }, i) => (
-            <h2 key={line} style={{ opacity: `var(--c${i + 1}, 0)` }}>{line}</h2>
-          ))}
-        </div>
+        <>
+          <canvas className="story-page" data-part="page" role="img" aria-label={STILLS[0].alt} />
+          <div className="hero-story">
+            {LINES.map((line, i) => (
+              <div key={line} className="story-line" style={{ opacity: `var(--c${i + 1}, 0)` }}>
+                <h2>{line}</h2>
+                {i === 1 && (
+                  <p className="story-names">
+                    {WEIGHED.map((n) => (
+                      <span key={n}>{n}</span>
+                    ))}
+                  </p>
+                )}
+              </div>
+            ))}
+            <div className="story-range">
+              <Range />
+            </div>
+            <p className="story-sample sample">Sample data</p>
+          </div>
+        </>
       )}
     </section>
       {pin && <span id="story" className="story-mark" />}
     </div>
     {!pin && (
       <section id="story" className="story-still">
-        {STORY.map(({ line, shape, alt }) => (
-          <div key={shape}>
+        {LINES.map((line, i) => (
+          <div key={line}>
+            <img src={`/story-${STILLS[i].name}.jpg`} alt={STILLS[i].alt} width={1200} height={900} loading="lazy" />
             <h2>{line}</h2>
-            <Still shape={shape} alt={alt} />
+            {i === 2 && <Range />}
           </div>
         ))}
+        <p className="sample">Sample data</p>
       </section>
     )}
     </>
