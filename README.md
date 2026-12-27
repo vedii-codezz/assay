@@ -1,96 +1,128 @@
-# ASSAY
+<p align="center">
+  <a href="https://assay-tan.vercel.app"><img src="docs/readme/scale.gif" width="100%" alt="A brass balance scale in a dark stone hall, turning slowly. One pan holds a piece of amber, the other a stack of paper. Opens the ASSAY landing page."></a>
+</p>
 
-**know what it's really worth.**
+<h1 align="center">ASSAY</h1>
 
-ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
+<p align="center">Value a company against its peers, and see where the numbers come from.</p>
 
-**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and a first Valuation screen for the peers you include. The app’s Home lists your saved screens.
+<p align="center">
+  <a href="https://assay-tan.vercel.app">Landing page</a> ·
+  <a href="#a-real-example">Example</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="#limits">Limits</a> ·
+  <a href="docs/SPEC.md">Spec</a>
+</p>
 
-## Users
+The app runs on your own computer. Only the landing page is online, and it uses fictional sample data.
 
-Analysts who build comps, and associates who review them, at boutique banks and small deal teams.
+<table>
+  <tr>
+    <td width="33%"><img src="docs/readme/source.jpg" alt="A fictional sample filing page lying on one pan of the scale, with the operating income line lit amber"></td>
+    <td width="33%"><img src="docs/readme/weigh.jpg" alt="The scale level, with three brass weights named after fictional sample companies"></td>
+    <td width="33%"><img src="docs/readme/value.jpg" alt="The piece of amber glowing on its pan"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Source</b><br>See where a number comes from.</td>
+    <td align="center"><b>Weigh</b><br>Compare it with companies like it.</td>
+    <td align="center"><b>Value</b><br>Read off a range.</td>
+  </tr>
+</table>
 
-## Problem
+<p align="center"><sub>Stills from the landing page. Companies and figures shown in them are sample data.</sub></p>
 
-Comps and precedents take hours to build by hand, are hard to reproduce or audit, and full data seats cost about $12k+ a year.
+## What it does
 
-## Planned MVP
+- **Peer Finder:** ranks US public companies by how close their 10-K business description is to yours.
+- **Valuation:** works out EV/Revenue, EV/EBITDA and P/E for the peers, and what they imply for your company.
+- **Precedent Deals:** shows 20 researched acquisitions and their multiples.
+- **Source Trail:** click a figure to see how it was worked out and which SEC filings it used.
+- **Excel Export:** downloads the valuation with live formulas and a sheet of sources.
 
-| Feature | What it does |
-| --- | --- |
-| Peer Finder | Matches US public companies by 10-K description, with a "why this peer" note |
-| Precedent Deals | Deals from merger proxies plus SEC company data; EV/Revenue leads |
-| Valuation | Three multiples and an implied value range |
-| Source Trail | Every figure opens its filing and passage |
-| Excel Export | Live formulas with a source beside each figure |
+<p align="center">
+  <img src="docs/readme/valuation.png" width="100%" alt="The app's implied value range for Toast from EV/Revenue: $24.44, $33.25 and $43.66 per share, with equity value, enterprise value and warnings">
+</p>
 
-## Tech stack
+<p align="center">
+  <img src="docs/readme/source-trail.png" width="420" alt="The Source Trail panel for Block's revenue: the last-twelve-months sum and the three SEC filings behind it">
+</p>
 
-- **Now:** React, TypeScript, Vite, Tailwind CSS, React Three Fiber, GSAP.
-- **Planned:** Python, FastAPI, pandas, SQLite, openpyxl, scheduled jobs. Data from SEC EDGAR.
+## A real example
 
-## Setup
+Toast, valued on EV/Revenue with share prices typed in for 24 December 2026:
 
-Needs Node.js (developed on Node 26).
+| | Low (Q1) | Harmonic mean | High (Q3) |
+| --- | ---: | ---: | ---: |
+| Value per share | $24.44 | **$33.25** | $43.66 |
+
+The share price that day was $34.37. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list, Marqeta and BILL, were left out by hand.
+
+**This is one test, not proof of accuracy.** Some figures behind it still carry warnings and no person has reviewed them.
+
+## How it works
+
+```mermaid
+flowchart TD
+  A[SEC filings] --> B[Peer Finder]
+  B --> C[You choose peers<br>and type share prices]
+  A --> D[Company financials]
+  C --> E[Valuation]
+  D --> E
+  E --> F[Excel export]
+  classDef box fill:#0a0a0a,stroke:#f0a23c,color:#f4ecdc
+  class A,B,C,D,E,F box
+```
+
+Ordinary code calculates every number. A figure it cannot work out shows as NA, with the reason.
+
+## Evidence
+
+On 17 test companies, the Peer Finder put **63.9%** of the bankers' matched peers in its top 20, against **29.8%** using industry codes alone.
+
+That is an average: 6 of the 17 scored below 50%. "Matched" means the peers that could be tied to an SEC filer with a usable 10-K. [Full results](docs/research/peer-finder-results.md).
+
+## Run it locally
+
+You need Git, Node.js (tested on 26) and Python 3 (tested on 3.14).
 
 ```bash
+git clone https://github.com/vedii-codezz/assay.git && cd assay
 npm install
-npm run dev      # development server
-npm test         # valuation maths, flag colours
-npm run build    # type-check and build
-```
-
-## Peer Finder (local)
-
-Needs Python 3, and the 10-Ks already downloaded to `~/.cache/assay-sec` by `scripts/research/peer_download.py`.
-
-```bash
 python3 -m venv .venv && .venv/bin/pip install -r api/requirements.txt
-.venv/bin/python -m api.load          # downloaded 10-Ks into data/assay.db; no network
+
+export SEC_USER_AGENT="Your Name you@example.com"   # SEC asks for a contact
+mkdir -p ~/.cache/assay-sec
+python3 scripts/research/peer_download.py           # about 70 minutes, 1 GB, once
+.venv/bin/python -m api.load
 npm run build
-.venv/bin/uvicorn api.main:app        # then open http://127.0.0.1:8000/app
+.venv/bin/uvicorn api.main:app                      # open http://127.0.0.1:8000/app
 ```
 
-While changing the screen, keep uvicorn running, run `npm run dev` and open `/app` on the address it prints.
+In the app, pick peers, open Valuation, press **fetch all from SEC**, then type the share prices.
 
-Built: company search, screens from a company or a typed description, industry and state filters, top 20, include, exclude, add by hand, "why this peer" with quoted 10-K passages.
+The download step also rewrites two lists in `docs/research/`. After `api.load`, `git restore docs/research` puts them back.
 
-**Valuation:** from a saved screen, "open Valuation". Type each peer's share price and date (nothing is filled in; there is no price provider). It shows enterprise value and the three multiples, their averages and the implied value of the subject, and each number opens the Source Trail panel: the formula, the steps and each input’s filing.
+Only want the landing page, or one company's figures? See [Setup](docs/SETUP.md).
 
-Only companies whose SEC data is in the cache have financials. To fetch a peer's on request, start the server with your own name and email:
+## Built with
 
-```bash
-SEC_USER_AGENT="Your Name you@example.com" .venv/bin/uvicorn api.main:app
-```
+React, TypeScript, Vite, Tailwind CSS, Three.js and GSAP on the front. Python, FastAPI, SQLite and openpyxl behind it. Data from SEC EDGAR.
 
-**Excel Export:** “Export to Excel” on Valuation downloads a workbook with live formulas and a source for each input. Reinstall the requirements (`api/requirements.txt`) after updating.
+## Limits
 
-Precedent Deals: 20 operating-company deals from merger proxies, each "needs review", with EV/Revenue, EV/EBITDA and a date filter. One was called off and is left out of the averages.
+- It covers only the companies you have downloaded: 866 with the steps above, mostly a sample of US ones.
+- There is no price feed. You type each share price.
+- Every EBITDA and net debt figure starts as "needs review", and there is no way to mark one checked yet.
+- Company and deal figures have no quoted filing passage yet.
+- Precedent Deals is a fixed, read-only set. Its net debt does not subtract short-term investments, unlike Valuation.
+- Single user, no login. Do not put it on a shared network.
+- The Excel file has been checked in LibreOffice, not in Microsoft Excel.
+- Not tested in Safari or Firefox.
 
-**Not built:** size filter, passages for company and deal figures in the Source Trail panel, verifying a figure, login. It searches only the downloaded companies.
+**ASSAY is not investment advice.**
 
-## LTM financials
+This repository has no licence yet.
 
-No packages to install:
+## More
 
-```bash
-SEC_USER_AGENT="Your Name you@example.com" python3 -m api AAPL
-python3 -m unittest discover -s api -t .   # API tests are skipped without the packages above
-```
-
-## Docs
-
-- [Spec](docs/SPEC.md)
-- [Design](docs/DESIGN.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Data model](docs/DATA_MODEL.md)
-- [API](docs/API.md)
-- [Tasks](docs/TASKS.md)
-- [Notes for AI agents](AGENTS.md)
-
-## Assumptions
-
-- A price under about $1,500 per seat per year works. This is **untested**.
-- Market price provider: TODO; it needs a commercial display licence. Until then the user enters prices.
-- The MVP is single-user with no login.
-- License for this repository: TODO.
+[Setup](docs/SETUP.md) · [Spec](docs/SPEC.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [API](docs/API.md) · [Tasks](docs/TASKS.md) · [Notes for AI agents](AGENTS.md)
