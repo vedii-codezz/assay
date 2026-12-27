@@ -28,7 +28,7 @@ export function PeerFinder({ id, onOpen, onValue, onUnsaved }: Props) {
       {id ? <Finder key={id} id={id} filters={filters} onError={setError} onValue={onValue} onUnsaved={onUnsaved} /> : <Setup filters={filters} onCreated={onOpen} onError={setError} />}
       <p className="mt-10 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-soft">
         Searches only the {filters?.companies ?? ''} companies downloaded to this computer, not every US company. Not built
-        yet: size filter, Precedent Deals, the Source Trail side panel with passages, and Excel Export.
+        yet: size filter and Excel Export.
       </p>
     </>
   )
@@ -294,7 +294,7 @@ function Finder({ id, filters, onError, onValue, onUnsaved }: FinderProps) {
       <div className="max-w-xl">
         <CompanySearch label="Add a peer by hand" onPick={addByHand} onError={onError} />
       </div>
-      <Modal open={!!why} onClose={() => setWhy(undefined)} label="Why this peer">
+      <Modal className="panel" open={!!why} onClose={() => setWhy(undefined)} label="Why this peer">
         {why && <WhyPanel peer={why} subject={subject} onClose={() => setWhy(undefined)} />}
       </Modal>
     </div>

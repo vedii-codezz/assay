@@ -18,7 +18,7 @@ export type Filters = { sic: { code: string; description: string | null; count: 
 export type Citation = {
   source_type?: 'user_input'; note?: string; price_date?: string
   form?: string; filed_date?: string; accession_number?: string; document_url?: string; xbrl_tag?: string; label?: string | null
-  period_start?: string | null; period_end?: string
+  period_start?: string | null; period_end?: string; filing_period_end?: string
 }
 export type Figure = {
   value: number | null; status: 'ok' | 'NA' | 'NM'; na_reason: string | null; na_detail: string | null; formula: string | null; unit?: string

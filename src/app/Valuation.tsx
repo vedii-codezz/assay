@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Modal } from '../ui.tsx'
 import { api, type Figure, type Input, type Method, type Metric, type Price, type Row, type Valued } from './api.ts'
 import { Successor, warning } from './company.tsx'
-import { BTN, capital, Flags, reason, show, Trail, Value, words, type Open } from './figures.tsx'
+import { BTN, capital, Flags, reason, show, SourceTrail, Value, words, type Item, type Open } from './figures.tsx'
 import { Failed, Link, Loading } from './parts.tsx'
 
 const FIELD = 'min-h-11 w-full min-w-0 border border-[#444] bg-black px-2 text-sm text-white'
@@ -170,7 +170,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
   const onError = setError
   const [metric, setMetric] = useState<Metric>('ev_ebitda')
   const [out, setOut] = useState<Valued>()
-  const [path, setPath] = useState<{ title: string; figure: Figure; metric?: Metric }[]>([])
+  const [path, setPath] = useState<Item[]>([])
   const latest = useRef(0)
   const [fetching, setFetching] = useState(false)
   // bumped after each fetch, so the reload asks for the multiple on screen now, not the one when the run began
@@ -213,7 +213,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
     )
   }
 
-  const open: Open = (title, figure, metric) => setPath([{ title, figure, metric }])
+  const open: Open = (title, figure, metric, company) => setPath([{ title, figure, metric, company }])
   const change = (path_: string, method: string, body: unknown) =>
     api(path_, method, body).then(() => { onError(''); load() }, (e: Error) => onError(e.message))
   const resolve = (i: Input) => i.from ?? out.rows.find((r) => r.company.name === i.name)?.[out.metric]
@@ -264,7 +264,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
             {out.rows.map((r: Row) => {
               const c = r.company
               const cell = (label: string, figure: Figure, metric?: Metric) => (
-                <td role="cell" data-label={label}><Value figure={figure} title={`${c.name}: ${label}`} metric={metric} onOpen={open} /></td>
+                <td role="cell" data-label={label}><Value figure={figure} title={`${c.name}: ${label}`} company={c.name} metric={metric} onOpen={open} /></td>
               )
               return (
                 <tr role="row" key={c.company_id} data-testid="peer">
@@ -350,7 +350,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
           {Object.entries(subject.figures).map(([name, figure]) => (
             <div key={name} className="border-t border-line py-2">
               <dt className="text-sm text-soft">{capital(words(name))}</dt>
-              <dd><Value figure={figure} title={`${subject.name}: ${words(name)}`} onOpen={open} /></dd>
+              <dd><Value figure={figure} title={`${subject.name}: ${words(name)}`} company={subject.name} onOpen={open} /></dd>
             </div>
           ))}
         </dl>
@@ -367,7 +367,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                 <th role="rowheader" scope="row">{label}</th>
                 {([['Low (Q1)', low], [method, mid], ['High (Q3)', high]] as const).map(([at, f]) => (
                   <td role="cell" key={at} data-label={at} className={at === method ? 'text-amber' : ''}>
-                    <Value figure={f} title={`${label} at ${at}`} metric={out.metric} onOpen={open} large={!i} />
+                    <Value figure={f} title={`${label} at ${at}`} company={subject.name} metric={out.metric} onOpen={open} large={!i} />
                   </td>
                 ))}
               </tr>
@@ -376,9 +376,9 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         </table>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 text-sm">
           <span>Sensitivity, value per share leaving one peer out:</span>
-          <Value figure={out.sensitivity_low} title="Sensitivity low" metric={out.metric} onOpen={open} />
+          <Value figure={out.sensitivity_low} company={subject.name} title="Sensitivity low" metric={out.metric} onOpen={open} />
           <span>to</span>
-          <Value figure={out.sensitivity_high} title="Sensitivity high" metric={out.metric} onOpen={open} />
+          <Value figure={out.sensitivity_high} company={subject.name} title="Sensitivity high" metric={out.metric} onOpen={open} />
           <span className="text-soft"> · {withoutOne}</span>
         </div>
         <div className="mt-2 empty:hidden"><Flags codes={impliedFlags} className="text-sm" /></div>
@@ -393,8 +393,8 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         )}
       </section>
 
-      <Modal open={path.length > 0} onClose={() => setPath([])} label="Inputs of a figure">
-        {path.length > 0 && <Trail path={path} resolve={resolve} onOpen={(title, figure) => setPath([...path, { title, figure }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
+      <Modal className="panel" open={path.length > 0} onClose={() => setPath([])} label="Source Trail">
+        {path.length > 0 && <SourceTrail key={path.length} path={path} resolve={resolve} onOpen={(title, figure, metric, company) => setPath([...path, { title, figure, metric, company }])} onBack={() => setPath(path.slice(0, -1))} onClose={() => setPath([])} />}
       </Modal>
     </div>
   )

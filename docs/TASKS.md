@@ -50,7 +50,7 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly. Multiple and average do (`scripts/check-valuation.mjs`); the Deals basis needs Precedent Deals.
 
   Coverage on 27 Dec 2026, before any live fetching: 24 of 866 companies have SEC data on disk, and 14 of them have every input for all three multiples. An earlier count said 13: it asked Clearway Energy for a separate finance lease figure, but its debt already includes its leases.
-- [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula. A dialog on Valuation shows inputs and filing links; no passages or side panel yet.
+- [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula. Built: a side panel (bottom sheet on phones) on Valuation and Precedent Deals with the formula, steps and each input’s filing, and on Peer Finder with the quoted passages. Open: deal and company figures have no passage, and a typed price is a line of text, not a figure that opens.
 - [ ] Open issue: Flexsteel's share count leaves out unit awards. The 10-Q tags about 178,000 long-term incentive units and 11,000 restricted stock and RSUs only by plan or award type, so they are not added and it is flagged "dilution missing" ([details](research/valuation-screen-example.md)). *Done when:* the units are counted without double counting, or a person records why they should not be.
 
 ## 5. Precedent Deals
