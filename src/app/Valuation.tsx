@@ -13,7 +13,7 @@ const RUN = 'SEC_USER_AGENT="Your Name you@example.com" .venv/bin/uvicorn api.ma
 const INPUTS: [string, string][] = [
   ['revenue', 'Revenue'], ['operating_income', 'Operating income'], ['depreciation_amortization', 'Depreciation and amortization'],
   ['adjusted_ebitda', 'Adjusted EBITDA (used only without the two above)'], ['net_income', 'Net income to common shareholders (after preferred dividends)'], ['total_debt', 'Total debt'],
-  ['cash', 'Cash'], ['preferred_equity', 'Preferred stock'], ['noncontrolling_interest', 'Minority interests'],
+  ['cash', 'Cash'], ['short_term_investments', 'Short-term investments and current marketable securities'], ['preferred_equity', 'Preferred stock'], ['noncontrolling_interest', 'Minority interests'],
   ['finance_lease_liabilities', 'Finance leases'], ['shares_outstanding', 'Shares outstanding'], ['dilutive_shares', 'Dilutive shares'],
 ]
 

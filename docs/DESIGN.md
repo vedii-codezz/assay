@@ -181,6 +181,9 @@ Amber is only for a flag that could noticeably change that company’s value. Gr
 | `statement_not_read` | amber | The figure was not checked against the statement. |
 | `larger_total_revenue_on_statement` | amber | Revenue may be understated. |
 | `includes_noncontrolling_interest` | amber | P/E uses earnings that are partly not the shareholders’. |
+| `short_term_investments_from_notes` | amber | Current investments from a note that breaks down an “other” asset line, not from the balance sheet itself. |
+| `short_term_investments_not_placed` | amber | Current securities are tagged in the filing but not placed in a balance sheet line, so they are not taken off net debt. |
+| `short_term_investments_not_entered` | amber | No short-term investments were entered, so none are taken off net debt. |
 | `preferred_dividends_not_found` | amber | There is preferred stock, or a dividend on it, but no twelve months of preferred dividends was found. P/E takes none off, so it may be too low. |
 | `near_zero_denominator` | amber | The multiple is extreme and can distort the averages. |
 | `stretches_range` | amber | EBITDA is thin, so the multiple widens the deals’ range. Picked by hand, not by a threshold. |

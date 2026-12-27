@@ -282,7 +282,8 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 | `market_cap` | `close × share_count` |
 | `ebitda` | `operating_income + depreciation_amortization`; else `adjusted_ebitda` |
 | `ebitda_basis` | `calculated` or `company_adjusted`, matching the line above |
-| `net_debt` | `total_debt − cash` (deals: the disclosed value if present) |
+| `short_term_investments` | current investments and marketable securities: balance sheet lines, or a row of a note that breaks down an “other” or “prepaid” current asset line. Never customer funds, restricted cash, loans or long-term investments |
+| `net_debt` | `total_debt − cash − short_term_investments` (deals: the disclosed value if present, else `total_debt − cash` from the research) |
 | `ev_bridge` | `net_debt + preferred_equity + noncontrolling_interest + finance_lease_liabilities` |
 | `enterprise_value` | company: `market_cap + ev_bridge`; deal: `equity_value + ev_bridge` |
 | `ev_ebitda`, `ev_revenue` | `enterprise_value ÷ ebitda` or `revenue` |
@@ -344,6 +345,9 @@ A flagged figure still has a value and stays in averages.
 | `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
 | `debt_note_exceeds_balance_sheet` | A debt tag in the filing exceeds total debt, and the gap is not a disclosed discount, issuance cost or premium |
 | `preferred_dividends_not_found` | Preferred stock (or a dividend tag) without a twelve months' dividend figure; nothing is taken off net income |
+| `short_term_investments_from_notes` | A current investment taken from a note that breaks down an “other” asset line |
+| `short_term_investments_not_placed` | Current securities are tagged but no balance sheet line or breakdown holds them: not taken off |
+| `short_term_investments_not_entered` | A typed subject without short-term investments: none taken off |
 | `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
 | `financing_liability_to_review` | A royalty, milestone, revenue-sale or financing-obligation liability. It is not added to debt; a person decides |
 | `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |
@@ -380,5 +384,5 @@ A calculated figure also carries `review`: the label and amount of each line tha
 - `total_debt` may need several XBRL tags. Store each part as its own `total_debt` row with its citation, and sum them on request.
 - Operating leases are left out of EV for US GAAP companies.
 - Preferred stock or a minority interest not on the balance sheet counts as zero and is flagged. Finance leases never reported count as zero and are flagged (see above).
-- Cash is the printed cash and cash equivalents line: short-term investments are not taken off net debt.
+- Cash is the printed cash and cash equivalents line; current investments are taken off separately (`short_term_investments`).
 - The landing page's sample companies have no preferred stock, minority interests or finance leases.

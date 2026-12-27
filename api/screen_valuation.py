@@ -6,10 +6,10 @@ from .calc import FIGURES, combine, entered, figure, multiples, price, share_cou
 
 # The subject figures a person can type (docs/DATA_MODEL.md, subject_inputs).
 INPUTS = ("revenue", "operating_income", "depreciation_amortization", "adjusted_ebitda", "net_income", "total_debt",
-          "cash", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities", "shares_outstanding",
+          "cash", "short_term_investments", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities", "shares_outstanding",
           "dilutive_shares")
 SHARES = ("shares_outstanding", "dilutive_shares")
-SHOWN = ("revenue", "ebitda", "net_income", "net_debt", "preferred_equity", "noncontrolling_interest",
+SHOWN = ("revenue", "ebitda", "net_income", "short_term_investments", "net_debt", "preferred_equity", "noncontrolling_interest",
          "finance_lease_liabilities")
 
 
@@ -39,7 +39,10 @@ def typed_subject(name, inputs):
                     unit="shares" if m in SHARES else "currency") for m in INPUTS}
     f["ebitda"] = combine("operating_income + depreciation_amortization",
                           [(n, f[n]) for n in ("operating_income", "depreciation_amortization")], lambda a, b: a + b)
-    f["net_debt"] = combine("total_debt − cash", [(n, f[n]) for n in ("total_debt", "cash")], lambda d, c: d - c)
+    if "short_term_investments" not in inputs:  # optional: none taken off, and said so
+        f["short_term_investments"] = figure(0, "not entered, so none taken off", flags=["short_term_investments_not_entered"])
+    f["net_debt"] = combine("total_debt − cash − short_term_investments",
+                            [(n, f[n]) for n in ("total_debt", "cash", "short_term_investments")], lambda d, c, i: d - c - i)
     if "dilutive_shares" not in inputs:
         del f["dilutive_shares"]  # calc.py then flags dilution as missing
     return {**f, "name": name}

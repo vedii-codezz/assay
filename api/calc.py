@@ -27,13 +27,16 @@ PREFERRED_DIVIDENDS = ["PreferredStockDividendsIncomeStatementImpact", "Preferre
 DA_COMBINED = ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"]
 CASH = ["CashAndCashEquivalentsAtCarryingValue", "Cash"]
 RESTRICTED_CASH = "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+CURRENT_SECURITIES = ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
+                      "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent", "DebtSecuritiesCurrent",
+                      "HeldToMaturitySecuritiesCurrent"]
 DEBT_TOTAL = ["DebtLongtermAndShorttermCombinedAmount"]
 # Debt balances that rule out "no debt" if tagged anywhere in the filing.
 DEBT_ELSEWHERE = ["LongTermDebt", "LongTermDebtNoncurrent", "LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings",
                   "NotesPayable", "LineOfCredit", "ConvertibleDebt", "ConvertibleNotesPayable", "SecuredDebt", "UnsecuredDebt",
                   "SeniorNotes", "CommercialPaper", "OtherLongTermDebt", "DebtInstrumentCarryingAmount"]
 FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda", "preferred_dividends", "net_income", "total_debt",
-           "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "net_debt",
+           "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "short_term_investments", "net_debt",
            "shares_outstanding", "options_outstanding", "option_exercise_price", "rsus_outstanding"]
 SHARE_AWARD = "ShareBasedCompensationArrangementByShareBasedPaymentAward"
 SHARE_GAP = 0.10  # cover page against balance sheet: a bigger difference is flagged (provisional)
@@ -540,6 +543,21 @@ def review_debt(result, source, sheet):
         result["review"] += [f"{label or tag}: {v:,}" for tag, label, v in sheet["financing"]]
 
 
+def investments(source):
+    """Current investments and marketable securities: balance sheet lines, or a note that places them in one."""
+    end = source.filing["reportDate"]
+    if not source.sheet:
+        return figure(na_reason="not_extracted", na_detail=f"no balance sheet read from the {source.filing['form']}")
+    face, noted = lines.short_term_investments(source.sheet, source.tables, end)
+    if face or noted:
+        return summed("short_term_investments", source, face + noted, ["short_term_investments_from_notes"] if noted else [])
+    out = figure(0, "no current investments on the balance sheet", period=(None, end))
+    if (tagged := source.instant_max(CURRENT_SECURITIES)) and tagged[1]["val"] > 0:
+        out["flags"].append("short_term_investments_not_placed")
+        out["review"].append(f"{tagged[0]} is tagged at {tagged[1]['val']:,} but no balance sheet line or breakdown holds it: not taken off")
+    return out
+
+
 def by_class(source, tag, end=None):
     """[(class member, count, date)] for a share tag, at `end` or the newest date it has.
 
@@ -727,6 +745,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     if found and (line := lines.printed_cash(sheet.sheet, sheet.filing["reportDate"], cash["value"])):
         cash = summed("cash", sheet, [line], restricted)
     cash = on_statement(cash, sources)
+    securities = investments(sheet)
     return {
         **head,
         "revenue": flows["revenue"],
@@ -741,8 +760,10 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
         **items,
         **share_figures(annual, quarterly),
         "cash": cash,
-        "net_debt": total("total_debt − cash", [("total_debt", 1, total_debt), ("cash", -1, cash)],
-                          flags=total_debt["flags"] + cash["flags"]),
+        "short_term_investments": securities,
+        "net_debt": total("total_debt − cash − short_term_investments",
+                          [("total_debt", 1, total_debt), ("cash", -1, cash), ("short_term_investments", -1, securities)],
+                          flags=total_debt["flags"] + cash["flags"] + securities["flags"]),
     }
 
 

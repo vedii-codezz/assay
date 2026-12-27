@@ -235,6 +235,49 @@ def printed_cash(sheet_rows, date, tagged):
     return None
 
 
+INVESTMENT_LABEL = re.compile(r"short.term\b.*(investment|securities)|investments? in short.term|marketable\b.*(securities|investments)|"
+                              r"(investments|securities),? (- |– )?current\b|available.for.sale|held.to.maturity|^(current )?investments?$", re.I)
+INVESTMENT_TAG = re.compile(r"ShortTermInvestments|MarketableSecurities|(AvailableForSale|HeldToMaturity|DebtSecurities|EquitySecurities)\w*Current")
+# Never cash of our own: what is held for customers, restricted, long-term, a loan, a total or already in the cash line.
+NOT_INVESTMENT = re.compile(r"customer|client|held (for|on behalf)|funds? payable|restricted|settlement|loan|receivable|non.?current|"
+                            r"long.term|^total|^cash", re.I)
+
+
+def is_investment(label, tag):
+    said = re.sub("(?<=[a-z])(?=[A-Z])", " ", name(tag))
+    return bool((INVESTMENT_LABEL.search(label) or INVESTMENT_TAG.search(name(tag)))
+                and not NOT_INVESTMENT.search(label) and not NOT_INVESTMENT.search(said))
+
+
+def short_term_investments(rows, tables, date):
+    """(lines on the balance sheet, lines from a note) for current investments and marketable securities at `date`.
+
+    A note line counts only inside a table that breaks down an "other" or "prepaid" current asset line.
+    """
+    facts = [(r["label"], f) for r in rows if (f := money(r, end=date))]
+    total = next((i for i, (_, f) in enumerate(facts) if name(f["tag"]) == "AssetsCurrent"), None)
+    everything = next((i for i, (_, f) in enumerate(facts) if name(f["tag"]) == "Assets"), len(facts))
+    current = facts[:everything if total is None else total]
+    if total is None:  # no current section: the line itself has to say it is current
+        current = [(label, f) for label, f in current
+                   if re.search(r"Current$|^ShortTermInvestments", name(f["tag"])) or re.search(r"short.term|current", label, re.I)]
+    face = [(f["tag"], label, f["value"]) for label, f in current if f["value"] and is_investment(label, f["tag"])]
+    others = [(f["tag"], f["value"]) for label, f in current if f["value"] > 0 and re.search(r"\bother\b|prepaid", label, re.I)]
+    noted, seen = [], {v for _, _, v in face}
+    for table in tables:
+        found = [(r["label"], f) for r in table for f in r["facts"] if f["end"] == date and not f["start"] and not f["dims"]]
+        if any(f["tag"] == "us-gaap:LiabilitiesAndStockholdersEquity" for _, f in found):
+            continue  # the balance sheet itself
+        for tag, value in others:
+            if not any(f["tag"] == tag and f["value"] == value for _, f in found):
+                continue
+            for label, f in found:
+                if 0 < f["value"] < value and f["value"] not in seen and is_investment(label, f["tag"]):
+                    seen.add(f["value"])
+                    noted.append((f["tag"], label, f["value"]))
+    return face, noted
+
+
 def breakdown_lines(tables, sheet, date):
     """Borrowing rows inside a note table that breaks down an uncounted "other" or "accrued" liabilities line."""
     counted = sheet["debt"] + sheet["leases"]

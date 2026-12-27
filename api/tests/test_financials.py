@@ -83,6 +83,12 @@ def balance_sheet(liabilities, equity=(), total=None, cash=30):
     return rows
 
 
+def balance_rows_of(rows):
+    """Rows as statements.parse gives them: (label, tag, {date: value})."""
+    return [{"label": label, "facts": [{"tag": f"us-gaap:{tag}", "value": v, "unit": 1, "start": None, "end": end, "dims": False}
+                                       for end, v in values.items()]} for label, tag, values in rows]
+
+
 class Financials(unittest.TestCase):
     def run_on(self, tags=TAGS, liabilities=LIABILITIES, da=DA, equity=(), total=None, scope="company", rows=(K, Q), as_of=None):
         docs = {"k": document(income_statement("k", [FY], tags), cash_flow([FY], da)),
@@ -162,6 +168,32 @@ class Financials(unittest.TestCase):
                                 ("Additional paid-in capital - preferred stock", "AdditionalPaidInCapitalPreferredStock", 40),
                                 ("Additional paid-in capital - common stock", "AdditionalPaidInCapitalCommonStock", 90)])
         self.assertEqual(r["preferred_equity"]["value"], 40)
+
+    def test_current_investments_are_read_from_their_own_lines_only(self):
+        rows = [("Cash and cash equivalents", "CashAndCashEquivalentsAtCarryingValue", 30), ("Short-term investments", "ShortTermInvestments", 9),
+                ("Marketable securities", "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent", 8),
+                ("Restricted cash", "RestrictedCashCurrent", 7), ("Short-term investments held for customers", "ShortTermInvestments", 6),
+                ("Funds held for customers", "MarketableSecurities", 5), ("Loans held for investment", "FinancingReceivableHeldForInvestment", 4),
+                ("Total current assets", "AssetsCurrent", 500), ("Long-term investments", "LongTermInvestments", 3),
+                ("Marketable securities", "MarketableSecuritiesNoncurrent", 2), ("Total assets", "Assets", 1000)]
+        table = [(label, tag, {DATE: v}) for label, tag, v in rows]
+        face, noted = lines.short_term_investments(balance_rows_of(table), [], DATE)
+        self.assertEqual(([v for _, _, v in face], noted), ([9, 8], []))
+
+    def test_an_investment_inside_other_current_assets_comes_from_its_note(self):
+        sheet = [("Other current assets", "OtherAssetsCurrent", {DATE: 50}), ("Total current assets", "AssetsCurrent", {DATE: 80})]
+        note = [("Investments in short-term debt securities", "DebtSecuritiesCurrent", {DATE: 20}),
+                ("Restricted cash", "RestrictedCashCurrent", {DATE: 10}), ("Total", "OtherAssetsCurrent", {DATE: 50})]
+        face, noted = lines.short_term_investments(balance_rows_of(sheet), [balance_rows_of(note)], DATE)
+        self.assertEqual((face, [v for _, _, v in noted]), ([], [20]))
+
+    def test_current_investments_come_off_net_debt(self):
+        found = ([("us-gaap:ShortTermInvestments", "Short-term investments", 9)], [])
+        with mock.patch.object(lines, "short_term_investments", return_value=found):
+            r = self.run_on()
+        self.assertEqual((r["short_term_investments"]["value"], r["net_debt"]["value"]), (9, 45 - 9))
+        self.assertEqual([i["name"] for i in r["net_debt"]["inputs"]], ["total_debt", "cash", "short_term_investments"])
+        self.assertIn(("Short-term investments", -9), [(x["label"], x["value"]) for x in r["net_debt"]["lines"]])
 
     def test_preferred_dividends_are_taken_off_net_income_over_the_same_twelve_months(self):
         tags = {**TAGS, "PreferredStockDividendsAndOtherAdjustments": year_and_ytd(6, 4, 3),
@@ -388,7 +420,7 @@ class RoundTwoMisses(unittest.TestCase):
         for name in ("ebitda", "net_debt"):
             self.assertEqual(r[name]["review_status"], "needs_review")
             self.assertEqual(sum(x["value"] for x in r[name]["lines"]), r[name]["value"])
-            self.assertTrue(all(x["accession_number"] and x["document_url"] for x in r[name]["lines"]))
+            self.assertTrue(all(x["accession_number"] and x["document_url"] for x in r[name]["lines"] if x["value"]))  # a zero has no line
         self.assertIn("Amortization of intangible assets", [x["label"] for x in r["ebitda"]["lines"]])
         for r in (self.run_on(da=[]), self.run_on(scope="part")):
             self.assertEqual((r["ebitda"]["review_status"], r["ebitda"]["lines"]), ("needs_review", []))
