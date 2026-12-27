@@ -214,8 +214,9 @@ export function Hero() {
       <section id="story" className="story-still">
         {LINES.map((line, i) => (
           <div key={line}>
-            <img src={`/story-${STILLS[i].name}.jpg`} alt={STILLS[i].alt} width={1200} height={900} loading="lazy" />
+            <img src={`/story-${STILLS[i].name}.jpg`} alt={STILLS[i].alt} width={1200} height={1200} loading="lazy" />
             <h2>{line}</h2>
+            {i === 1 && <p className="text-sm text-soft">{WEIGHED.join(' · ')}</p>}
             {i === 2 && <Range />}
           </div>
         ))}

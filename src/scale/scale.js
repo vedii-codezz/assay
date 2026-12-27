@@ -226,7 +226,7 @@ function run(root, tallQuery) {
     pass(mirrorMat, sheet)
     // the scale is drawn to `now`; at rest, frames are averaged in `sum` until the grain is gone
     const target = (samples, filter = THREE.NearestFilter) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, minFilter: filter, magFilter: filter })
-    const now2d = target(4, THREE.LinearFilter), sum = [target(0), target(0)]; sum.forEach(t => { t.depthBuffer = false })
+    const now2d = target(2, THREE.LinearFilter), sum = [target(0), target(0)]; sum.forEach(t => { t.depthBuffer = false })
     const quad = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', plain = { depthTest: false, depthWrite: false, vertexShader: quad }
     const blendMat = new THREE.ShaderMaterial({ ...plain, uniforms: { a: { value: null }, b: { value: now2d.texture }, k: { value: 1 } }, blending: THREE.NoBlending,
       fragmentShader: 'varying vec2 u;uniform sampler2D a,b;uniform float k;void main(){vec4 old=texture2D(a,u),c=texture2D(b,u);bool ok=c.r>=0.&&c.g>=0.&&c.b>=0.&&c.a>=0.&&c.r<4.&&c.g<4.&&c.b<4.;gl_FragColor=k==1.?(ok?c:vec4(0.)):mix(old,ok?c:old,k);}' })
@@ -241,10 +241,9 @@ function run(root, tallQuery) {
     await document.fonts.ready
     if (signal.aborted) return
     const pageCanvas = $('page'); drawPage(pageCanvas)
-    const sheetMesh = makeSheet(pageCanvas); hang[1].add(sheetMesh)
-    const slab = makeSlab(); world.add(slab)
-    const weights = makeWeights(() => metal(1, false), 24 * UP)
-    for (const w of weights) hang[1].add(w.group, w.under)
+    const sheetMesh = makeSheet(pageCanvas), slab = makeSlab()
+    const weights = makeWeights(() => metal(1, true), 24 * UP)
+    const extras = [[world, slab], [hang[1], sheetMesh], ...weights.flatMap(w => [[hang[1], w.group], [hang[1], w.under]])]   // added once the scale is up
 
     // ---- size: reproduce the same crop as the pictures
     let quality = 0, view, W = 1, H = 1, settled = 0, arm = 180
@@ -266,12 +265,12 @@ function run(root, tallQuery) {
       const narrow = !side
       const scalePoints = [V(0, 1.02, 0), V(-.25, 0, .25), V(.25, 0, .25)]
       // the rims of both pans, low and level
-      for (const [end, tilt] of [[-1, LOW], [1, LOW], [-1, 0], [1, 0]]) for (const [x, z] of [[.28, 0], [-.28, 0], [0, .28], [0, -.28]]) scalePoints.push(pivot(end, tilt).add(V(x, -.56, z)))
+      for (const [end, tilt] of [[-1, LOW], [1, LOW], [-1, 0], [1, 0]]) for (const [x, z] of [[.31, 0], [-.31, 0], [0, .31], [0, -.31]]) scalePoints.push(pivot(end, tilt).add(V(x, -.56, z)))
       shots = {
         opening,
         page: fit(SHEET.map(p => V(...p).add(paperAt)), from3(0, 68), .36, side ? box(.37, .97, .12, .9) : box(.03, .97, .34, .84), W, H),
-        weigh: fit(scalePoints, from3(narrow ? 46 : 20, 29), 4, side ? box(.33, .99, .09, .95) : box(0, 1, .3, .92), W, H),
-        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-16, 14), 1.5, side ? box(.37, .66, .2, .86) : box(.1, .9, .3, .66), W, H),
+        weigh: fit(scalePoints, from3(narrow ? 46 : 20, 29), 4, side ? box(.33, .99, .09, .95) : box(.03, .97, .3, .92), W, H),
+        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-16, 14), 1.5, side ? box(.34, .61, .2, .86) : box(.1, .9, .3, .66), W, H),
       }
     }
     const shoot = () => {
@@ -317,7 +316,7 @@ function run(root, tallQuery) {
       }
       glow.intensity = .55 * glowAmount.value; part.Paper.material.emissiveIntensity = lit.value
       sheetMesh.material.opacity = s.ink; sheetMesh.visible = s.ink > 0
-      slab.material.opacity = s.away; slab.visible = s.away > 0
+      slab.material.forEach(m => m.opacity = s.away); slab.visible = s.away > 0
       weights.forEach((w, i) => {
         const at = weightAt(i, (kept ? p : 0) * length)
         w.group.visible = w.under.visible = at.show > 0
@@ -353,7 +352,9 @@ function run(root, tallQuery) {
     const present = t => { showMat.uniforms.t.value = t.texture; gl.setRenderTarget(null); gl.clear(); gl.render(sheet, flat); gl.render(show, flat) }
     const draw = all => {
       pose()
-      const small = all || !(move.turning || p !== goal) ? 1 : Math.min(1, Math.sqrt(1.5e6 / (canvas.width * canvas.height)))   // fewer pixels while it moves on big screens
+      // fewer pixels while it moves on big screens; fewer still in the story, where the camera is close and tracing costs most (it sharpens at rest)
+      const budget = p !== goal ? 4e5 : move.turning && !all ? 1.5e6 : 0
+      const small = budget ? Math.min(1, Math.sqrt(budget / (canvas.width * canvas.height))) : 1
       now2d.setSize(Math.round(canvas.width * small), Math.round(canvas.height * small))
       if (all || ++turnwise % 2) mirror(); else world.updateMatrixWorld()
       place()
@@ -414,7 +415,8 @@ function run(root, tallQuery) {
       } else if (p === 0 && kept) { kept = null; root.toggleAttribute('data-story', false); wake() }
       shoot()
     }
-    const stats = window.scaleStats = { frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get story() { return told }, get camera() { return [...cam.position.toArray(), ...cam.quaternion.toArray(), ...cam.projectionMatrix.elements] }, get triangles() { return gl.info.render.triangles } }
+    const stats = window.scaleStats = { frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get story() { return told },
+      get pose() { return [table.rotation.x, table.rotation.y, beam.rotation.z, ...hang.map(h => h.rotation.z), ...weights.flatMap(w => [+w.group.visible, ...w.group.position.toArray()])] }, get camera() { return [...cam.position.toArray(), ...cam.quaternion.toArray(), ...cam.projectionMatrix.elements] }, get triangles() { return gl.info.render.triangles } }
 
     // ---- pointer: sideways drag turns, a press on a pan tips. Vertical swipes stay with the page.
     const ray = new THREE.Raycaster(), pt = new THREE.Vector2()
@@ -492,7 +494,6 @@ function run(root, tallQuery) {
       () => { pose(); mirror() },
       () => { gl.setRenderTarget(now2d); gl.clear(); gl.render(scene, cam) },
       () => { gl.setRenderTarget(null); gl.render(show, flat) },
-      () => { for (const o of [slab, sheetMesh, ...weights.flatMap(w => [w.group, w.under])]) o.visible = true; gl.setRenderTarget(now2d); gl.render(scene, cam) },   // upload the story's things before the first scroll
     ]) {
       first(); await gpuDone()
       if (signal.aborted) return
@@ -502,5 +503,18 @@ function run(root, tallQuery) {
     root.dataset.live = ''; $('controls').hidden = $('hint').hidden = false
     scrolled(); wake()
     setTimeout(() => { if (!signal.aborted && held === null && !p) { move.pressPan(-1); move.release(); wake() } }, 1100)   // one small dip shows that it moves
+    // what the story adds: nothing on the first screen needs it, so it neither delays that nor lengthens its freeze
+    const spare = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })
+    for (const [parent, o] of extras) {
+      await breathe(); if (signal.aborted) return
+      parent.add(o)
+      gl.setRenderTarget(spare); const compiled = gl.compileAsync(o, cam, scene); gl.setRenderTarget(null)
+      await compiled
+      if (signal.aborted) return
+      const was = o.visible; o.visible = true
+      gl.setRenderTarget(spare); gl.render(scene, cam); gl.setRenderTarget(null); o.visible = was     // its upload, before the first scroll
+    }
+    spare.dispose()
+    stats.ready = true; if (p) { running = true; settled = 0 }
   }
 }

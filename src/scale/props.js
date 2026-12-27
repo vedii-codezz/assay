@@ -80,23 +80,29 @@ export function makeWeights(brass, facing) {
   const profile = [[0, 0], [.94, 0], [1, .03], [1, .09], [.93, .12], [.9, .14], [.9, .68], [.93, .7], [.93, .73], [.62, .79], [.3, .81], [.26, .86], [.42, .9], [.42, .96], [.25, 1], [0, 1]]
   const body = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x * r, y * h)), 40)
   const band = new THREE.CylinderGeometry(r * .906, r * .906, h * .56, 32, 1, true, facing - 1.05, 2.1)
+  // what the scale's own metal shader reads (no grime, no shade), so the weights need no shader of their own
+  body.setAttribute('_ao', new THREE.Float32BufferAttribute(new Array(body.attributes.position.count).fill([1, 1, 0, 0]).flat(), 4))
   const disc = new THREE.PlaneGeometry(r * 3.4, r * 3.4); disc.rotateX(-Math.PI / 2)
   const shadow = soft()
   return peers.slice(0, 5).map(c => {
     const group = new THREE.Group()
-    const metal = new THREE.Mesh(body, brass()); metal.material.transparent = true
+    const metal = new THREE.Mesh(body, brass()); metal.renderOrder = 1       // drawn after the pan, so it can fade in over it
+    // fading by blend state alone: marking it transparent would compile the whole tracing shader again
+    Object.assign(metal.material, { blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
+      blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneMinusConstantAlphaFactor, blendAlpha: 1 })
     const name = new THREE.Mesh(band, new THREE.MeshBasicMaterial({ map: engraving(c.name.split(' ')[0]), transparent: true, depthWrite: false }))
     name.position.y = h * .43; name.renderOrder = 2
     group.add(metal, name)
     const under = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false }))
-    return { group, under, fade: o => { metal.material.opacity = name.material.opacity = o } }
+    return { group, under, fade: o => { metal.material.blendAlpha = name.material.opacity = o } }
   })
 }
 
 /** The slab under the scale, for when the camera leaves the flat picture of it. */
 export function makeSlab() {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.06, .115, .86),
-    new THREE.MeshStandardMaterial({ color: 0x0a0705, roughness: 1, metalness: 0, envMapIntensity: 0, transparent: true }))
+  // flat colours per face (ends, ends, top, bottom, front, back): nothing to light, and next to nothing to compile
+  const faces = [0x0b0704, 0x0b0704, 0x1d150d, 0x000000, 0x120c07, 0x0b0704].map(color => new THREE.MeshBasicMaterial({ color, transparent: true }))
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.06, .115, .86), faces)
   mesh.position.y = -.0576
   return mesh
 }

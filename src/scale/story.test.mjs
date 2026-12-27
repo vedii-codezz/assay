@@ -4,7 +4,7 @@ import { LAND, LOW, REST, SCREENS, WEIGHT, beam, story, weightAt } from './story
 const start = story(0)
 assert.equal(start.front + start.away + start.toPage + start.ink + start.sharp + start.dim + start.range + start.tilt, 0, 'scroll 0 is the opening')
 assert.equal(start.words, 1)
-assert.deepEqual(story(1).captions, [1, 0, 0]); assert.deepEqual(story(2.4).captions, [0, 1, 0]); assert.deepEqual(story(3.45).captions, [0, 0, 1])
+assert.deepEqual(story(1.15).captions, [1, 0, 0]); assert.deepEqual(story(2.4).captions, [0, 1, 0]); assert.deepEqual(story(3.55).captions, [0, 0, 1])
 assert.equal(story(1.8).tilt, LOW, 'the amber hangs low before the first weight')
 for (let i = 0; i < 5; i++) assert(Math.abs(beam(LAND[i] + 0.2).tilt - LOW * (1 - (i + 1) / 5)) < 1e-9, `level ${i + 1} holds`)
 for (const s of [2.85, 3, SCREENS]) assert.equal(beam(s).tilt, 0, 'exactly level after the fifth')

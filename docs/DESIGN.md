@@ -20,7 +20,6 @@ Look: black, charcoal, one amber accent, thin borders, square corners.
 | Dialog backdrop | `rgb(0 0 0 / 0.85)` |
 | Small caps label | `#8a8a8a` |
 | Table header text | `#8f8f8f` |
-| Gold dust | bronze `#804a17`, paper `#d1ad70`, amber `#ff911a`, bright `#ffe6a3` |
 | Bright body text | Tailwind `neutral-200`, `neutral-300` |
 | Muted bars | Tailwind `neutral-600` |
 
@@ -54,7 +53,15 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - One idea per screen, centered headlines, lots of empty space.
 - First screen: a live 3D brass balance (`src/scale/`, `public/scale*`), headline all white above it. Words and a still picture come first (tall crop on phones); the 3D fades in after the page has loaded. Drag to turn it all the way round, with a slight tip up and down; it glides to a stop. Press and hold a pan to tip it. A click or tap on the amber or the paper opens a short panel (beside the scale, or a bottom sheet on narrow screens), also over the still. Keyboard and touch work, vertical swipes scroll. Ray-traced reflections drop away on slow devices. Reduced motion, data saver, no WebGL or a very slow device keep the still.
 - The hall glides very slowly past: simple 3D pillars over a picture of the empty hall (`scale-*-hall.webp`); the scale, stone and words stay still.
-- Scrolling pins the hero for 4.5 screens: the scale flashes amber and breaks into points of its own colours, which gather into three pictures, each held briefly: peers ("find the companies like it."), a filing page ("see where every number comes from.") and a valuation chart ("know what it’s really worth."), then thin out and settle. The hall darkens. Words sit beside the pictures, above them on narrow screens. No names or figures in the pictures. Scrolling back rebuilds the scale. Reduced motion or no 3D: no pinning, three still pictures with the same lines.
+- Scrolling pins the hero for 4 screens and the camera tells a story on the scale itself (timeline in `src/scale/story.ts`, framing in `camera.js`). Everything follows the scroll position, so scrolling back reverses it exactly; motion is slow and eased, with no bounce, spin, flash or particles.
+  1. The headline fades, the scale eases back to its front view if it was turned, and the flat hall picture gives way to a plain dark slab.
+  2. The camera glides down to the paper pan until the top sheet nearly fills the frame: a sample filing page (heading, text, small table, one line lit amber), with a full-resolution copy laid over it for sharp text. "see where every number comes from."
+  3. The camera pulls back to the whole scale with the amber pan low. Five antique brass weights, engraved with the first five companies of the comps table, come down one at a time; the beam swings and rises a step with each and is exactly level after the fifth. "weigh it against companies like it."
+  4. The camera moves along the beam to the amber, which glows warmer, with the sample company's implied value per share beside it: low (Q1), middle (harmonic mean) and high (Q3) on EV/EBITDA. "know what it's really worth."
+  5. The camera eases back to the opening view, the scene dims and the next section follows straight on.
+- Text stands on dark ground beside the scale (above or below it on phones) and never covers it. A small "Sample data" label shows whenever sample names or figures do. In the story the scale takes no clicks or drags, so touch always scrolls.
+- On phones the engraved names are too small to read, so they are also listed under the line as each weight lands.
+- Reduced motion or no 3D: no pinning; three still pictures of steps 2 to 4 (`public/story-*.jpg`) with their lines, the value range as text and "Sample data".
 - Order: hero and its scroll story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
 - The precedent deals scene shows a still image on small or short screens, reduced motion or no WebGL.
 

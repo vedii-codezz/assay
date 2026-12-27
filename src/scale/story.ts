@@ -46,7 +46,7 @@ export function story(s: number) {
     toPage: ramp(s, 0.2, 0.95), toWeigh: ramp(s, 1.3, 1.75), toValue: ramp(s, 2.9, 3.35), toEnd: ramp(s, 3.6, 4),
     ink: ramp(s, 0.25, 0.7),                                   // writing appears on the top sheet
     sharp: ramp(s, 0.75, 0.93) * (1 - ramp(s, 1.25, 1.38)),    // the full-resolution page laid over it
-    captions: [caption(0.75, 1.2), caption(1.75, 2.9), caption(3.2, 3.6)],
+    captions: [caption(0.9, 1.22), caption(1.75, 2.9), caption(3.3, 3.6)],
     landed: LAND.reduce((n, at) => n + +(s >= at), 0),
     glow: 1 + 0.9 * ramp(s, 2.95, 3.35) * (1 - ramp(s, 3.6, 3.95)),
     range: ramp(s, 3.15, 3.35) * (1 - ramp(s, 3.6, 3.75)),
