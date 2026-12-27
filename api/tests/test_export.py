@@ -121,6 +121,7 @@ class Export(unittest.TestCase):
         self.inputs(operating_income=-80, depreciation_amortization=20, revenue=900, net_income=-60, total_debt=50, cash=10,
                     preferred_equity=0, noncontrolling_interest=0, finance_lease_liabilities=0, shares_outstanding=10,
                     dilutive_shares=1)
+        self.price("Echo", 11)  # a third usable peer: fewer give no average
         for query in ("?metric=ev_ebitda", "?metric=pe"):
             self.assertEqual(self.valuation(query)["implied_value_per_share"]["status"], "NM")
             self.check(self.export(query), query)

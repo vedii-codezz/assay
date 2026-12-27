@@ -5,6 +5,7 @@ import os
 import time
 import urllib.error
 import urllib.request
+from datetime import date
 
 # SEC allows 10 requests per second; stay under it.
 MIN_INTERVAL = 0.125
@@ -73,6 +74,28 @@ def latest_reports(recent, as_of=None):
         return None, None
     later = [r for r in filed if r["form"] == "10-Q" and r["reportDate"] > annual[-1]["reportDate"]]
     return annual[-1], later[-1] if later else None
+
+
+# Forms about a vote or an offer on the filer itself: a merger proxy, a reply to a tender offer, a going-private statement.
+BUYOUT_FORMS = ("DEFM14A", "PREM14A", "DEFM14C", "PREM14C", "SC 14D9", "SC14D9C", "SC 13E3")
+
+
+def possible_buyout(recent, today):
+    """The filing that suggests this company is being bought, or None. recent: SEC's filing columns.
+
+    A year back. A company that registered its own shares on an S-4 is taken to be the buyer.
+    shortcut: forms only, so an abandoned deal stays flagged; read 8-K item 1.02 if that gets in the way.
+    """
+    since = date.fromordinal(date.fromisoformat(today).toordinal() - 365).isoformat()
+    items = recent.get("items") or [""] * len(recent["form"])
+    filed = [dict(r, items=i) for r, i in zip(rows(recent), items) if r["filingDate"] >= since]
+    if any(r["form"].startswith("S-4") for r in filed):
+        return None
+    found = [r for r in filed if r["form"] in BUYOUT_FORMS]
+    if not found:  # announced, proxy not yet filed: a material agreement with soliciting material the same day
+        solicited = {r["filingDate"] for r in filed if r["form"] == "DEFA14A"}
+        found = [r for r in filed if r["form"] == "8-K" and "1.01" in r["items"].split(",") and r["filingDate"] in solicited]
+    return max(found, key=lambda r: r["filingDate"], default=None)
 
 
 def merge_pages(subs, load, as_of=None):

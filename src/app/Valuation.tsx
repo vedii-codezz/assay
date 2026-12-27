@@ -223,7 +223,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
 
   const statistics: [string, Figure][] = [['Harmonic mean', out.harmonic_mean], ['Median', out.median], ['Mean', out.mean], ['Q1', out.q1], ['Q3', out.q3]]
   const used = `${out.n_used} of ${out.n_total}`
-  const withoutOne = out.n_used > 1 ? `${out.n_used - 1} of ${out.n_total} in each of ${out.n_used} runs` : used
+  const withoutOne = out.multiple_without_low.value !== null ? `${out.n_used - 1} of ${out.n_total} in each of ${out.n_used} runs` : used
 
   const implied: [string, Figure, Figure, Figure][] = [
     ['Value per share', out.range_low, out.implied_value_per_share, out.range_high],
@@ -241,7 +241,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         <div className="min-w-0">
           <h1 className="font-serif text-5xl break-words">{out.screen.name}</h1>
           <p className="mt-2 max-w-3xl text-sm text-soft">
-            Valuation of {subject.name}. Financials are the last twelve months from SEC filings; share prices are the ones you type.
+            Valuation of {subject.name.replace(/\.$/, '')}. Financials are the last twelve months from SEC filings; share prices are the ones you type.
             Every figure built from them needs review until a person checks it.
           </p>
         </div>
@@ -273,6 +273,12 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                     <Successor company={c} className="text-xs" />
                     {warning(c) && <span className="block text-xs text-amber">{capital(warning(c)!)}</span>}
                     <Flags codes={r.flags} className="text-xs" />
+                    {r.enterprise_value.review.filter((l) => l.startsWith('finance leases are')).map((l) => <span key={l} className="block text-xs text-amber">{capital(l)}</span>)}
+                    {r.buyout && (
+                      <a className="src-btn inline-flex items-center text-xs" href={r.buyout.document_url} target="_blank" rel="noreferrer">
+                        {r.buyout.form} filed {r.buyout.filed_date}
+                      </a>
+                    )}
                     <label className="flex min-h-11 items-center gap-2 text-xs">
                       <input type="checkbox" className="size-4 accent-amber" checked={r.in_average} aria-label={`Use ${c.name} in averages`}
                         onChange={(e) => void change(`/screens/${id}/valuation-peers/${c.company_id}`, 'PUT', { in_average: e.target.checked })} />

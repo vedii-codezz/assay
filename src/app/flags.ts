@@ -13,6 +13,10 @@ export const byColour = (codes: string[]) => [codes.filter((c) => !ROUTINE.has(c
 
 /** Why each warning is raised, as docs/DESIGN.md words it; Source Trail shows it under the figure. */
 export const REASONS: Record<string, string> = {
+  may_be_being_acquired: 'Its price likely follows the offer, not the market. You decide whether to leave it out.',
+  finance_leases_earlier_date: 'Nothing is tagged at the balance sheet date, so an older amount is used.',
+  finance_leases_not_found: 'No amount and no statement either way, so enterprise value may be too low.',
+  share_classes_added: 'The filings give one count per class; they are added because their economic rights are equal.',
   dilution_missing: 'Options or RSUs are left out, so the share count may be too low.',
   basic_shares_only: 'No awards found at all: the same risk.',
   share_count_gap: 'Two share counts differ by more than 10%.',

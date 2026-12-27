@@ -186,6 +186,10 @@ Amber is only for a flag that could noticeably change that company’s value. Gr
 | `near_zero_not_checked` | amber | The test for an extreme multiple could not run. |
 | `negative_equity` | amber | Debt exceeds the implied enterprise value. |
 | `old_price` | amber | The price may have moved since. |
+| `finance_leases_earlier_date` | amber | Nothing is tagged at the balance sheet date, so an older amount is used. |
+| `finance_leases_not_found` | amber | No amount and no statement either way, so enterprise value may be too low. |
+| `share_classes_added` | amber | The filings give one count per class; they are added because their economic rights are equal. |
+| `may_be_being_acquired` | amber | Its price likely follows the offer, not the market. You decide whether to leave it out. |
 | `ev_item_not_reported` | grey | No line on a balance sheet that adds up: normal for most companies. |
 | `no_finance_leases_reported` | grey | The filings were read and show none. |
 | `no_debt_reported` | grey | The balance sheet adds up without debt. |

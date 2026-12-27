@@ -13,7 +13,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
-from .calc import MIN_FOR_RANGE, MIN_FOR_SENSITIVITY
+from .calc import MIN_FOR_AVERAGE, MIN_FOR_RANGE, MIN_FOR_SENSITIVITY
 
 INPUT, FORMULA, BOLD = Font(color="0000FF"), Font(color="000000"), Font(bold=True)
 FORMATS = {"currency": "#,##0", "shares": "#,##0", "USD/shares": "#,##0.00", "ev_revenue": '0.00"x"', "ev_ebitda": '0.0"x"',
@@ -204,12 +204,12 @@ def share_formula(sources, company, shares, price_cell):
 PEER_COLUMNS = ["Company", "Share price (USD)", "Price date", "In averages", "Share count", "Market cap", "Debt and other claims, net of cash",
                 "Enterprise value", "Revenue", "EBITDA", "Net income", "EV/Revenue", "EV/EBITDA", "P/E",
                 "EV/Revenue averaged", "EV/EBITDA averaged", "P/E averaged", "EBITDA basis", "Warnings", "Needs review",
-                "NA and NM reasons when exported"]
+                "NA and NM reasons when exported", "Possible buyout filing"]
 
 
 def peers_sheet(sheet, sources, rows):
     heading(sheet, 1, PEER_COLUMNS)
-    widths(sheet, 34, 16, 12, 12, 16, 18, 20, 18, 16, 16, 16, 12, 12, 12, 14, 14, 14, 16, 46, 26, 70)
+    widths(sheet, 34, 16, 12, 12, 16, 18, 20, 18, 16, 16, 16, 12, 12, 12, 14, 14, 14, 16, 46, 26, 70, 40)
     sheet.freeze_panes = "B2"
     for n, r in enumerate(rows, 2):
         company = r["company"]["name"]
@@ -238,11 +238,14 @@ def peers_sheet(sheet, sources, rows):
             shown = get_column_letter(column)
             formula(sheet.cell(n, column + 3), f'IF(AND(LOWER(D{n})="yes",ISNUMBER({shown}{n})),{shown}{n},"")', multiple)
         text(sheet.cell(n, 18), (r["ebitda_basis"] or "NA").replace("_", " "))
-        text(sheet.cell(n, 19), ", ".join(r["flags"]).replace("_", " "))
+        dated = [line for line in ev["review"] if line.startswith("finance leases are")]
+        text(sheet.cell(n, 19), ", ".join([*(x.replace("_", " ") for x in r["flags"]), *dated]))
         text(sheet.cell(n, 20), f"needs review: {', '.join(r['needs_review'])}" if r["needs_review"] else "")
         why = [r["data_problem"]] if r["data_problem"] else []
         why.append(reasons(*((METRICS[m], r[m]) for m in METRICS), ("Enterprise value", ev)))
         text(sheet.cell(n, 21), "; ".join(x for x in why if x))
+        if found := r.get("buyout"):
+            link(sheet.cell(n, 22), found["document_url"], f"may be being acquired: {found['form']} filed {found['filed_date']}")
 
 
 def valuation_sheet(sheet, sources, out):
@@ -258,7 +261,7 @@ def valuation_sheet(sheet, sources, out):
         for column, (m, helper) in enumerate(zip(METRICS, "OPQ"), 2):
             used = f"Peers!${helper}$2:${helper}${last}"
             formula(sheet.cell(row, column), f"COUNT({used})" if key == "count" else
-                    statistic(key, used, MIN_FOR_RANGE if key in ("q1", "q3") else 1), None if key == "count" else m)
+                    statistic(key, used, MIN_FOR_RANGE if key in ("q1", "q3") else MIN_FOR_AVERAGE), None if key == "count" else m)
             cells[(key, m)] = f"Valuation!${get_column_letter(column)}${row}"
 
     subject, company = out["subject"], out["subject"]["name"]
@@ -316,7 +319,7 @@ def valuation_sheet(sheet, sources, out):
             formula(sheet.cell(row, 8 + other_row), '""' if other_row == n else f"Peers!${helper}${other_row + 2}", metric)
         rest = f"H{row}:{get_column_letter(7 + peers)}{row}"
         all_used = f"Peers!${helper}$2:${helper}${last}"
-        implied(row, f'IF(AND(ISNUMBER({source}),COUNT({all_used})>={MIN_FOR_SENSITIVITY}),{statistic(method, rest)},"")')
+        implied(row, f'IF(AND(ISNUMBER({source}),COUNT({all_used})>={MIN_FOR_SENSITIVITY}),{statistic(method, rest, MIN_FOR_AVERAGE)},"")')
         for column in range(3, 6):
             cell = sheet.cell(row, column)
             cell.value = f'=IF(ISNUMBER(B{row}),{cell.value[1:]},"")'

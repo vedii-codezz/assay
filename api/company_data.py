@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .calc import financials
-from .ingest.edgar import Edgar, EdgarError, latest_reports, merge_pages
+from .ingest.edgar import Edgar, EdgarError, latest_reports, merge_pages, possible_buyout
 
 _lock = threading.Lock()  # one fetch at a time: Edgar's rate limit is per client and not thread-safe
 _client = None
@@ -39,6 +39,23 @@ def document_path(where, filing):
 
 def reports(subs, load):
     return [f for f in latest_reports(merge_pages(subs, load)) if f]
+
+
+def buyout(cik, today):
+    """{form, filed_date, document_url} of the filing that suggests a buyout, or None. From the cached list only.
+
+    shortcut: the list is as old as the download (see the module note).
+    """
+    try:
+        recent = json.loads(read(folder(cik) / "submissions.json"))["filings"]["recent"]
+        found = possible_buyout(recent, today)
+    except (OSError, ValueError, KeyError):
+        return None
+    if not found:
+        return None
+    accession = found["accessionNumber"]
+    return {"form": found["form"], "filed_date": found["filingDate"],
+            "document_url": f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/{found['primaryDocument']}"}
 
 
 def load(cik):

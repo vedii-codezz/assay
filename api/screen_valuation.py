@@ -58,12 +58,15 @@ def peer_row(company, in_average, price_row, today):
         if on and m[key]["value"] is not None:
             m[key] = {**m[key], "review_status": "needs_review"}
     shown = [m[k] for k in ("share_count", "market_cap", "enterprise_value", "ev_revenue", "ev_ebitda", "pe")]
+    buyout = company_data.buyout(company["cik"], today)
     return figures, {
+        "buyout": buyout,
         "company": company, "fetched": fetched, "data_problem": problem, "in_average": in_average,
         "price": price_row, "period_end": figures["revenue"]["period_end"], "ebitda_basis": m["ebitda_basis"],
         **{k: m[k] for k in ("enterprise_value", "ev_revenue", "ev_ebitda", "pe")},
-        "flags": list(dict.fromkeys(x for f in [*shown, figures["price"]] for x in f["flags"])) if fetched else
-                 figures["price"]["flags"],
+        "flags": (["may_be_being_acquired"] if buyout else []) +
+                 (list(dict.fromkeys(x for f in [*shown, figures["price"]] for x in f["flags"])) if fetched else
+                  figures["price"]["flags"]),
         "needs_review": list(dict.fromkeys(x for on in review.values() for x in on)) if fetched else [],
     }
 

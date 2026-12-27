@@ -9,7 +9,8 @@ LEASE_MENTION = re.compile(r"(finance|financing|capital)( (and|or) operating)?[ 
 LEASE = r"(finance|financing|capital) leases"
 # Only a flat statement that there are none. "No material finance leases" is not one.
 NO_LEASES = re.compile(rf"\b(has|have|had) no {LEASE}\b|\b(does|do|did) not (have|hold|enter into) (any )?{LEASE}\b|"
-                       rf"\bnot (a )?part(y|ies) to any {LEASE}\b|\bno {LEASE} were identified\b", re.I)
+                       rf"\bnot (a )?part(y|ies) to any {LEASE}\b|\bno {LEASE} were identified\b|"
+                       rf"\bthere (was|were|is|are) no (finance|financing|capital) lease (obligations|liabilities)\b", re.I)
 LEASE_TAG = re.compile(r"(Finance|Financing|Capital)Lease")
 LESSOR_TAG = re.compile(r"SalesType|DirectFinancing")
 UNIT_AWARD = re.compile(r"RestrictedStock|RestrictedShare|Restricted\w*Unit|RSU|Performance|PSU|PhantomUnit|DeferredStockUnit")
@@ -28,6 +29,26 @@ NOT_ISSUED = re.compile("|".join([
     r"\bissued\b[^.]{0,80}?\b(?:up)?on\b[^.]{0,60}?\bvesting of (?:the )?" + RS,
     RS + r"[^.]{0,120}?\b(?:not (?:yet )?(?:been )?issued(?! any)|(?:will|shall) be issued (?:up)?on vesting)",
     RS + r"[\s\S]{0,300}?\breceive at the end of[^.]{0,80}?vesting period"]), re.I)
+EQUAL_RIGHTS = re.compile(r"\bidentical (?:liquidation and dividend|dividend and liquidation|economic) rights\b|"
+                          r"\b(?:liquidation and dividend|dividend and liquidation|economic) rights\b[^.]{0,120}?\bare identical\b|"
+                          r"\bshare proportionately, on a per share basis\b[^.]{0,120}?\bparticipate equally\b", re.I)
+
+
+def class_name(member):
+    """"Class A", "voting" or "non-voting" from an XBRL class member; None if it says neither."""
+    if found := re.search(r"Class([A-Z])(?![a-z])", member):
+        return f"Class {found.group(1)}"
+    if "voting" in member.lower():
+        return "non-voting" if re.search(r"non-?voting", member, re.I) else "voting"
+    return None
+
+
+def equal_rights(texts, names):
+    """True if one sentence says the rights are the same and names every one of these classes."""
+    return any(EQUAL_RIGHTS.search(sentence) and all(re.search(rf"(?<![-\w]){name}\b", sentence, re.I) for name in names)
+               for text in texts for sentence in re.split(r"(?<=\.)\s+", text))
+
+
 def named_performance_restricted(texts, count):
     """True if a filing calls exactly this many shares performance restricted stock (the tags may not)."""
     said = re.compile(rf"performance restricted (?:stock|shares)\b(?!\s+units?\b)[^.]{{0,250}}?(?<![\d,]){count:,}(?![\d,])", re.I)

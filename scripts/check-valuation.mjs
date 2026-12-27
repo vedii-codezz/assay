@@ -103,8 +103,9 @@ for (const [label, viewport, extra] of [
   for (const [metric, value] of [['Enterprise value', '$163.5m'], ['EV/Revenue', '0.35x'], ['EV/EBITDA', '3.7x'], ['P/E', '5.4x']]) {
     await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show source` }).waitFor()
   }
-  await row('Varex').getByText(/Price is over 30 days old/).waitFor()
-  await row('Monster').getByText(/no finance lease amount/i).first().waitFor()
+  await row('Varex').getByText(/price is over 30 days old/i).waitFor()
+  await row('Monster').getByText(/finance leases are as reported at 2025-03-31/i).waitFor()
+  await row('Varex').getByRole('link', { name: /^DEFM14A filed/ }).waitFor()
   await row('IDEAYA').getByText('EBITDA is negative').waitFor()
   await row('HNI CORP').getByText(/no share price entered/i).first().waitFor()
   await row('HNI CORP').getByText(/SEC financial data not downloaded\./).waitFor()

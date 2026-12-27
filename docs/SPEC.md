@@ -53,6 +53,8 @@ The three multiples and an implied value range. Harmonic mean by default, with m
 - [ ] Near-zero denominators, mixed EBITDA bases, missing dilution and unreported EV items are flagged.
 - [ ] Values are calculated at full precision and rounded only for display.
 - [ ] NA and NM multiples are excluded, and "n of m used" is shown.
+- [ ] With fewer than 3 usable multiples, no average or implied value is shown.
+- [ ] A peer that recent SEC filings suggest is being bought is flagged with a link; I decide whether to leave it out.
 - [ ] Every number is calculated by code, never by AI.
 
 ### 4. Source Trail

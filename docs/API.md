@@ -223,10 +223,12 @@ Verify or reject a value after checking it.
 | `implied_enterprise_value`, `implied_equity_value`, `implied_value_per_share` | at the chosen average |
 | `range_low`, `range_low_equity_value`, `range_low_enterprise_value` | value per share, equity and enterprise value at Q1; `range_high...` at Q3 |
 | `sensitivity_low`, `sensitivity_high` | value per share, leaving one peer out |
+| `rows[].buyout` | `form`, `filed_date`, `document_url` of the filing that suggests the peer is being bought, or null (see [DATA_MODEL.md](DATA_MODEL.md#calculated-values)) |
 | `n_used`, `n_total`, `flags`, `needs_review` | `n_total` counts the peers in the averages; `needs_review` as before: EBITDA, net debt and share counts no person has checked |
 | `subject` | `name`, `company` (null when private), `fetched`, `price`, `inputs`, and `figures` |
 | `sec_configured` | whether `SEC_USER_AGENT` is set; its value is never returned |
 
+- An average, and everything implied from it, needs 3 usable multiples, leaving one out needs 4, else NA `too_few_values` with how many are needed.
 - A Figure here has `formula` and `inputs`. A calculated input carries its own Figure in `from`; a filing input's `citation` has the form, filed date, accession number, XBRL tag, period and `document_url` (no passage yet); a typed one has `source_type: "user_input"` and `note`. There are no `citation_ids`.
 - The inputs of an average leave out `from`: the peer's Figure is in its row.
 
@@ -284,7 +286,7 @@ Built. Each peer row says which of its figures need review.
 | Sheet | Contents |
 | --- | --- |
 | Summary | Implied values, range and sensitivity, and what needs review (formulas) |
-| Peers | Price (input), share count, enterprise value, revenue, EBITDA, net income and multiples (formulas), warnings and NA/NM reasons |
+| Peers | Price (input), share count, enterprise value, revenue, EBITDA, net income and multiples (formulas), warnings, NA/NM reasons and a link to any possible buyout filing |
 | Valuation | Averages and quartiles, the subject's figures, implied value and leave-one-out (formulas) |
 | Precedent Deals | Every researched deal, each “needs review”, with its multiples and their averages. A called-off deal is listed, marked “no” under “In averages” with its 8-K link, and the averages are formulas over helper columns that leave it out; a screen saves no selection of deals |
 | Sources | Each input with company, period, filing, tag or line, accession number and filing link |

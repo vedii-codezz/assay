@@ -29,6 +29,7 @@ export type Price = { price_date: string; close: number; note: string }
 export type Row = {
   company: Company; fetched: boolean; data_problem: string | null; in_average: boolean; price: Price | null; period_end: string | null
   ebitda_basis: string | null; enterprise_value: Figure; ev_revenue: Figure; ev_ebitda: Figure; pe: Figure; flags: string[]; needs_review: string[]
+  buyout: { form: string; filed_date: string; document_url: string } | null
 }
 export type Metric = 'ev_ebitda' | 'ev_revenue' | 'pe'
 export type Method = 'harmonic' | 'median' | 'mean'
