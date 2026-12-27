@@ -62,10 +62,15 @@ The range runs from the peers' lower quartile to their upper quartile. The share
 ## How it works
 
 ```mermaid
-flowchart LR
-  A[SEC<br>filings] --> B[Peers] --> C[Valuation] --> D[Excel]
+flowchart TD
+  A[SEC filings] --> B[Peer Finder]
+  B --> C[Peers you<br>choose]
+  A --> D[Company<br>financials]
+  C --> E[Valuation]
+  D --> E
+  E --> F[Excel Export]
   classDef box fill:#0a0a0a,stroke:#f0a23c,color:#f4ecdc
-  class A,B,C,D box
+  class A,B,C,D,E,F box
 ```
 
 You type the share prices. Ordinary code calculates every number. A figure it cannot work out shows as NA, with the reason.
