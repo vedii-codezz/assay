@@ -6,6 +6,8 @@
 // Screenshots go to shots/.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+
+const VALUATION = /\/valuation(\?|$)/  // the figures, not valuation-peers
 import { mkdirSync } from 'node:fs'
 
 const APP = process.env.APP_URL ?? 'http://127.0.0.1:8000/app'
@@ -189,17 +191,17 @@ for (const [label, viewport, extra] of [
   // while the next figures load, the old heading stays with the old figures
   let deliver
   const slow = new Promise((r) => (deliver = r))
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     await slow
     await route.continue()
   })
   const shown = await implied.textContent()
-  await page.getByRole('radio', { name: 'P/E' }).check({ force: true })
+  await page.getByRole('radio', { name: 'P/E' }).click({ force: true })
   await page.getByRole('heading', { name: 'Averages of EV/EBITDA' }).waitFor()
   assert.equal(await implied.textContent(), shown)
   deliver()
   await page.getByRole('heading', { name: 'Averages of P/E' }).waitFor()
-  await page.unroute('**/valuation?*')
+  await page.unroute(VALUATION)
   await fits()
   await shot('6-pe', true)
   for (const width of [768, 1280]) {
@@ -210,7 +212,7 @@ for (const [label, viewport, extra] of [
   // the fetch button, as it looks with SEC_USER_AGENT set; both answers are stubbed, SEC is never contacted
   const errorsBefore = problems.length
   let release, fetches = 0
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...(await response.json()), sec_configured: true } })
   })
@@ -226,7 +228,7 @@ for (const [label, viewport, extra] of [
   release()
   await page.getByRole('alert').getByText('SEC returned HTTP 503').waitFor()
   await shot('7-fetch-error')
-  const reloaded = page.waitForResponse((r) => r.url().includes('/valuation?'))
+  const reloaded = page.waitForResponse((r) => VALUATION.test(r.url()))
   await button.click()
   await reloaded
   await page.getByRole('alert').waitFor({ state: 'detached' })
@@ -237,7 +239,7 @@ for (const [label, viewport, extra] of [
   const stubbed = ['TEGNA', 'Apple', 'HNI CORP'].map((n) => ids.find((c) => c.name.toUpperCase().includes(n.toUpperCase())))
   const have = new Set(), calls = []
   let fail2 = true, inFlight = 0, gate
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     const response = await route.fetch()
     const json = await response.json()
     for (const r of json.rows) {
@@ -273,7 +275,7 @@ for (const [label, viewport, extra] of [
     if (n === 1) {
       await shot('13-fetching')
       // the multiple changes mid-run and must stay changed
-      await page.getByRole('radio', { name: 'EV/Revenue' }).check({ force: true })
+      await page.getByRole('radio', { name: 'EV/Revenue' }).click({ force: true })
       await page.getByRole('heading', { name: 'Averages of EV/Revenue' }).waitFor()
     }
     while (!gate) await page.waitForTimeout(20)
@@ -309,7 +311,7 @@ for (const [label, viewport, extra] of [
   await page.unrouteAll()
 
   // only a public subject lacks data, and fetching is off: the note its link points to is still there
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     const response = await route.fetch()
     const json = await response.json()
     for (const r of json.rows) Object.assign(r, { fetched: true, data_problem: null })
@@ -328,7 +330,7 @@ for (const [label, viewport, extra] of [
   const errors = problems.length
   let fail = true, open
   const held = new Promise((r) => (open = r))
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     if (!fail) return route.continue()
     await held
     await route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'TEST failure' } } })
