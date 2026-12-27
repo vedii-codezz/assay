@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS screens (
   as_of_date           text NOT NULL,
   average_method       text NOT NULL DEFAULT 'harmonic'
                          CHECK (average_method IN ('harmonic','median','mean')),
+  metric               text NOT NULL DEFAULT 'ev_ebitda'  -- the multiple Valuation shows
+                         CHECK (metric IN ('ev_ebitda','ev_revenue','pe')),
   created_at           text NOT NULL,
   updated_at           text NOT NULL
 );

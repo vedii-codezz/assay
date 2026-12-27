@@ -109,7 +109,7 @@ Every saved screen, newest first (by when it was created). Read-only; no paging.
 - Errors: 404.
 
 ### PATCH /screens/{screen_id}
-- Body: any field from `POST /screens`, plus `average_method`.
+- Body: any field from `POST /screens`, plus `average_method` (new screens: `harmonic`) and `metric`, the multiple Valuation shows (`ev_ebitda` for new screens, `ev_revenue`, `pe`).
 - 200: the updated screen. Errors: 400, 404.
 
 ### GET /screens/{screen_id}/peer-candidates
@@ -212,7 +212,7 @@ Verify or reject a value after checking it.
 ## Valuation
 
 ### GET /screens/{screen_id}/valuation
-- Query: `metric` (`ev_ebitda` default, `ev_revenue`, `pe`), `average_method` (default: the screen's). Peers only: there is no `basis` yet.
+- Query: `metric` (`ev_ebitda`, `ev_revenue`, `pe`), `average_method` (both default to the screen's). Peers only: there is no `basis` yet.
 - Peers are the screen's selected peers with `included`. Errors: 400, 404, 422.
 
 | Field | Holds |

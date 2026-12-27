@@ -168,7 +168,6 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
   const [error, setError] = useState('')
   const [empty, setEmpty] = useState(false)
   const onError = setError
-  const [metric, setMetric] = useState<Metric>('ev_ebitda')
   const [out, setOut] = useState<Valued>()
   const [path, setPath] = useState<Item[]>([])
   const latest = useRef(0)
@@ -178,7 +177,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
 
   const load = useCallback(() => {
     const call = ++latest.current
-    api<Valued>(`/screens/${id}/valuation?metric=${metric}`).then(
+    api<Valued>(`/screens/${id}/valuation`).then(
       (r) => {
         if (call !== latest.current) return
         setOut(r)
@@ -190,7 +189,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         if (e.code === 'no_peers_selected') setEmpty(true)
         else setError(e.message)
       })
-  }, [id, metric])
+  }, [id])
   useEffect(load, [load, fetched])
 
   if (empty) {
@@ -248,7 +247,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         <a className="box-btn" href={`/api/v1/screens/${id}/export.xlsx?metric=${out.metric}&average_method=${out.average_method}`} download>Export to Excel</a>
       </div>
       <div className="flex flex-wrap gap-x-10 gap-y-3">
-        <Choice label="Multiple" value={metric} options={METRICS} onChange={setMetric} />
+        <Choice label="Multiple" value={out.metric} options={METRICS} onChange={(v) => void change(`/screens/${id}`, 'PATCH', { metric: v })} />
         <Choice label="Average" value={out.average_method} options={METHODS} onChange={(v) => void change(`/screens/${id}`, 'PATCH', { average_method: v })} />
       </div>
       <FetchAll rows={out.rows} subjectMissing={!subject.fetched && !subject.data_problem} configured={out.sec_configured} busy={fetching} onBusy={setFetching} onFetched={() => setFetched((n) => n + 1)} />

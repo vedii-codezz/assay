@@ -64,6 +64,14 @@ class Valuation(unittest.TestCase):
     def row(self, out, name):
         return next(r for r in out["rows"] if r["company"]["name"].startswith(name))
 
+    def test_a_new_screen_averages_harmonically_and_remembers_its_multiple(self):
+        out = self.valuation()
+        self.assertEqual((out["average_method"], out["metric"]), ("harmonic", "ev_ebitda"))
+        self.send("PATCH", f"/screens/{self.sid}", {"metric": "ev_revenue"})
+        self.assertEqual(self.valuation()["metric"], "ev_revenue")
+        self.assertEqual(self.valuation("?metric=pe")["metric"], "pe")
+        self.send("PATCH", f"/screens/{self.sid}", {"metric": "ev_sales"}, 400)
+
     def test_no_price_is_na_and_never_filled_in(self):
         out = self.valuation()
         row = self.row(out, "Alpha")
