@@ -88,7 +88,7 @@ src/
   App.tsx        page sections
   Demo.tsx       valuation demo
   Scene.tsx      lazy 3D loading with still fallback
-  scenes/        Hero, Deals, Stage, light
+  scenes/        Deals, Stage, light
   ui.tsx         logo, dialog, source views
   sampleData.ts  all sample data
   valuation.ts   demo maths (+ valuation.test.ts)
