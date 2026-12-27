@@ -27,10 +27,12 @@ const SPOTS = [
 ]
 
 const LINES = ['see where every number comes from.', 'weigh it against companies like it.', 'know what it’s really worth.']
-const WEIGHED = peers.slice(0, 5).map((p) => p.name.split(' ')[0]) // the names engraved on the weights
+// on desktop the large captions break where these spaces are
+const BROKEN = [<>see where <br />every number <br />comes from.</>, LINES[1], LINES[2]]
+const WEIGHED = peers.slice(0, 3).map((p) => p.name.split(' ')[0]) // the names engraved on the weights
 const STILLS = [
   { name: 'source', alt: 'A sample filing page on the paper pan of the scale: a heading, lines of text and a small table with one line lit amber' },
-  { name: 'weigh', alt: `The scale level, with five brass weights engraved ${WEIGHED.join(', ')} beside the paper` },
+  { name: 'weigh', alt: `The scale level, with three dark brass weights engraved ${WEIGHED.join(', ')} in front of the paper` },
   { name: 'value', alt: 'The amber on its pan, glowing warmly' },
 ]
 
@@ -190,7 +192,7 @@ export function Hero() {
           <div className="hero-story">
             {LINES.map((line, i) => (
               <div key={line} className="story-line" style={{ opacity: `var(--c${i + 1}, 0)` }}>
-                <h2>{line}</h2>
+                <h2>{BROKEN[i]}</h2>
                 {i === 1 && (
                   <p className="story-names">
                     {WEIGHED.map((n) => (
@@ -212,6 +214,7 @@ export function Hero() {
     </div>
     {!pin && (
       <section id="story" className="story-still">
+        <p className="sample">Sample data</p>
         {LINES.map((line, i) => (
           <div key={line}>
             <img src={`/story-${STILLS[i].name}.jpg`} alt={STILLS[i].alt} width={1200} height={1200} loading="lazy" />
@@ -220,7 +223,6 @@ export function Hero() {
             {i === 2 && <Range />}
           </div>
         ))}
-        <p className="sample">Sample data</p>
       </section>
     )}
     </>

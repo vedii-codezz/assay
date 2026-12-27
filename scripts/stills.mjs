@@ -30,7 +30,7 @@ if (names.includes('story')) {
   await page.waitForFunction(() => scaleStats.ready, null, { timeout: 30000 })
   await page.addStyleTag({ content: 'header, .hero-story, .hero-fade { display: none !important }' })
   // screens scrolled, and where the left edge of the square picture falls
-  for (const [name, screens, x] of [['source', 1, 400], ['weigh', 2.9, 392], ['value', 3.45, 218]]) {
+  for (const [name, screens, x] of [['source', 1, 400], ['weigh', 2.87, 400], ['value', 3.45, 182]]) {
     await page.evaluate((s) => scrollTo({ top: 16 + s * innerHeight, behavior: 'instant' }), screens)
     await page.waitForTimeout(1500)
     await page.waitForFunction(() => scaleStats.refined && !scaleStats.running, null, { timeout: 30000 })

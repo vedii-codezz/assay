@@ -333,22 +333,34 @@ for (const [label, viewport, extra] of [['desktop', { width: 1440, height: 900 }
   assert.equal(await style('.story-page', 'visibility'), 'visible', 'the sharp page')
   assert.equal(await style('.story-sample', 'opacity'), '1', 'sample data is labelled')
   await page.screenshot({ path: `shots/${label}-story-source.png` })
-  await go(1.8)
-  const sag = await page.evaluate(() => { const [a, b] = scaleStats.ends(); return a[1] - b[1] })
-  assert.ok(sag > 15, `the amber end looks low before the first weight (${sag.toFixed(1)}px)`)
-  assert.equal(await page.evaluate(() => scaleStats.story.landed), 0)
-  await go(2.05)
-  assert.equal(await page.evaluate(() => scaleStats.story.landed), 1, 'one weight down')
-  await page.screenshot({ path: `shots/${label}-story-first-weight.png` })
-  await go(2.9)
+  // the weighing, seen as a visitor sees it: how far the amber end of the beam hangs below the paper's
+  const sag = () => page.evaluate(() => { const [a, b] = scaleStats.ends(); return a[1] - b[1] })
+  const paperEnd = () => page.evaluate(() => scaleStats.ends()[1][1])
+  const landed = () => page.evaluate(() => scaleStats.story.landed)
+  await go(1.75)
+  assert.ok((await sag()) > 15, `the amber end looks low before the first weight (${(await sag()).toFixed(1)}px)`)
+  assert.equal(await landed(), 0)
+  let high = await paperEnd()
+  for (const [s, n] of [[2.14, 1], [2.38, 2]]) {                 // the camera holds still: the pan is seen to sink
+    await go(s)
+    assert.equal(await landed(), n)
+    assert.ok((await paperEnd()) > high + 10, `the pan sinks under weight ${n}`)
+    high = await paperEnd()
+    await page.screenshot({ path: `shots/${label}-story-weight-${n}.png` })
+  }
+  await go(2.87)
   const level = await page.evaluate(() => scaleStats.pose)
-  assert.equal(level.filter((_, i) => i >= 5 && (i - 5) % 4 === 0).reduce((a, v) => a + v, 0), 5, 'five weights')
+  assert.equal(level.filter((_, i) => i >= 5 && (i - 5) % 4 === 0).reduce((a, v) => a + v, 0), 3, 'three weights')
   assert.equal(level[2], 0, 'exactly level')
-  const off = await page.evaluate(() => { const [a, b] = scaleStats.ends(); return a[1] - b[1] })
-  assert.ok(Math.abs(off) <= 2, `and looks level: the ends differ by ${off.toFixed(1)}px`)
+  assert.ok(Math.abs(await sag()) <= 2, `and looks level: the ends differ by ${(await sag()).toFixed(1)}px`)
   assert.deepEqual(await captions(), [0, 1, 0])
-  assert.deepEqual(await page.locator('.story-names span').allInnerTexts(), ['Orrery', 'Vellum', 'Quillon', 'Brackenford', 'Sallowmere'])
+  assert.deepEqual(await page.locator('.story-names span').allInnerTexts(), ['Orrery', 'Vellum', 'Quillon'])
   await page.screenshot({ path: `shots/${label}-story-weigh.png` })
+  // each caption is fully lit for as long as its shot holds
+  for (const [s, on] of [[0.96, 0], [1.29, 0], [1.71, 1], [3.36, 2], [3.59, 2]]) {
+    await go(s)
+    assert.equal(await page.locator('.story-line').nth(on).evaluate((e) => getComputedStyle(e).opacity), '1', `caption ${on + 1} at ${s}`)
+  }
   await go(3.55)
   assert.deepEqual(await captions(), [0, 0, 1])
   assert.deepEqual(await page.locator('.story-range dd').allInnerTexts(), ['$41.74', '$37.13', '$30.59'])
@@ -357,7 +369,7 @@ for (const [label, viewport, extra] of [['desktop', { width: 1440, height: 900 }
   await page.screenshot({ path: `shots/${label}-story-value.png` })
 
   // the same place looks the same whichever way it was reached
-  for (const s of [0.55, 1.93, 2.31, 3.1, 3.75]) {
+  for (const s of [0.55, 1.93, 2.31, 2.55, 3.1, 3.75]) {
     await go(0.2); await go(s)
     const down = await page.evaluate(() => [scaleStats.camera, scaleStats.pose])
     await go(4); await go(s)
@@ -366,7 +378,7 @@ for (const [label, viewport, extra] of [['desktop', { width: 1440, height: 900 }
 
   // frames drawn each second while the page is actually moving through each step
   const rates = []
-  for (const [name, from, to] of [['to page', 0.2, 0.95], ['to weigh', 1.3, 1.75], ['weights', 1.75, 2.75], ['to value', 2.9, 3.35], ['ending', 3.6, 4]]) {
+  for (const [name, from, to] of [['to page', 0.2, 0.95], ['to close', 1.3, 1.7], ['weights', 1.75, 2.25], ['pull back', 2.25, 2.65], ['to value', 2.9, 3.35], ['ending', 3.6, 4]]) {
     await go(from)
     rates.push(`${name} ${await page.evaluate(([from, to]) => new Promise((r) => {
       const start = performance.now(), frames = scaleStats.frames, long = 2500
@@ -408,6 +420,16 @@ for (const [label, viewport, extra] of [['desktop', { width: 1440, height: 900 }
   await page.waitForTimeout(600)
   assert.ok(await page.evaluate(() => document.querySelector('#product h2').getBoundingClientRect().top < innerHeight * 0.95), 'the next heading is on screen')
   await page.screenshot({ path: `shots/${label}-story-end.png` })
+  // where the two sections meet, one "sample data" label shows, not two
+  const labels = () => page.evaluate(() => [...document.querySelectorAll('.story-sample, #product .sample')].filter((e) => {
+    const b = e.getBoundingClientRect(), s = getComputedStyle(e)
+    return b.bottom > 0 && b.top < innerHeight && s.visibility === 'visible' && s.opacity !== '0' && e.textContent.trim() === 'Sample data'
+  }).length)
+  for (let k = 0; k <= 12; k++) {
+    await page.evaluate((k) => scrollTo({ top: 16 + (4 + k / 12) * innerHeight, behavior: 'instant' }), k)
+    await page.waitForTimeout(150)
+    assert.ok((await labels()) <= 1, `two sample labels ${k / 12} screens past the story`)
+  }
 
   // back at the top: the same opening, and everything works again
   await go(0)
@@ -456,11 +478,12 @@ for (const width of [320, 390, 768, 1024, 1366, 1440, 1920]) {
   await context.close()
 }
 
-// headlines: two lines at most on desktop
+// headlines: two lines at most on desktop (three for the story's captions)
 for (const width of [1024, 1440, 1920]) {
   const { page, context } = await open({ width, height: 900 })
   const tall = await page.$$eval('h1, h2', (els) =>
-    els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))]).filter(([, n]) => n > 2),
+    // the story's large captions have a column to themselves, where three lines are meant
+    els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)), e.closest('.story-line') ? 3 : 2]).filter(([, n, most]) => n > most),
   )
   assert.deepEqual(tall, [], `headlines over two lines at ${width}`)
   await context.close()

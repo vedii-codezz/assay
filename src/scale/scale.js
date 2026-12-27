@@ -34,7 +34,7 @@ const buildAway = (groups, signal) => new Promise((resolve, reject) => {
   worker.postMessage(groups)
 })
 
-const VARS = ['--words', '--away', '--dim', '--range', '--sample', '--c1', '--c2', '--c3']
+const VARS = ['--words', '--away', '--dim', '--range', '--sample', '--hall', '--edge', '--c1', '--c2', '--c3']
 const UP = Math.PI / 180
 
 function run(root, tallQuery) {
@@ -53,7 +53,7 @@ function run(root, tallQuery) {
     dispatchEvent(new Event('resize'))                            // scroll-linked animations measure again
   }
   pin(true)
-  const end = () => { off.abort(); disposeView(); pin(false); delete root.dataset.live; delete root.dataset.story; delete root.dataset.gone; delete root.dataset.landed; $('page').removeAttribute('style'); for (const v of VARS) root.style.removeProperty(v); root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
+  const end = () => { off.abort(); disposeView(); pin(false); delete root.dataset.live; delete root.dataset.story; delete root.dataset.gone; delete root.dataset.landed; delete root.dataset.one; $('page').removeAttribute('style'); for (const v of VARS) root.style.removeProperty(v); root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
   build().catch(e => { if (!signal.aborted) { console.warn('3D scale unavailable, keeping the still picture', e); end() } })
   return end
 
@@ -262,20 +262,24 @@ function run(root, tallQuery) {
       const low = 2 * half * c.shift - hh, high = low + 2 * hh * H / (c.h * k)
       Object.assign(opening, { wide: 2 * right * opening.dist, ox: 0, oy: (low + high) / 2 / (2 * right) })
       const paperAt = pivot(1, LOW), amberAt = pivot(-1, 0).add(V(-.014, -.49, .007))
+      // the whole scale: the rims of both pans, level, as far out as the metal goes
       const scalePoints = [V(0, 1.02, 0), V(-.25, 0, .25), V(.25, 0, .25)]
-      // the rims of both pans, low and level
-      for (const [end, tilt] of [[-1, LOW], [1, LOW], [-1, 0], [1, 0]]) for (const [x, z] of [[.31, 0], [-.31, 0], [0, .31], [0, -.31]]) scalePoints.push(pivot(end, tilt).add(V(x, -.56, z)))
+      for (const end of [-1, 1]) for (const [x, z] of [[.275, 0], [-.275, 0], [0, .275], [0, -.275]]) scalePoints.push(pivot(end, 0).add(V(x, -.56, z)))
+      // close on the paper pan and the end of the beam; the camera holds still, so the pan is seen to sink
+      const closePoints = [pivot(1, LOW).add(V(.3, -.56, 0)), pivot(1, LOW).add(V(-.3, -.56, 0)), pivot(1, 0).add(V(0, -.6, .3)), pivot(1, LOW).add(V(0, -.03, 0))]
       shots = {
         opening,
-        page: fit(SHEET.map(p => V(...p).add(paperAt)), from3(0, 68), .36, side ? box(.37, .97, .12, .9) : box(.03, .97, .34, .84), W, H),
-        weigh: fit(scalePoints, from3(0, 29), 4, side ? box(.33, .99, .09, .95) : box(.03, .97, .3, .92), W, H),
-        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-6, 14), 1.5, side ? box(.34, .61, .2, .86) : box(.1, .9, .3, .66), W, H),
+        page: fit(SHEET.map(p => V(...p).add(paperAt)), from3(0, 68), .36, side ? box(.43, .98, .12, .9) : box(.03, .97, .34, .84), W, H),
+        close: fit(closePoints, from3(0, 27), 2.2, side ? box(.48, .97, .1, .94) : box(.03, .97, .46, .92), W, H),
+        weigh: fit(scalePoints, from3(0, 15), 4, side ? box(.38, .99, .1, .93) : box(.015, .985, .54, .9), W, H),
+        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-6, 14), 1.5, side ? box(.35, .62, .2, .86) : box(.14, .86, .24, .59), W, H),
       }
     }
     const shoot = () => {
       const s = told
       between(shots.opening, shots.page, s.toPage, now3d)
-      if (s.toWeigh) between(shots.page, shots.weigh, s.toWeigh, now3d)
+      if (s.toWeigh) between(shots.page, shots.close, s.toWeigh, now3d)
+      if (s.toWide) between(shots.close, shots.weigh, s.toWide, now3d)
       if (s.toValue) { between(shots.weigh, shots.value, s.toValue, now3d); now3d.target.y += .22 * Math.sin(Math.PI * s.toValue) }   // along the beam
       if (s.toEnd) { between(shots.value, shots.opening, s.toEnd, mid); between(mid, mid, 0, now3d) }
       aim(cam, now3d, W, H)
@@ -296,7 +300,7 @@ function run(root, tallQuery) {
       arm = V(.6, .29, 0).project(cam).x * W / 2                 // drag this far to turn one radian
       pads2d.forEach((b, i) => { const p = V(i ? .6 : -.6, .29, 0).project(cam), r = V((i ? .6 : -.6) + .3, .29, 0).project(cam)
         b.style.left = (p.x * .5 + .5) * 100 + '%'; b.style.top = (.5 - p.y * .5) * 100 + '%'; b.style.width = b.style.height = (r.x - p.x) * W + 'px' })
-      shoot(); pillars.draw(cam, rolled)
+      shoot(); hall()
       settled = 0; scrolled(); wake()
     }
 
@@ -340,6 +344,12 @@ function run(root, tallQuery) {
     }
     const REST = 96                                             // frames averaged once it stops
     let turnwise = 0, began = 0
+    // from 1.3 screens the pillars are seen from where the story began, so they stay standing behind the close shots
+    const hallCam = new THREE.PerspectiveCamera()
+    const hall = () => {
+      if (!shots || told.toWeigh === 0) return pillars.draw(cam, rolled)
+      aim(hallCam, shots.opening, W, H); pillars.draw(hallCam, rolled)
+    }
     const mirror = () => {
       if (told.away === 1) return void (rays.uTrace.value = +(quality < 3), gl.setRenderTarget(rt), gl.clear(), world.updateMatrixWorld())
       const off = [slab, sheetMesh, ...weights.flatMap(w => [w.group, w.under])].filter(o => o.visible)
@@ -355,7 +365,9 @@ function run(root, tallQuery) {
     const draw = all => {
       pose()
       // fewer pixels while it moves on big screens; fewer still in the story, where the camera is close and tracing costs most (it sharpens at rest)
-      const budget = p !== goal ? 4e5 : move.turning && !all ? 1.5e6 : 0
+      // fewest pixels while the camera travels; more while it holds, so the engraving stays sharp as the weights land
+      const travelling = ['toPage', 'toWeigh', 'toWide', 'toValue', 'toEnd'].some(k => told[k] > 0 && told[k] < 1)
+      const budget = p !== goal ? (travelling ? 4e5 : 6.5e5) : move.turning && !all ? 1.5e6 : 0
       const small = budget ? Math.min(1, Math.sqrt(budget / (canvas.width * canvas.height))) : 1
       now2d.setSize(Math.round(canvas.width * small), Math.round(canvas.height * small))
       if (all || ++turnwise % 2) mirror(); else world.updateMatrixWorld()
@@ -377,7 +389,7 @@ function run(root, tallQuery) {
       if (quality < 2) rolled += Math.min(ms, 100) / 1000          // slow devices keep the pillars still
       const moved = p !== goal
       if (moved) { p += (goal - p) * Math.min(1, ms / 1000 * 9); if (Math.abs(goal - p) < .0008) p = goal; advance(); running = true; settled = 0 }
-      pillars.draw(cam, rolled)
+      hall()
       if (!running) return
       if (!kept) move.advance(Math.min(ms / 1000, .05))
       stats.frames++
@@ -400,12 +412,15 @@ function run(root, tallQuery) {
     const scrolled = () => {
       const run = root.offsetHeight - innerHeight, top = -root.getBoundingClientRect().top
       length = Math.max(1, run - 16) / innerHeight
+      // one "sample data" label at a time: the story's steps aside once the next section's is on screen
+      const next = root.nextElementSibling?.querySelector('.sample')
+      root.toggleAttribute('data-one', !!next && next.getBoundingClientRect().top < innerHeight)
       goal = run > 0 ? Math.max(0, Math.min(1, (top - 16) / (run - 16))) : 0      // a nudge of a few pixels leaves it as it was
       loop()
     }
     const advance = () => {
       told = story(p * length)
-      for (const [name, v] of [['words', told.words], ['away', told.away], ['dim', told.dim], ['range', told.range], ['sample', told.sample], ...told.captions.map((o, i) => [`c${i + 1}`, o])])
+      for (const [name, v] of [['words', told.words], ['away', told.away], ['dim', told.dim], ['range', told.range], ['sample', told.sample], ['hall', told.hall], ['edge', told.edge], ...told.captions.map((o, i) => [`c${i + 1}`, o])])
         root.style.setProperty(`--${name}`, v.toFixed(3))
       root.dataset.landed = told.landed
       root.toggleAttribute('data-gone', seen && told.words < .1)                // off screen they stay reachable
