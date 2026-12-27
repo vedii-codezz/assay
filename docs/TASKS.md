@@ -49,6 +49,7 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] Citation endpoint. *Done when:* all three source types return correctly.
 - [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly. Multiple and average do (`scripts/check-valuation.mjs`); the Deals basis needs Precedent Deals.
 - [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula. A dialog on Valuation shows inputs and filing links; no passages or side panel yet.
+- [ ] Open issue: Flexsteel's share count leaves out unit awards. The 10-Q tags about 178,000 long-term incentive units and 11,000 restricted stock and RSUs only by plan or award type, so they are not added and it is flagged "dilution missing" ([details](research/valuation-screen-example.md)). *Done when:* the units are counted without double counting, or a person records why they should not be.
 
 ## 5. Precedent Deals
 

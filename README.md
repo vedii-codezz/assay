@@ -4,7 +4,7 @@
 
 ASSAY finds comparable public companies and precedent M&A deals, calculates EV/EBITDA, EV/Revenue and P/E, and links every number to its source filing.
 
-**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and a first Valuation screen for the peers you include.
+**Status:** the landing page (on sample data: every company, deal and filing there is fictional), a first local Peer Finder on real 10-Ks, a command that returns a company's LTM financials and share counts from SEC data, and a first Valuation screen for the peers you include. The app’s Home lists your saved screens.
 
 ## Users
 
@@ -36,7 +36,7 @@ Needs Node.js (developed on Node 26).
 ```bash
 npm install
 npm run dev      # development server
-npm test         # valuation maths
+npm test         # valuation maths, flag colours
 npm run build    # type-check and build
 ```
 

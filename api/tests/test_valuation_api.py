@@ -191,6 +191,19 @@ class Valuation(unittest.TestCase):
         self.assertTrue(self.row(out, "Alpha")["fetched"])
         self.assertNotIn("test@example.com", json.dumps(out))
 
+    def test_one_failed_fetch_leaves_the_others_data(self):
+        def fetch(cik):
+            if cik == "2":
+                raise EdgarError("SEC returned HTTP 503")
+            self.on_disk[cik] = figures()
+
+        del self.on_disk["1"], self.on_disk["2"], self.on_disk["3"]
+        with mock.patch.dict(os.environ, {"SEC_USER_AGENT": "Test Agent test@example.com"}), mock.patch.object(company_data, "fetch", fetch):
+            codes = [self.client.post(f"/api/v1/companies/{self.ids[n]}/financials").status_code for n in ("Alpha", "Bravo", "Cedar")]
+        out = self.valuation()
+        self.assertEqual(codes, [200, 502, 200])
+        self.assertEqual([self.row(out, n)["fetched"] for n in ("Alpha", "Bravo", "Cedar")], [True, False, True])
+
     def test_leave_one_out_names_who_was_left_out(self):
         self.prices()
         names = [i["name"] for i in self.valuation()["multiple_without_low"]["inputs"]]

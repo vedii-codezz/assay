@@ -196,10 +196,13 @@ def cite(con, c, weights):
     found = peers.passage(text, weights)
     if not found:
         return None
-    con.execute("INSERT OR IGNORE INTO citations (source_type, filing_id, passage, locator) VALUES ('filing', ?, ?, 'Item 1')",
-                [c["filing_id"], found])
-    citation = con.execute("SELECT id FROM citations WHERE filing_id = ? AND passage = ?", [c["filing_id"], found]).fetchone()[0]
-    return {"citation_id": citation, "passage": found, "locator": "Item 1"}
+    stored = "SELECT id FROM citations WHERE filing_id = ? AND passage = ?"
+    row = con.execute(stored, [c["filing_id"], found]).fetchone()
+    if not row:  # only a new passage takes the write lock
+        con.execute("INSERT OR IGNORE INTO citations (source_type, filing_id, passage, locator) VALUES ('filing', ?, ?, 'Item 1')",
+                    [c["filing_id"], found])
+        row = con.execute(stored, [c["filing_id"], found]).fetchone()
+    return {"citation_id": row[0], "passage": found, "locator": "Item 1"}
 
 
 def why(con, idx, s, company_id):
@@ -224,7 +227,8 @@ def note(w):
 def selected(con, idx, s):
     scores = dict(idx.scores(s)[0]) if s["subject_company_id"] or s["business_description"] else {}
     out = []
-    for row in con.execute("SELECT * FROM selected_peers WHERE screen_id = ? ORDER BY match_score DESC, company_id", [s["id"]]):
+    # fetchall: an open cursor keeps a read lock, and two requests holding one cannot both go on to write (cite)
+    for row in con.execute("SELECT * FROM selected_peers WHERE screen_id = ? ORDER BY match_score DESC, company_id", [s["id"]]).fetchall():
         c = idx.companies[row["company_id"]]
         out.append({**public(c), "included": bool(row["included"]), "why_note": row["why_note"],
                     "why_citation_id": row["why_citation_id"], "match_score": scores.get(c["id"]),
@@ -266,6 +270,14 @@ def filters(con: sqlite3.Connection = Depends(connection)):
             states[c["state"]] = states.get(c["state"], 0) + 1
     return {"sic": [{"code": k, "description": d, "count": n} for k, (d, n) in sorted(sic.items(), key=lambda x: x[1][0] or x[0])],
             "states": [{"code": k, "count": n} for k, n in sorted(states.items())], "companies": len(idx.companies)}
+
+
+@app.get("/api/v1/screens")
+def list_screens(con: sqlite3.Connection = Depends(connection)):
+    rows = con.execute("SELECT s.id, s.name, s.subject_name, s.as_of_date, "
+                       "(SELECT count(*) FROM selected_peers p WHERE p.screen_id = s.id AND p.included) AS peer_count "
+                       "FROM screens s ORDER BY s.created_at DESC, s.id DESC").fetchall()
+    return {"items": [dict(r) for r in rows]}
 
 
 @app.post("/api/v1/screens", status_code=201)

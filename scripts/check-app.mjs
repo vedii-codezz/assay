@@ -39,7 +39,7 @@ for (const [label, viewport, extra] of [
     }
   }
 
-  await page.goto(URL)
+  await page.goto(`${URL}?view=new`)
   for (const [symbol, holding] of [['XOM', 'ExxonMobil Holdings Corp'], ['CLMT', 'Calumet, Inc. /DE'], ['SYY', 'Sysco Holdings Corp']]) {
     await page.getByLabel('Company', { exact: true }).fill(symbol)
     await page.getByRole('button', { name: new RegExp(`${symbol} · now ${holding}, per 8-K12B filed`) }).waitFor()
@@ -117,7 +117,8 @@ for (const [label, viewport, extra] of [
   await page.unroute('**/peers')
 
   // typed description: peer's 10-K only
-  await page.getByRole('button', { name: 'New screen' }).click()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  await page.getByRole('main').getByRole('link', { name: 'New screen' }).click()
   await page.getByLabel('A typed description').check()
   await page.getByLabel('Business description').fill('Sells cloud software to restaurants for online ordering, delivery and payment processing.')
   await page.getByRole('button', { name: 'find peers' }).click()
