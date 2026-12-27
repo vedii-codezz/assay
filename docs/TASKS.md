@@ -48,10 +48,14 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] Several share classes. *Done when:* a company with more than one class gets a share count with each class cited, or NA with the reason.
 - [ ] Citation endpoint. *Done when:* all three source types return correctly.
 - [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly. Multiple and average do (`scripts/check-valuation.mjs`); the Deals basis needs Precedent Deals.
+
+  Coverage on 27 Dec 2026, before any live fetching: 24 of 866 companies have SEC data on disk, and 14 of them have every input for all three multiples. An earlier count said 13: it asked Clearway Energy for a separate finance lease figure, but its debt already includes its leases.
 - [ ] Source Trail panel. *Done when:* every figure on screen opens its source or formula. A dialog on Valuation shows inputs and filing links; no passages or side panel yet.
 - [ ] Open issue: Flexsteel's share count leaves out unit awards. The 10-Q tags about 178,000 long-term incentive units and 11,000 restricted stock and RSUs only by plan or award type, so they are not added and it is flagged "dilution missing" ([details](research/valuation-screen-example.md)). *Done when:* the units are counted without double counting, or a person records why they should not be.
 
 ## 5. Precedent Deals
+
+A first screen is built: 20 researched operating-company deals, read-only, every one "needs review", with a date filter; a called-off deal (McGrath RentCorp) is shown and left out of the averages (`GET /deals`, `api/deals.py`, from CSVs in `docs/research/`, not the database). The boxes below stay open until the parts they name exist.
 
 - [ ] Ingest merger proxies. *Done when:* `deals` rows link to filings.
 - [ ] Join each deal to SEC company data as of the proxy date. *Done when:* revenue, EBITDA, net income and net debt are cited.

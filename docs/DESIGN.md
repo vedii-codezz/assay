@@ -114,6 +114,8 @@ No new colors are proposed. Errors and warnings use amber plus words.
 
 ### Precedent Deals
 
+Built so far: median, Q1 to Q3, harmonic mean and count for EV/Revenue and EV/EBITDA, then target, buyer, announced, enterprise value, both multiples and review, newest first, with a date filter. Cards on narrow screens. The drawing below is the full plan.
+
 ```
 ┌ … │ PRECEDENT DEALS │ … ───────────────────────────────────────────┐
 │ Date [from]–[to]   Size [min]–[max]   Type [▾]                     │
@@ -189,6 +191,7 @@ Amber is only for a flag that could noticeably change that company’s value. Gr
 | `larger_total_revenue_on_statement` | amber | Revenue may be understated. |
 | `includes_noncontrolling_interest` | amber | P/E uses earnings that are partly not the shareholders’. |
 | `near_zero_denominator` | amber | The multiple is extreme and can distort the averages. |
+| `stretches_range` | amber | The multiple widens the deals' range. |
 | `near_zero_not_checked` | amber | The test for an extreme multiple could not run. |
 | `negative_equity` | amber | Debt exceeds the implied enterprise value. |
 | `old_price` | amber | The price may have moved since. |
