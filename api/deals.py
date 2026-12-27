@@ -109,7 +109,8 @@ def one(deal, rows, filings):
     off = None
     if deal["called_off"]:
         off = {"date": deal["called_off"], "document_url": deal["called_off_url"],
-               "passage": deal["called_off_passage"], "passage_url": deal["called_off_passage_url"]}
+               "passage": deal["called_off_passage"], "passage_url": deal["called_off_passage_url"],
+               "passage_filing": next(f for f in filings.values() if f["document_url"] == deal["called_off_passage_url"])}
         for f in (ev, equity, *multiples.values()):
             f["review"] = [*f["review"], f"Deal called off on {off['date']}: left out of every average and range."]
     proxy = filings[deal["accession"]]

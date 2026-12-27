@@ -168,7 +168,7 @@ Every researched deal, newest first. Read-only, and not tied to a screen. The ot
 
 - Query: `date_from`, `date_to` (announcement date, inclusive).
 - 200: `{ "items": [deal], "total": 20, "summary": { "ev_revenue": stats, "ev_ebitda": stats } }`. `total` counts all deals; `items` and `summary` follow the dates.
-- A deal: `deal_id` (the proxy's accession number), `target_name`, `acquirer_name`, `announced_date`, `currency`, `review_status` (always `needs_review`), `called_off` (null, or `date`, `document_url` of the 8-K, `passage` and `passage_url` of the filing it is quoted from), `ebitda_basis`, `note`, `proxy` (form, filed date, link), `announcement_passage`, `buyer_passage`, and the Figures `enterprise_value`, `equity_value`, `ev_revenue`, `ev_ebitda`, `pe`.
+- A deal: `deal_id` (the proxy's accession number), `target_name`, `acquirer_name`, `announced_date`, `currency`, `review_status` (always `needs_review`), `called_off` (null, or `date`, `document_url` of the 8-K, `passage`, `passage_url` and `passage_filing` of the filing it is quoted from), `ebitda_basis`, `note`, `proxy` (form, filed date, link), `announcement_passage`, `buyer_passage`, and the Figures `enterprise_value`, `equity_value`, `ev_revenue`, `ev_ebitda`, `pe`.
 - `stats`: `n_used`, `n_total`, and the Figures `median`, `harmonic_mean`, `q1`, `q3` (Q1 and Q3 need the same minimum number of values as Valuation).
 - Figures are calculated from [research/sec-gap-inputs.csv](research/sec-gap-inputs.csv) by the [research rules](research/sec-gap-rules.md). Each input cites a filing by form, filed date, accession number and link, and for a 10-K or 10-Q figure `filing_period_end`, the report date of that filing (not for the year-earlier comparative). No XBRL tag or passage is stored for them.
 - A called-off deal is in `items` but in no statistic: it is left out of `n_used`, the averages and Q1 to Q3, and `n_total` still counts it.
@@ -274,20 +274,23 @@ Replaces the figures of a private subject. Body: `{ "items": [{ "metric": "reven
 
 ## Excel Export
 
-Each EBITDA and net debt cell has its `review_status` beside it, and a sheet lists their `lines` with sources. A multiple is marked unverified while any status it uses is `needs_review`.
+Built. Each peer row says which of its figures need review.
 
 ### GET /screens/{screen_id}/export.xlsx
-- Query: `metric`, `basis`, `average_method` as for Valuation.
+- Query: `metric`, `average_method` as for Valuation. There is no `basis` yet: the value is from peers.
 - 200: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
 - Errors: 400, 404, 422.
 
 | Sheet | Contents |
 | --- | --- |
-| Summary | Subject inputs, chosen multiple, implied values, range and sensitivity (live formulas) |
-| Peers | Raw values, calculated columns as formulas, source beside each figure |
-| Deals | Same, for selected deals |
-| Sources | Citation list: form, accession number, passage, URL |
+| Summary | Implied values, range and sensitivity, and what needs review (formulas) |
+| Peers | Price (input), share count, enterprise value, revenue, EBITDA, net income and multiples (formulas), warnings and NA/NM reasons |
+| Valuation | Averages and quartiles, the subject's figures, implied value and leave-one-out (formulas) |
+| Precedent Deals | Every researched deal, each “needs review”, with its multiples and their averages. A called-off deal is listed, marked “no” under “In averages” with its 8-K link, and the averages are formulas over helper columns that leave it out; a screen saves no selection of deals |
+| Sources | Each input with company, period, filing, tag or line, accession number and filing link |
 
-- The range uses `QUARTILE.INC`. Sensitivity is written as formulas over one row per left-out peer or deal.
-- Flags are written beside the figures they apply to.
-- NA and NM cells hold the text `NA` or `NM` with the reason beside it, so Excel averages skip them.
+- Inputs are blue, formulas black. A new share price on Peers (or the subject's on Valuation) moves every result that uses it. Warnings, review marks and NA reasons are as exported.
+- The quartiles use `QUARTILE`, the same as `QUARTILE.INC`.
+- NA and NM cells hold the text `NA` or `NM`, so Excel's averages skip them.
+- Text is stored as text, so nothing from a filing or a person runs as a formula.
+- `python -m scripts.check_export` recalculates a real workbook in LibreOffice and compares it with the app.

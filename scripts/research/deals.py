@@ -138,8 +138,9 @@ def main():
         off = dict.fromkeys(("called_off", "called_off_url", "called_off_passage", "called_off_passage_url"), "")
         if accession in CALLED_OFF:
             when_off, report, later, later_accession, anchors = CALLED_OFF[accession]
-            _, _, off["called_off_url"] = filing(report, cik)
-            _, _, off["called_off_passage_url"] = filing(later_accession, cik)
+            for cited in (report, later_accession):  # both are cited, so both go in deal-filings.csv
+                filings[cited] = (cik, *filing(cited, cik))
+            off["called_off_url"], off["called_off_passage_url"] = filings[report][3], filings[later_accession][3]
             off["called_off"] = when_off
             off["called_off_passage"] = passage(text(later_accession, later), anchors, "terminate the Merger Agreement")
         deals.append({"accession": accession, "target": target, "buyer": buyer, "announced": announced,
