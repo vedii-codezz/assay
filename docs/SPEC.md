@@ -36,6 +36,7 @@ Deals from merger proxies, with the target's financials from SEC company data (1
 
 - [ ] I filter by announcement date, deal size and deal type.
 - [ ] Each deal shows EV and EV/Revenue first, then EV/EBITDA and P/E where available. "NM" with a reason when the denominator is zero or negative; "NA" with a reason when data is missing.
+- [ ] A called-off deal stays visible, labelled, and is left out of every average and range.
 - [ ] Every deal starts as "needs review" and becomes "verified" only after a person checks it.
 - [ ] I can include or exclude a deal.
 

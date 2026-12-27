@@ -101,10 +101,21 @@ def one(deal, rows, filings):
     }
     for f in (equity, ev, revenue, ebitda, income, *multiples.values()):
         f["review_status"] = "needs_review"
+    if deal["stretches_range"] and multiples["ev_ebitda"]["value"] is not None:
+        margin = ebitda["value"] / revenue["value"]
+        m = multiples["ev_ebitda"]
+        m["flags"] = [*m["flags"], "stretches_range"]
+        m["review"] = [*m["review"], f"EBITDA is {margin:.1%} of revenue, so this multiple widens the EV/EBITDA range."]
+    off = None
+    if deal["called_off"]:
+        off = {"date": deal["called_off"], "document_url": deal["called_off_url"],
+               "passage": deal["called_off_passage"], "passage_url": deal["called_off_passage_url"]}
+        for f in (ev, equity, *multiples.values()):
+            f["review"] = [*f["review"], f"Deal called off on {off['date']}: left out of every average and range."]
     proxy = filings[deal["accession"]]
     return {
         "deal_id": deal["accession"], "target_name": deal["target"], "acquirer_name": deal["buyer"],
-        "announced_date": deal["announced"], "currency": "USD", "review_status": "needs_review",
+        "announced_date": deal["announced"], "currency": "USD", "review_status": "needs_review", "called_off": off,
         "ebitda_basis": "calculated", "note": deal["note"] or None, "proxy": proxy,
         "announcement_passage": deal["date_passage"], "buyer_passage": deal["buyer_passage"],
         "enterprise_value": ev, "equity_value": equity, **multiples,
@@ -125,7 +136,7 @@ def load():
 
 def summary(deals, metric):
     """Median, harmonic mean and Q1 to Q3 over the deals that have the multiple."""
-    used = [(d["target_name"], d[metric]) for d in deals if d[metric]["value"] is not None]
+    used = [(d["target_name"], d[metric]) for d in deals if d[metric]["value"] is not None and not d["called_off"]]
     over = lambda formula, needed, calculate: statistic(formula, used, needed, calculate)
     return {
         "n_used": len(used), "n_total": len(deals),
