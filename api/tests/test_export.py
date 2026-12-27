@@ -95,6 +95,16 @@ class Export(unittest.TestCase):
         cells = [c for s in book for r in s.iter_rows() for c in r if c.value == "=1+1"]
         self.assertTrue(cells and all(c.data_type == "s" for c in cells))
 
+    def test_a_called_off_deal_is_listed_and_kept_out_of_the_averages(self):
+        sheet = openpyxl.load_workbook(io.BytesIO(self.export()))["Precedent Deals"]
+        rows = {sheet[f"A{n}"].value: n for n in range(2, 22)}
+        n = rows["McGrath RentCorp"]
+        self.assertEqual((sheet[f"L{n}"].value, sheet[f"Q{n}"].value), ("needs review; called off 2024-09-17", "no"))
+        self.assertIn("000119312524221095", sheet[f"R{n}"].hyperlink.target)
+        self.assertEqual([sheet[f"Q{r}"].value for r in rows.values()].count("no"), 1)
+        self.assertEqual(sheet["B24"].value, "=IF(COUNT(S2:S21)<1,\"NA\",MEDIAN(S2:S21))")
+        self.assertIn("stretches the range", sheet[f"M{rows['Talkspace']}"].value)
+
     @unittest.skipUnless(READY and openpyxl and workbook.SOFFICE, "LibreOffice not installed: recalculation not checked")
     def test_one_typed_figure_changed_in_the_workbook(self):
         data = self.export()

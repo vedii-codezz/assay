@@ -43,10 +43,26 @@ class Deals(unittest.TestCase):
                     elif i["value"] is not None:
                         self.assertTrue(i["citation"]["document_url"], (d["target_name"], i["name"]))
 
+    def test_called_off_is_shown_and_never_averaged(self):
+        off = [d for d in self.all if d["called_off"]]
+        self.assertEqual([(d["target_name"], d["called_off"]["date"]) for d in off], [("McGrath RentCorp", "2024-09-17")])
+        self.assertIn("mutually agreed to terminate", off[0]["called_off"]["passage"])
+        self.assertIsNotNone(off[0]["ev_revenue"]["value"])
+        for stats in deals.listing(self.all)["summary"].values():
+            for name in ("median", "harmonic_mean", "q1", "q3"):
+                self.assertNotIn("McGrath RentCorp", [i["name"] for i in stats[name]["inputs"]])
+        alone = deals.listing(self.all, "2024-01-29", "2024-01-29")
+        self.assertEqual((len(alone["items"]), alone["summary"]["ev_revenue"]["n_used"]), (1, 0))
+
+    def test_thin_ebitda_flags(self):
+        flagged = {f: {d["target_name"] for d in self.all if f in d["ev_ebitda"]["flags"]}
+                   for f in ("near_zero_denominator", "stretches_range")}
+        self.assertEqual(flagged, {"near_zero_denominator": {"RXO"}, "stretches_range": {"Iteris", "Talkspace"}})
+
     def test_counts_and_averages_follow_the_dates(self):
         everything = deals.listing(self.all)["summary"]
-        self.assertEqual((everything["ev_revenue"]["n_used"], everything["ev_ebitda"]["n_used"]), (16, 9))
-        self.assertAlmostEqual(everything["ev_revenue"]["median"]["value"], 1.8486009, 5)
+        self.assertEqual((everything["ev_revenue"]["n_used"], everything["ev_ebitda"]["n_used"]), (15, 8))
+        self.assertAlmostEqual(everything["ev_revenue"]["median"]["value"], 1.8129245, 5)
         one = deals.listing(self.all, "2026-08-10", "2026-08-10")
         self.assertEqual([d["target_name"] for d in one["items"]], ["Varex Imaging"])
         self.assertEqual(one["summary"]["ev_ebitda"]["q1"]["na_reason"], "too_few_values")

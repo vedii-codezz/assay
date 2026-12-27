@@ -71,4 +71,5 @@ def compare(book, out, listing):
     for c, metric in (("B", "ev_revenue"), ("C", "ev_ebitda")):
         for row, key in enumerate(("median", "q1", "q3", "harmonic_mean"), start + 1):
             same("Precedent Deals", f"{c}{row}", listing["summary"][metric][key])
+        same("Precedent Deals", f"{c}{start + 5}", {"value": listing["summary"][metric]["n_used"]})
     return compared, wrong

@@ -20,6 +20,7 @@ FORMATS = {"currency": "#,##0", "shares": "#,##0", "USD/shares": "#,##0.00", "ev
            "pe": '0.0"x"', "ratio": '0.00"x"'}
 METRICS = {"ev_revenue": "EV/Revenue", "ev_ebitda": "EV/EBITDA", "pe": "P/E"}
 DRIVERS = {"ev_revenue": "revenue", "ev_ebitda": "EBITDA", "pe": "net income"}
+FLAG_WORDS = {"stretches_range": "stretches the range: thin EBITDA"}  # as src/app/figures.tsx
 METHODS = {"harmonic": "Harmonic mean", "median": "Median", "mean": "Mean"}
 
 
@@ -333,8 +334,9 @@ def valuation_sheet(sheet, sources, out):
 
 def deals_sheet(sheet, sources, listing):
     heading(sheet, 1, ["Target", "Buyer", "Announced", "Enterprise value", "Equity value", "Revenue", "EBITDA", "Net income",
-                       "EV/Revenue", "EV/EBITDA", "P/E", "Review", "Warnings", "NA and NM reasons", "Note", "Proxy"])
-    widths(sheet, 32, 36, 12, 18, 18, 16, 16, 16, 12, 12, 12, 13, 26, 70, 60, 16)
+                       "EV/Revenue", "EV/EBITDA", "P/E", "Review", "Warnings", "NA and NM reasons", "Note", "Proxy",
+                       "In averages", "Called off", "EV/Revenue averaged", "EV/EBITDA averaged", "P/E averaged"])
+    widths(sheet, 32, 36, 12, 18, 18, 16, 16, 16, 12, 12, 12, 34, 34, 70, 60, 16, 12, 16, 16, 16, 14)
     sheet.freeze_panes = "B2"
     deals = listing["items"]
     for n, d in enumerate(deals, 2):
@@ -348,12 +350,20 @@ def deals_sheet(sheet, sources, listing):
             cell_or_na(sheet.cell(n, column), sources.expression(name, figure, label), "currency")
         for column, multiple, top, bottom in ((9, "ev_revenue", "D", "F"), (10, "ev_ebitda", "D", "G"), (11, "pe", "E", "H")):
             formula(sheet.cell(n, column), ratio(f"{top}{n}", f"{bottom}{n}"), multiple)
-        text(sheet.cell(n, 12), "needs review")
+        off = d["called_off"]
+        text(sheet.cell(n, 12), f"needs review; called off {off['date']}" if off else "needs review")
         flags = sorted({x for m in METRICS for x in d[m]["flags"]})
-        text(sheet.cell(n, 13), ", ".join(flags).replace("_", " "))
+        text(sheet.cell(n, 13), ", ".join(FLAG_WORDS.get(x, x.replace("_", " ")) for x in flags))
         text(sheet.cell(n, 14), reasons(("Enterprise value", d["enterprise_value"]), *((METRICS[m], d[m]) for m in METRICS)))
         text(sheet.cell(n, 15), d["note"] or "")
         link(sheet.cell(n, 16), d["proxy"]["document_url"])
+        text(sheet.cell(n, 17), "no" if off else "yes").font = INPUT
+        if off:
+            link(sheet.cell(n, 18), off["document_url"], "8-K: called off")
+            sources.add(name, {"name": f"called off: “{off['passage']}”", "value": off["date"], "unit": "text",
+                               "citation": {**off["passage_filing"], "xbrl_tag": "passage quoted in Input"}})
+        for column, (shown, multiple) in enumerate(zip("IJK", METRICS), 19):
+            formula(sheet.cell(n, column), f'IF(AND(LOWER(Q{n})="yes",ISNUMBER({shown}{n})),{shown}{n},"")', multiple)
         for item, passage in (("announcement date", d["announcement_passage"]), ("buyer", d["buyer_passage"])):
             sources.add(name, {"name": f"{item}: “{passage}”", "value": d["announced_date"] if item != "buyer" else d["acquirer_name"],
                                "unit": "text", "citation": {**d["proxy"], "xbrl_tag": "passage quoted in Input"}})
@@ -363,7 +373,7 @@ def deals_sheet(sheet, sources, listing):
     for row, (key, label) in enumerate((("median", "Median"), ("q1", "Quartile 1"), ("q3", "Quartile 3"),
                                         ("harmonic", "Harmonic mean"), ("count", "Deals counted")), start + 1):
         text(sheet.cell(row, 1), label)
-        for column, (letter, metric) in enumerate(zip("IJK", METRICS), 2):
+        for column, (letter, metric) in enumerate(zip("STU", METRICS), 2):
             used = f"{letter}2:{letter}{last}"
             formula(sheet.cell(row, column), f"COUNT({used})" if key == "count" else
                     statistic(key, used, MIN_FOR_RANGE if key in ("q1", "q3") else 1), None if key == "count" else metric)
@@ -393,7 +403,7 @@ def summary_sheet(sheet, out, cells, deals):
     notes = [
         f"Needs review: {review['ebitda']} EBITDA, {review['net_debt']} net debt and {review['share_count']} share count figures behind this result.",
         f"Warnings on the result: {', '.join(out['flags']).replace('_', ' ') or 'none'}.",
-        f"Precedent Deals: all {deals} researched deals are on their own sheet, each needs review. They do not feed the value above.",
+        f"Precedent Deals: all {deals} researched deals are on their own sheet, each needs review. A called-off deal is listed but left out of their averages. They do not feed the value above.",
         "Blue cells are inputs; black cells are formulas. Change a share price on Peers or Valuation and the results follow.",
         "Warnings, review marks and reasons for NA are as they were when exported.",
     ]

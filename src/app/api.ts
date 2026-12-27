@@ -45,7 +45,7 @@ export type Valued = Record<Stat | Implied, Figure> & {
 }
 
 export type Deal = {
-  deal_id: string; target_name: string; acquirer_name: string; announced_date: string; review_status: string; note: string | null
+  deal_id: string; target_name: string; acquirer_name: string; announced_date: string; review_status: string; called_off: { date: string; document_url: string; passage: string; passage_url: string } | null; note: string | null
   proxy: { form: string; filed_date: string; document_url: string }; announcement_passage: string; buyer_passage: string
   enterprise_value: Figure; ev_revenue: Figure; ev_ebitda: Figure
 }
