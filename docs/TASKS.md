@@ -12,7 +12,7 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] Test on real phones. *Done when:* one iOS and one Android device are checked.
 - [ ] Test Safari and Firefox. *Done when:* the page works in both.
 - [ ] Screen reader pass. *Done when:* menu, demo and dialogs are usable.
-- [ ] Deploy. *Done when:* a public URL serves the build.
+- [x] Deploy. *Done when:* a public URL serves the build. https://assay-tan.vercel.app serves the landing page; `check.mjs` passed against it on 28 Dec 2026. The app screens do not work there: there is no API, `/app` is a 404 and `/app.html` says the local API is not answering.
 
 ## 2. Data ingestion
 
@@ -66,6 +66,7 @@ A first screen is built: 20 researched operating-company deals, read-only, every
 - [ ] Review step. *Done when:* every deal starts as "needs review" and only a person can mark it "verified".
 - [ ] Deal endpoints with filters. *Done when:* they match API.md.
 - [ ] Precedent Deals screen. *Done when:* date, size and type filters work.
+- [ ] Net debt on the same basis as Valuation. *Done when:* each deal subtracts its cited short-term investments and marketable securities. Today it takes off cash only, and the screen says so.
 
 ## 6. Excel Export
 
