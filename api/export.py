@@ -567,6 +567,9 @@ PRINT = {"Summary": (1, False, None, None, ""), "Peers": (3, True, "1:1", "A:A",
          "Precedent Deals": (3, True, "1:1", "A:A", "ABLMNO"), "Sources": (1, True, "1:1", "A:A", "ABEFGHJ")}
 
 
+INDENTED = {"Peers": "C", "Precedent Deals": "L", "Sources": "D"}  # text columns right after a column of numbers
+
+
 def finish(book):
     """One font throughout, long text wrapped, and each sheet set to print."""
     for sheet in book:
@@ -579,15 +582,25 @@ def finish(book):
                     # one line along the top of each row; NA and NM line up with the numbers they stand in for
                     wrap = cell.alignment.wrap_text or bool(wrapped and cell.row > 1 and get_column_letter(cell.column) in wrapped)
                     right = cell.value in ("NA", "NM") or sheet.results.get(cell.coordinate) in ("NA", "NM")
-                    cell.alignment = Alignment(wrap_text=wrap, vertical="top", horizontal="right" if right else None,
-                                               indent=cell.alignment.indent)
+                    # text that follows a column of numbers is set in from it
+                    gap = get_column_letter(cell.column) in INDENTED.get(sheet.title, "")
+                    indent = 1 if gap and cell.row > 1 else cell.alignment.indent
+                    cell.alignment = Alignment(wrap_text=wrap, vertical="top", indent=indent,
+                                               horizontal="right" if right else "left" if indent else None)
         sheet.sheet_properties.pageSetUpPr.fitToPage = True
         sheet.page_setup.orientation = "landscape" if landscape else "portrait"
         sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
         sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight = wide, 0
         sheet.page_margins.left = sheet.page_margins.right = 0.4
         sheet.print_title_rows, sheet.print_title_cols = rows, columns
+        for row in sheet.iter_rows():
+            for cell in row:
+                below = sheet.cell(cell.row + 1, cell.column)
+                if cell.fill == HEADER_FILL and (below.data_type in "nf" and below.value is not None) and cell.column > 1 \
+                        and get_column_letter(cell.column) not in INDENTED.get(sheet.title, "") and len(str(cell.value)) < 60:
+                    cell.alignment = Alignment(wrap_text=True, vertical="bottom", horizontal="right")
         sheet.oddFooter.center.text = "&A, page &P of &N"
+        sheet.oddFooter.center.font, sheet.oddFooter.center.size = FONT, SIZE
 
 
 MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
