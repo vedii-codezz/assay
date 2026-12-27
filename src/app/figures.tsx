@@ -8,6 +8,7 @@ export const capital = (text: string) => text.charAt(0).toUpperCase() + text.sli
 const FLAGS: Record<string, string> = {
   old_price: 'price is over 30 days old',
   near_zero_denominator: 'near-zero denominator',
+  stretches_range: 'stretches the range: thin EBITDA',
   average_outside_range: 'the chosen average is outside Q1 to Q3',
 }
 

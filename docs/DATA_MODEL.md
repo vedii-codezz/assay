@@ -323,6 +323,7 @@ A flagged figure still has a value and stays in averages.
 | `flags` value | When |
 | --- | --- |
 | `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
+| `stretches_range` | A deal's EV/EBITDA that widens the deals' range on thin EBITDA above that line. A recorded choice (Iteris, Talkspace), not a threshold |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
 | `dilution_missing` | Options or RSUs not found: `share_count` leaves them out |
 | `basic_shares_only` | Neither options nor RSUs found: the count is basic shares |

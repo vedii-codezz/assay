@@ -180,6 +180,7 @@ Amber is only for a flag that could noticeably change that company’s value. Gr
 | `larger_total_revenue_on_statement` | amber | Revenue may be understated. |
 | `includes_noncontrolling_interest` | amber | P/E uses earnings that are partly not the shareholders’. |
 | `near_zero_denominator` | amber | The multiple is extreme and can distort the averages. |
+| `stretches_range` | amber | The multiple widens the deals' range. |
 | `near_zero_not_checked` | amber | The test for an extreme multiple could not run. |
 | `negative_equity` | amber | Debt exceeds the implied enterprise value. |
 | `old_price` | amber | The price may have moved since. |

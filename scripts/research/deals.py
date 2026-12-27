@@ -37,7 +37,7 @@ DEALS = {
     "0001140361-25-007220": ("MoneyLion", "Gen Digital", "2024-12-10", ("On the morning of December 10, 2024", "announcing the entry into the merger agreement"),
                              None, "", "Warrants are not added to the share count. The contingent value right is excluded."),
     "0001193125-24-157836": ("McGrath RentCorp", "WillScot Mobile Mini", "2024-01-29", ("McGrath and WillScot Mobile Mini issued a joint press release", "January 29, 2024"),
-                             None, "", "Cash and stock deal: valued at announcement. Whether it closed was not checked."),
+                             None, "", "Cash and stock deal: valued at announcement."),
     "0001140361-24-012403": ("Kaman", "Arcline", "2024-01-19", ("On the morning of January 19, 2024", "by Arcline"), None, "", ""),
     "0001104659-25-098728": ("TEGNA", "Nexstar", "2025-08-19", ("Before the opening of financial markets in New York on August 19, 2025", "announcing the transaction"),
                              None, "", ""),
@@ -66,13 +66,21 @@ DEALS = {
                              ("Agreement and Plan of Merger and Reorganization, dated June 16, 2025", "merge with and into SKNY"), "",
                              "Private target with no revenue. Announced before the agreement was signed on 16 June 2025."),
 }
+# Deals called off, from the filings: date, the 8-K that reports it (item 1.02), and a later 10-K with the sentence.
+CALLED_OFF = {
+    "0001193125-24-157836": ("2024-09-17", "0001193125-24-221095", "companies/752714/10K_2025-12-31_0001193125-26-071463.htm",
+                             "0001193125-26-071463", ("On September 17, 2024, the Company and WillScot Mobile Mini mutually agreed",
+                                                      "received on September 20, 2024.")),
+}
+# Named by the user: EV/EBITDA that widens the range although EBITDA is above the near-zero line (RXO, below it, is flagged by rule).
+STRETCHES = {"0001140361-24-041589", "0001193125-26-163940"}  # Iteris, Talkspace
 # how each buyer must appear in its passage, where the name shown is not a plain substring
 PROOF = {"Clearlake and Insight": "Clearlake and Insight", "SUP Parent Holdings (term loan lenders)": "affiliate of the lenders",
          "Summit Midstream": "Summit Midstream Partners", "MIRA": "MIRA", "WillScot Mobile Mini": "WillScot Mobile Mini"}
 
 
-def text(accession):
-    raw = (CACHE / "filings" / f"{accession}.txt").read_text("utf-8", "replace")
+def text(accession, name=None):
+    raw = (CACHE / (name or f"filings/{accession}.txt")).read_text("utf-8", "replace")
     body = re.search(r"<TEXT>(.*?)</TEXT>", raw, re.S)
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body.group(1) if body else raw)))
 
@@ -125,8 +133,16 @@ def main():
                     found = filing(source, cik)
                     assert found, f"{target}: no filing list entry for {source}"
                     filings[source] = (cik, *found)
+        off = dict.fromkeys(("called_off", "called_off_url", "called_off_passage", "called_off_passage_url"), "")
+        if accession in CALLED_OFF:
+            when_off, report, later, later_accession, anchors = CALLED_OFF[accession]
+            _, _, off["called_off_url"] = filing(report, cik)
+            _, _, off["called_off_passage_url"] = filing(later_accession, cik)
+            off["called_off"] = when_off
+            off["called_off_passage"] = passage(text(later_accession, later), anchors, "terminate the Merger Agreement")
         deals.append({"accession": accession, "target": target, "buyer": buyer, "announced": announced,
-                      "date_passage": dated, "buyer_passage": named, "not_used": not_used, "note": note})
+                      "date_passage": dated, "buyer_passage": named, "not_used": not_used, "note": note, **off,
+                      "stretches_range": "yes" if accession in STRETCHES else ""})
     for name, rows in (("deals.csv", deals), ("deal-filings.csv", [
             dict(zip(("accession", "cik", "form", "filed_date", "document_url"), (a, *v))) for a, v in filings.items()])):
         with open(RESEARCH / name, "w", newline="") as f:

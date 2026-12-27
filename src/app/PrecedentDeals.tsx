@@ -32,7 +32,8 @@ export function PrecedentDeals() {
         <h1 className="font-serif text-5xl">Precedent Deals</h1>
         <p className="mt-2 max-w-3xl text-sm text-soft">
           Announced acquisitions taken from a random sample of merger proxies, with the target’s last twelve months from SEC filings.
-          Every deal <strong className="font-normal text-white">needs review</strong>: no person has checked it, and whether it closed was not checked.
+          Every deal <strong className="font-normal text-white">needs review</strong>: no person has checked it.
+          A deal marked called off is shown but left out of every average and range.
           EBITDA is operating income plus depreciation and amortisation.
         </p>
       </div>
@@ -74,7 +75,7 @@ export function PrecedentDeals() {
                   })}
                 </tbody>
               </table>
-              <p className="mt-2 text-sm text-soft">NA and NM multiples are left out. A near-zero denominator is flagged and still counted.</p>
+              <p className="mt-2 text-sm text-soft">NA and NM multiples and called-off deals are left out. A near-zero denominator or thin EBITDA is flagged and still counted.</p>
             </section>
 
             <section aria-labelledby="deals" className="val-wrap">
@@ -97,6 +98,13 @@ export function PrecedentDeals() {
                         <th role="rowheader" scope="row" className="!text-left whitespace-normal">
                           <span className="block text-sm text-white">{d.target_name}</span>
                           <span className="block text-xs">Proxy: <Filing href={d.proxy.document_url}>{`${d.proxy.form} filed ${d.proxy.filed_date}`}</Filing></span>
+                          {d.called_off && (
+                            <span className="block text-xs text-amber" title={d.called_off.passage}>
+                              <span className="block">Called off {day(d.called_off.date)}: <Filing href={d.called_off.document_url}>8-K</Filing>{' '}
+                                <Filing href={d.called_off.passage_url}>10-K quoted</Filing></span>
+                              <span className="block">Left out of averages</span>
+                            </span>
+                          )}
                           {d.note && <span className="block max-w-72 text-xs text-soft">{d.note}</span>}
                         </th>
                         <td role="cell" data-label="Buyer" className="whitespace-normal">{d.acquirer_name}</td>
