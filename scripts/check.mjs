@@ -45,7 +45,7 @@ for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mo
   else assert.ok(deals.length >= 1, 'the deals scene should load on desktop')
   // one still and one hall, both the crop for this screen
   const crop = label === 'mobile' ? 'tall' : 'wide'
-  assert.deepEqual(requests.filter((u) => /scale-.*webp/.test(u)).map((u) => u.split('/').pop()).sort(), [`scale-${crop}-backdrop.webp`, `scale-${crop}-still.webp`])
+  assert.deepEqual(requests.filter((u) => /scale-.*webp/.test(u)).map((u) => u.split('/').pop()).sort(), [`scale-${crop}-hall.webp`, `scale-${crop}-still.webp`])
   await context.close()
 }
 
@@ -98,7 +98,7 @@ for (const width of [1280, 1366, 1920]) {
 // the hero: words clear of the header and the scale, the whole scale on screen, also part-way through the zoom
 for (const [width, height] of [[320, 568], [360, 560], [375, 553], [390, 664], [390, 844], [768, 1024], [1024, 768], [1366, 650], [1440, 900], [1920, 1080]]) {
   const { page, context } = await open({ width, height })
-  await page.locator('#top[data-lit="true"]').waitFor()
+  await page.locator('.hero-track[data-lit="true"]').waitFor()
   for (const part of [0, 0.15]) {
     await page.evaluate((part) => scrollTo({ top: part * innerHeight, behavior: 'instant' }), part)
     await page.waitForTimeout(900)
@@ -146,7 +146,7 @@ const tilt = (page) => page.evaluate(() => scaleStats.move.tilt)
 const middle = async (page, part) => { const b = await page.locator(`[data-part="${part}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
 {
   const { page, context } = await open({ width: 1440, height: 900 })
-  await page.locator('#top[data-live]').waitFor({ timeout: 20000 })
+  await page.locator('.hero-track[data-live]').waitFor({ timeout: 20000 })
   await page.waitForTimeout(1500)
   for (const back of [false, true]) {
     if (back) { await page.locator('[data-part="turn"]').fill('180'); await page.waitForTimeout(2500) }
@@ -245,7 +245,7 @@ const middle = async (page, part) => { const b = await page.locator(`[data-part=
   await page.evaluate(() => document.activeElement.blur())
   await page.mouse.move(5, 5)
   await page.waitForFunction(() => scaleStats.refined && !scaleStats.running, null, { timeout: 25000 })
-  await to(page, '#story', 0.5)
+  await to(page, '#product', 0.5)
   const frames = await page.evaluate(() => scaleStats.frames)
   await page.waitForTimeout(400)
   assert.equal(await page.evaluate(() => scaleStats.frames), frames, 'draws nothing at rest')
@@ -253,7 +253,7 @@ const middle = async (page, part) => { const b = await page.locator(`[data-part=
 }
 {
   const { page, context } = await open({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
-  await page.locator('#top[data-live]').waitFor({ timeout: 20000 })
+  await page.locator('.hero-track[data-live]').waitFor({ timeout: 20000 })
   await page.waitForTimeout(2500)
   const cdp = await context.newCDPSession(page)
   for (const [id, title] of PANELS) {
@@ -293,6 +293,106 @@ const middle = async (page, part) => { const b = await page.locator(`[data-part=
   assert.ok((await page.evaluate(() => scrollY)) > 150, 'swiping up on the scale scrolls the page')
   await closed(page, 'scrolling opens nothing')
   assert.equal(await page.evaluate(() => scaleStats.move.press), 0, 'scrolling lets go of the pan')
+  await context.close()
+}
+
+// scrolling breaks the scale into points, and scrolling back makes it whole and usable again
+for (const [label, viewport, extra] of [['desktop', { width: 1440, height: 900 }, {}], ['mobile', { width: 390, height: 844 }, { isMobile: true, hasTouch: true }]]) {
+  const { page, context } = await open(viewport, extra)
+  await page.locator('.hero-track[data-live]').waitFor({ timeout: 20000 })
+  await page.waitForFunction(() => scaleStats.refined, null, { timeout: 30000 })
+  const at = (part) => page.evaluate((part) => { const t = document.querySelector('.hero-track'); scrollTo({ top: part * (t.offsetHeight - innerHeight), behavior: 'instant' }) }, part)
+  const settle = (p) => page.waitForFunction((p) => scaleStats.p === p, p, { timeout: 8000 })
+  const length = await page.evaluate(() => (document.querySelector('.hero-track').offsetHeight - innerHeight) / innerHeight)
+  assert.ok(length > 4.3 && length < 4.8, `pinned for ${length} screens`)
+  const pose = () => page.evaluate(() => [scaleStats.move.turn, scaleStats.move.tilt].map((n) => n.toFixed(4)))
+  const before = await pose()
+  await page.screenshot({ path: `shots/${label}-burst-000.png` })
+  // a panel left open closes as the burst starts
+  await spot(page, 'sources').evaluate((e) => e.click())
+  await panel(page).waitFor()
+  await page.waitForTimeout(400)
+  await page.evaluate(() => scrollTo({ top: 40, behavior: 'instant' }))
+  await page.waitForFunction(() => scaleStats.p > 0, null, { timeout: 8000 })
+  await closed(page, 'the burst closes the panel')
+  // by screens scrolled: each picture and each change between, in order, with its own line and no other
+  const fps = () => page.evaluate(() => new Promise((r) => { let n = 0; const from = performance.now(); const tick = (t) => { n++; if (t - from < 2000) requestAnimationFrame(tick); else r(Math.round((n / (t - from)) * 1000)) }; requestAnimationFrame(tick) }))
+  const go = async (screens) => {
+    await page.evaluate((s) => scrollTo({ top: 16 + s * innerHeight, behavior: 'instant' }), screens)
+    await page.waitForFunction((s) => Math.abs(scaleStats.p - Math.min(1, s / ((document.querySelector('.hero-track').offsetHeight - innerHeight - 16) / innerHeight))) < 0.003, screens, { timeout: 8000 })
+    await page.waitForTimeout(400)
+  }
+  const captions = () => page.locator('.hero-story h2').evaluateAll((all) => all.map((h) => Math.round(Number(getComputedStyle(h).opacity))))
+  const rates = []
+  let seen = 0
+  for (const [name, screens, stage, lines] of [
+    ['burst', 0.6, 0], ['to-peers', 1.35], ['peers', 1.85, 1, [1, 0, 0]], ['to-filing', 2.35], ['filing', 2.85, 2, [0, 1, 0]],
+    ['to-value', 3.35], ['value', 3.85, 3, [0, 0, 1]], ['settling', 4.45],
+  ]) {
+    await go(screens)
+    const at = await page.evaluate(() => scaleStats.stage)
+    assert.ok(at > seen || (screens < 1 && at === 0), `${name}: the pictures come in order`)
+    seen = at
+    if (stage !== undefined) assert.equal(at, stage, `${name}: holds still`)
+    if (lines) assert.deepEqual(await captions(), lines, `${name}: its own line`)
+    await page.screenshot({ path: `shots/${label}-story-${name}.png` })
+    rates.push(`${name} ${await fps()}`)
+    if (name === 'burst') {
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.hero-words')).visibility), 'hidden', 'the words are gone')
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.hero canvas[data-part="view"]')).pointerEvents), 'none')
+      await page.mouse.click(viewport.width * 0.5, viewport.height * 0.75)
+      await closed(page, 'no clicks on a scale in pieces')
+    }
+  }
+  console.log(`fps, ${label}: ${rates.join(', ')}`)
+  await at(0)
+  await settle(0)
+  assert.equal((await pose())[0], before[0], 'the same scale comes back')
+  await page.waitForFunction(() => Math.abs(scaleStats.move.tilt) < 0.005, null, { timeout: 15000 })   // it swings back to level
+  assert.equal(await page.evaluate(() => document.querySelector('.hero-track').hasAttribute('data-broken')), false)
+  for (const [id, title] of PANELS) {
+    await spot(page, id).focus()
+    await page.keyboard.press('Enter')
+    await panel(page).filter({ hasText: title }).waitFor()
+    await page.keyboard.press('Escape')
+    await closed(page, `${id}: works after the burst`)
+  }
+  const turned = await page.evaluate(() => scaleStats.move.turn)
+  if (label === 'desktop') {
+    await page.mouse.move(100, 700); await page.mouse.down(); await page.mouse.move(300, 700, { steps: 8 }); await page.mouse.up()
+    await page.waitForTimeout(800)
+    assert.ok(Math.abs((await page.evaluate(() => scaleStats.move.turn)) - turned) > 0.3, 'turns again')
+  }
+  // "why it matters" lands on the first picture
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('dialog').getByRole('link', { name: 'why it matters' }).click()
+  await page.waitForFunction(() => scaleStats.stage === 1, null, { timeout: 10000 })
+  await at(0)
+  await settle(0)
+  // the logo goes back to the top from mid-burst
+  await at(0.5)
+  await page.waitForTimeout(600)
+  await page.locator('header a[aria-label]').click()
+  await page.waitForFunction(() => scrollY < 2 && scaleStats.p === 0, null, { timeout: 8000 })
+  // idle speed, then nothing is drawn once the opening is off screen
+  await page.waitForFunction(() => scaleStats.refined, null, { timeout: 30000 })
+  const rate = await page.evaluate(() => new Promise((r) => { let n = 0; const from = performance.now(); const tick = (t) => { n++; if (t - from < 2000) requestAnimationFrame(tick); else r(Math.round((n / (t - from)) * 1000)) }; requestAnimationFrame(tick) }))
+  console.log(`fps at rest, ${label}: ${rate}`)
+  await to(page, '#product', 0.5)
+  assert.equal(await page.evaluate(() => scaleStats.looping), false, 'all drawing stops off screen')
+  await context.close()
+}
+
+// a 3D file that never arrives leaves no empty scroll
+for (const file of [/\/assets\/scale-[^/]*\.js$/, /scale\.glb$/]) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  let aborted = 0
+  await page.route(file, (route) => { aborted++; return route.abort() })
+  await page.goto(URL)
+  await page.waitForFunction(() => !document.querySelector('.hero-track[data-pin]'), null, { timeout: 20000 })
+  assert.ok(aborted > 0, `${file} was asked for`)
+  assert.equal(await page.evaluate(() => document.querySelector('.hero-track').offsetHeight - document.querySelector('.hero').offsetHeight), 0, `${file}: no extra scroll`)
   await context.close()
 }
 
@@ -348,6 +448,7 @@ for (const width of [1024, 1440, 1920]) {
   }
 
   // every "try the demo" link reaches the demo
+  await to(page, '#top') // the hero's own button is hidden while the dust is up
   const links = page.locator('a[href="#demo"]:visible')
   const count = await links.count()
   assert.ok(count >= 3)
@@ -451,18 +552,26 @@ for (const [mode, extra, breakGl, width, height] of [['reduced', { reducedMotion
   await page.screenshot({ path: `shots/${label}-hero.png` })
   await to(page, '#story')
   await page.screenshot({ path: `shots/${label}-story.png` })
-  if (mode === 'reduced') {
-    const colors = await page.$$eval('.word', (els) => [...new Set(els.map((e) => getComputedStyle(e).color))])
-    assert.deepEqual(colors, ['rgb(255, 255, 255)'])
-  }
   await to(page, '#deals')
   await page.screenshot({ path: `shots/${label}-deals.png` })
-  assert.equal(await page.locator('[data-scene] canvas, #top[data-live]').count(), 0, `${label}: nothing live`)
+  assert.equal(await page.locator('[data-scene] canvas, .hero-track[data-live]').count(), 0, `${label}: nothing live`)
   for (const name of ['deals']) {
     const [src, loaded] = await page.locator(`[data-scene="${name}"] img`).evaluate((i) => [i.currentSrc, i.complete && i.naturalWidth > 0])
     assert.ok(loaded && src.endsWith(`/${name}${width > height ? '' : '-tall'}.jpg`), `${label}: ${name} still is ${src}`)
   }
   assert.equal(requests.filter((u) => /Stage-|Deals-|scale.*glb/.test(u)).length, 0, `${label}: no scene chunks`)
+  // no 3D, no pinned stretch: the page scrolls as normal
+  assert.equal(await page.evaluate(() => document.querySelector('.hero-track').offsetHeight - document.querySelector('.hero').offsetHeight), 0, `${label}: no extra scroll`)
+  await to(page, '#top', 0.7)
+  // the story is three still pictures with their lines
+  assert.deepEqual(await page.locator('#story h2').allTextContents(), ['find the companies like it.', 'see where every number comes from.', 'know what it’s really worth.'])
+  const inked = await page.locator('#story canvas').evaluateAll((all) => all.map((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3 && v > 0).length))
+  assert.ok(inked.length === 3 && inked.every((n) => n > 5000), `${label}: still pictures drawn ${inked}`)
+  await page.locator('#story').screenshot({ path: `shots/${label}-story-still.png` })
+  const faded = await page.evaluate(() => getComputedStyle(document.querySelector('.hero-still')).opacity)
+  if (mode === 'reduced') assert.equal(faded, '0', `${label}: the scale fades into the empty hall`)
+  else assert.equal(faded, '1', `${label}: the still stays`)
+  await page.screenshot({ path: `shots/${label}-scrolled.png` })
   // without the 3D, the two buttons still work over the still picture
   await to(page, '#top')
   for (const [id, title] of PANELS) {

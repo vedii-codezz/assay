@@ -7,6 +7,8 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import './hero.css'
 import { Modal } from './ui.tsx'
+import { can3d } from './scale/can.ts'
+import { shapes } from './scale/shapes.ts'
 
 // keep in step with the same query in hero.css
 const TALL = '(max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait)'
@@ -23,9 +25,33 @@ const SPOTS = [
   },
 ]
 
+const STORY = [
+  { line: 'find the companies like it.', shape: 'peers', alt: 'Dots: one company linked to about twenty others like it, in a wider field' },
+  { line: 'see where every number comes from.', shape: 'page', alt: 'Dots: a filing page with a table and one highlighted line' },
+  { line: 'know what it’s really worth.', shape: 'chart', alt: 'Dots: a chart of four ranges with one line crossing them' },
+] as const
+
+/** Without the 3D the same three pictures are drawn once, flat. */
+function Still({ shape, alt }: { shape: 'peers' | 'page' | 'chart'; alt: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const g = ref.current?.getContext('2d')
+    if (!g) return
+    const points = shapes(14000, 1.25)[shape]
+    for (let i = 0; i < points.length; i += 4) {
+      const [x, y, , tone] = points.subarray(i, i + 4)
+      g.fillStyle = tone > 0.8 ? '#ffe6a3' : tone > 0.6 ? '#f0a23c' : tone > 0.25 ? '#c4a56c' : '#5c4320'
+      g.fillRect(400 + x * 300, 320 - y * 300, 1.8, 1.8)
+    }
+  }, [shape])
+  return <canvas ref={ref} width={800} height={640} role="img" aria-label={alt} />
+}
+
 export function Hero() {
-  const ref = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const [lit, setLit] = useState(false)
+  const [pin, setPin] = useState(can3d) // reserved before first paint, so links land right; scale.js gives it up if the 3D fails
+  const [calm, setCalm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [panel, setPanel] = useState<{ spot: (typeof SPOTS)[number]; left: boolean } | null>(null)
   const shown = useRef(SPOTS[0]) // the words stay while the panel closes
   if (panel) shown.current = panel.spot
@@ -33,19 +59,45 @@ export function Hero() {
 
   useGSAP(
     () => {
-      // the camera moves a little closer; it grows from the top of the scale, away from the words
+      // without the 3D the camera moves a little closer; it grows from the top of the scale, away from the words
       gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.to('.hero-art', { scale: 1.05, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: 0.6 } })
+        if (!pin) gsap.to('.hero-art', { scale: 1.05, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: 0.6 } })
       })
     },
     { scope: ref },
   )
 
   useEffect(() => {
+    const query = matchMedia('(prefers-reduced-motion: reduce)')
+    const change = () => setCalm(query.matches)
+    // reduced motion: nothing moves, the scale just fades into the empty hall as the screen scrolls away
+    const fade = () => ref.current!.style.setProperty('--fade', query.matches ? String(Math.min(1, scrollY / (innerHeight * 0.6))) : '0')
+    const close = () => setPanel(null)
+    const root = ref.current!
+    fade()
+    query.addEventListener('change', change)
+    addEventListener('scroll', fade, { passive: true })
+    root.addEventListener('broken', close)
+    return () => {
+      query.removeEventListener('change', change)
+      removeEventListener('scroll', fade)
+      root.removeEventListener('broken', close)
+    }
+  }, [])
+
+  useEffect(() => {
+    // the scale gives up the pinned scroll on a slow device or a failed file, and takes it back
+    const root = ref.current!
+    const change = (e: Event) => setPin((e as CustomEvent<boolean>).detail)
+    root.addEventListener('pin', change)
+    return () => root.removeEventListener('pin', change)
+  }, [])
+
+  useEffect(() => {
     let stop: (() => void) | undefined
     let gone = false
     const load = () =>
-      import('./scale/scale.js').then(({ mountScale }) => { if (!gone) stop = mountScale(ref.current!, TALL) }, () => {}) // no 3D file: the still stays
+      import('./scale/scale.js').then(({ mountScale }) => { if (!gone) stop = mountScale(ref.current!, TALL) }, () => setPin(false)) // no 3D file: the still stays, with no pinned stretch
     // after everything else, so the words and picture never wait for it
     if (document.readyState === 'complete') load()
     else addEventListener('load', load, { once: true })
@@ -57,8 +109,16 @@ export function Hero() {
   }, [])
 
   return (
-    <section id="top" ref={ref} className="hero" data-lit={lit}>
+    <>
+    <div id="top" ref={ref} className="hero-track" data-lit={lit} data-pin={pin ? '' : undefined} data-calm={calm ? '' : undefined}>
+    <section className="hero">
       <div className="hero-art">
+        {calm && (
+          <picture className="hero-empty">
+            <source media={TALL} srcSet="/scale-tall-backdrop.webp" />
+            <img src="/scale-wide-backdrop.webp" alt="" />
+          </picture>
+        )}
         <picture className="hero-still">
           <source media={TALL} srcSet="/scale-tall-still.webp" />
           <img
@@ -70,6 +130,7 @@ export function Hero() {
         </picture>
         <div className="hero-live" aria-hidden="true">
           <img data-part="hall" alt="" />
+          <canvas data-part="pillars" />
           <canvas data-part="view" />
         </div>
         <div className="hero-controls" data-part="controls" hidden>
@@ -79,7 +140,7 @@ export function Hero() {
         </div>
         <div className="hero-fade" />
       </div>
-      <div className="hero-words">
+      <div className="hero-words" onFocus={() => ref.current!.hasAttribute('data-broken') && scrollTo({ top: 0, behavior: 'instant' })}>
         <h1>
           <span className="block">know what it’s</span> <span className="block">really worth.</span>
         </h1>
@@ -119,6 +180,26 @@ export function Hero() {
           </a>
         </div>
       </Modal>
+      {pin && (
+        <div className="hero-story">
+          {STORY.map(({ line }, i) => (
+            <h2 key={line} style={{ opacity: `var(--c${i + 1}, 0)` }}>{line}</h2>
+          ))}
+        </div>
+      )}
     </section>
+      {pin && <span id="story" className="story-mark" />}
+    </div>
+    {!pin && (
+      <section id="story" className="story-still">
+        {STORY.map(({ line, shape, alt }) => (
+          <div key={shape}>
+            <h2>{line}</h2>
+            <Still shape={shape} alt={alt} />
+          </div>
+        ))}
+      </section>
+    )}
+    </>
   )
 }
