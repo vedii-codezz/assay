@@ -20,7 +20,6 @@ Look: black, charcoal, one amber accent, thin borders, square corners.
 | Dialog backdrop | `rgb(0 0 0 / 0.85)` |
 | Small caps label | `#8a8a8a` |
 | Table header text | `#8f8f8f` |
-| Story word reveal | `#333333` → `#ffffff` |
 | Bright body text | Tailwind `neutral-200`, `neutral-300` |
 | Muted bars | Tailwind `neutral-600` |
 
@@ -52,8 +51,20 @@ No new colors are proposed. Errors and warnings use amber plus words.
 ## Landing layout
 
 - One idea per screen, centered headlines, lots of empty space.
-- Order: hero, story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
-- Still images on small or short screens, reduced motion or no WebGL.
+- First screen: a live 3D brass balance (`src/scale/`, `public/scale*`), headline all white above it. Words and a still picture come first (tall crop on phones); the 3D fades in after the page has loaded. Drag to turn it all the way round, with a slight tip up and down; it glides to a stop. Press and hold a pan to tip it. A click or tap on the amber or the paper opens a short panel (beside the scale, or a bottom sheet on narrow screens), also over the still. Keyboard and touch work, vertical swipes scroll. Ray-traced reflections drop away on slow devices. Reduced motion, data saver, no WebGL or a very slow device keep the still.
+- The hall glides very slowly past: simple 3D pillars over a picture of the empty hall (`scale-*-hall.webp`); the scale, stone and words stay still.
+- Scrolling pins the hero for 4 screens and the camera tells a story on the scale itself (timeline in `src/scale/story.ts`, framing in `camera.js`). Everything follows the scroll position, so scrolling back reverses it exactly; motion is slow and eased, with no bounce, spin, flash or particles.
+  1. The headline fades, the scale eases back to its front view if it was turned, and the flat hall picture gives way to a plain dark slab.
+  2. The camera glides down to the paper pan until the top sheet nearly fills the frame: a sample filing page (heading, text, small table, one line lit amber), with a full-resolution copy laid over it for sharp text. "see where every number comes from."
+  3. The camera pulls back only as far as the paper pan, with the pan high and the amber low. Antique dark brass weights, engraved with the first three companies of the comps table, come straight down in front of the paper: two seen close up as the pan sinks, then the camera pulls back and the third lands as the whole scale comes into view. The beam swings and rises a step with each and is exactly level after the third. It is seen head-on, so level looks level. Each weight has a lit edge and a soft shadow; the paper stack stays as it is. "weigh it against companies like it."
+  4. The camera moves along the beam to the amber, which glows warmer, with the sample company's implied value per share beside it: low (Q1), middle (harmonic mean) and high (Q3) on EV/EBITDA. "know what it's really worth."
+  5. The camera eases back to the opening view, the scene dims and the next section follows straight on.
+- Behind steps 3 and 4 the hall stays as a trace: dim, soft pillars.
+- Each line is fully lit for as long as its shot holds, and large on desktop (the first breaks over three lines). Text stands on dark ground beside the scale (above or below it on phones) and never covers it. One small "Sample data" label shows whenever sample names or figures do; where the next section's own label comes on screen, the story's steps aside. In the story the scale takes no clicks or drags, so touch always scrolls.
+- The names are also listed under the line as each weight lands: on phones the engraving reads only close up.
+- Reduced motion or no 3D: no pinning; three still pictures of steps 2 to 4 (`public/story-*.jpg`) with their lines, the value range as text and "Sample data".
+- Order: hero and its scroll story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
+- The precedent deals scene shows a still image on small or short screens, reduced motion or no WebGL.
 
 ## App screens (proposed)
 
