@@ -158,6 +158,20 @@ class Multiples(Check):
         self.assertNotIn("near_zero_denominator", multiples(company(ebitda=10), at(10))["ev_ebitda"]["flags"])
         self.assertIn("near_zero_not_checked", multiples(company(revenue=NA), at(10))["ev_ebitda"]["flags"])
 
+    def test_under_one_percent_of_revenue_is_nm(self):
+        thin = multiples(company(ebitda=4.9, net_income=4.9), at(10))  # 0.98% of 500
+        for metric in ("ev_ebitda", "pe"):
+            self.missing(thin[metric], "NM", "denominator_under_1pct")
+            self.assertNotIn("near_zero_denominator", thin[metric]["flags"])
+        self.assertIsNotNone(thin["ev_revenue"]["value"])
+        self.assertIsNotNone(multiples(company(ebitda=5), at(10))["ev_ebitda"]["value"])  # exactly 1% is shown
+        self.assertIsNotNone(multiples(company(revenue=NA, ebitda=0.1), at(10))["ev_ebitda"]["value"])  # untested, flagged
+
+    def test_a_thin_multiple_is_left_out_of_the_averages(self):
+        thin = {**FOUR[0], "name": "Thin", "ebitda": entered(0.1, "made up")}
+        out = valuation([*FOUR, thin], subject(), "ev_ebitda")
+        self.assertEqual((out["n_used"], out["n_total"]), (4, 5))
+
     def test_adjusted_ebitda_is_a_labelled_fallback(self):
         out = multiples(company(ebitda=NA, adjusted_ebitda=116), at(10))
         self.value(out["ev_ebitda"], 12.5)  # 1450 / 116

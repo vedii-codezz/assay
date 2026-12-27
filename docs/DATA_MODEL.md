@@ -308,6 +308,7 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 | `not_extracted` | Text exists but no value could be extracted and cited |
 | `zero_denominator` | Denominator is zero |
 | `negative_denominator` | Denominator below zero |
+| `denominator_under_1pct` | EV/EBITDA or P/E: EBITDA or net income is above zero but under 1% of revenue |
 | `negative_numerator` | Enterprise value is zero or negative: the multiple means nothing |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
@@ -316,7 +317,7 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 | `too_few_values` | Not enough usable multiples for an average or range |
 
 - NA and NM multiples are left out of averages, and `n_used` shows it.
-- `zero_denominator`, `negative_denominator` and `negative_numerator` give status `NM`; every other reason gives `NA`. A missing input is reported before a meaningless one.
+- `zero_denominator`, `negative_denominator`, `negative_numerator` and `denominator_under_1pct` give status `NM`; every other reason gives `NA`. A missing input is reported before a meaningless one.
 
 ## Flags
 
@@ -324,7 +325,7 @@ A flagged figure still has a value and stays in averages.
 
 | `flags` value | When |
 | --- | --- |
-| `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
+| `near_zero_denominator` | EBITDA or net income is below `near_zero_threshold × revenue` but at least 1% of revenue: the multiple is shown (a subject under 1% keeps this flag on its implied value) |
 | `stretches_range` | A deal's EV/EBITDA that widens the deals' range on thin EBITDA above that line. A recorded choice (Iteris, Talkspace), not a threshold |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
 | `dilution_missing` | Options or RSUs not found: `share_count` leaves them out |

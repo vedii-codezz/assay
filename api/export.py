@@ -13,7 +13,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
-from .calc import MIN_FOR_AVERAGE, MIN_FOR_RANGE, MIN_FOR_SENSITIVITY
+from .calc import NOT_MEANINGFUL_SHARE, MIN_FOR_AVERAGE, MIN_FOR_RANGE, MIN_FOR_SENSITIVITY
 
 INPUT, FORMULA, BOLD = Font(color="0000FF"), Font(color="000000"), Font(bold=True)
 FORMATS = {"currency": "#,##0", "shares": "#,##0", "USD/shares": "#,##0.00", "ev_revenue": '0.00"x"', "ev_ebitda": '0.0"x"',
@@ -68,9 +68,12 @@ def guard(cells, calculate):
     return f'IF(AND({every}),{calculate},IF(AND({usable}),"NM","NA"))'
 
 
-def ratio(top, bottom):
-    """calc.ratio: NA if either is missing, then NM for a zero or negative denominator or numerator."""
-    return guard([top, bottom], f'IF(OR({bottom}<=0,{top}<=0),"NM",{top}/{bottom})')
+def ratio(top, bottom, revenue=None):
+    """calc.ratio: NA if either is missing, then NM for a zero, negative or thin denominator, or numerator."""
+    nm = f"{bottom}<=0,{top}<=0"
+    if revenue:  # IF, not AND: Excel would compare a text "NA"
+        nm += f",IF(ISNUMBER({revenue}),{bottom}<{NOT_MEANINGFUL_SHARE}*{revenue},FALSE)"
+    return guard([top, bottom], f'IF(OR({nm}),"NM",{top}/{bottom})')
 
 
 def statistic(method, cells, needed=1):
@@ -234,7 +237,7 @@ def peers_sheet(sheet, sources, rows):
         for column, multiple in ((9, "ev_revenue"), (10, "ev_ebitda"), (11, "pe")):
             cell_or_na(sheet.cell(n, column), sources.expression(company, r[multiple]["inputs"][1]["from"], DRIVERS[multiple]), "currency")
         for column, multiple, top, bottom in ((12, "ev_revenue", "H", "I"), (13, "ev_ebitda", "H", "J"), (14, "pe", "F", "K")):
-            formula(sheet.cell(n, column), ratio(f"{top}{n}", f"{bottom}{n}"), multiple)
+            formula(sheet.cell(n, column), ratio(f"{top}{n}", f"{bottom}{n}", None if multiple == "ev_revenue" else f"I{n}"), multiple)
             shown = get_column_letter(column)
             formula(sheet.cell(n, column + 3), f'IF(AND(LOWER(D{n})="yes",ISNUMBER({shown}{n})),{shown}{n},"")', multiple)
         text(sheet.cell(n, 18), (r["ebitda_basis"] or "NA").replace("_", " "))
@@ -352,7 +355,7 @@ def deals_sheet(sheet, sources, listing):
                                       (8, "net income", parts["pe"][1]["from"])):
             cell_or_na(sheet.cell(n, column), sources.expression(name, figure, label), "currency")
         for column, multiple, top, bottom in ((9, "ev_revenue", "D", "F"), (10, "ev_ebitda", "D", "G"), (11, "pe", "E", "H")):
-            formula(sheet.cell(n, column), ratio(f"{top}{n}", f"{bottom}{n}"), multiple)
+            formula(sheet.cell(n, column), ratio(f"{top}{n}", f"{bottom}{n}", None if multiple == "ev_revenue" else f"F{n}"), multiple)
         off = d["called_off"]
         text(sheet.cell(n, 12), f"needs review; called off {off['date']}" if off else "needs review")
         flags = sorted({x for m in METRICS for x in d[m]["flags"]})

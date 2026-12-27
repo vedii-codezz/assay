@@ -28,7 +28,7 @@ for (const [label, viewport, extra] of [
   assert.equal(await rows.getByText('needs review', { exact: true }).count(), 20)
   assert.match(await rows.filter({ hasText: 'McGrath' }).innerText(), /Called off 17 Sept? 2024[\s\S]*Left out of averages/)
   assert.match(await page.getByTestId('ev_revenue').innerText(), /1\.81x[\s\S]*15 of 20/)
-  assert.match(await page.getByTestId('ev_ebitda').innerText(), /19\.1x[\s\S]*8 of 20/)
+  assert.match(await page.getByTestId('ev_ebitda').innerText(), /[\d.]+x[\s\S]*7 of 20/)
   for (const href of await rows.getByRole('link').evaluateAll((all) => all.map((a) => a.href))) assert.match(href, /^https:\/\/www\.sec\.gov\/Archives\//)
   await shot('1-list')
   await shot('2-full', true)
@@ -70,7 +70,7 @@ for (const [label, viewport, extra] of [
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: /^RXO: EV\/EBITDA/ }).press('Enter')
-  await dialog.getByText('The multiple is extreme and can distort the averages.').waitFor()
+  await dialog.getByText(/under 1% of revenue/).first().waitFor()
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
 

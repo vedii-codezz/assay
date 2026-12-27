@@ -77,7 +77,7 @@ export function PrecedentDeals() {
                   })}
                 </tbody>
               </table>
-              <p className="mt-2 text-sm text-soft">NA and NM multiples and called-off deals are left out. A near-zero denominator or thin EBITDA is flagged and still counted.</p>
+              <p className="mt-2 text-sm text-soft">NA and NM multiples and called-off deals are left out. EV/EBITDA and P/E are NM when EBITDA or net income is under 1% of revenue; other thin EBITDA is flagged and still counted.</p>
             </section>
 
             <section aria-labelledby="deals" className="val-wrap">

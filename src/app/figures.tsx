@@ -30,6 +30,7 @@ export function reason(f: Figure) {
   if (f.na_reason === 'no_price') return 'No share price entered'
   if (f.na_reason === 'negative_denominator') return `${capital(name)} is negative`
   if (f.na_reason === 'zero_denominator') return `${capital(name)} is zero`
+  if (f.na_reason === 'denominator_under_1pct') return `${capital(name)} is under 1% of revenue`
   const short = /^(\d+) usable, (\d+) needed$/.exec(detail)
   if (short) return short[1] === '0' ? 'No peer has a usable multiple' : `Needs ${short[2]} usable multiples, has ${short[1]}`
   if (detail === 'not entered') return name ? `No ${name}` : 'Not entered'

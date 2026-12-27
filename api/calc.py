@@ -119,7 +119,7 @@ def ytd(annual, quarterly, tag, fy):
     return (now, prior) if prior else None
 
 
-NOT_MEANINGFUL = {"zero_denominator", "negative_denominator", "negative_numerator"}
+NOT_MEANINGFUL = {"zero_denominator", "negative_denominator", "negative_numerator", "denominator_under_1pct"}
 
 
 def figure(value=None, formula=None, inputs=(), na_reason=None, na_detail=None, period=(None, None), flags=(), review=()):
@@ -749,6 +749,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
 # ---- valuation: enterprise value, multiples, averages and implied value (docs/DATA_MODEL.md)
 
 NEAR_ZERO = 0.02  # EBITDA or net income under this share of revenue is flagged (provisional)
+NOT_MEANINGFUL_SHARE = 0.01  # and under this share, EV/EBITDA and P/E are NM
 MIN_FOR_AVERAGE = 3  # fewer usable multiples give no average and no implied value
 MIN_FOR_RANGE = 4  # fewer usable multiples give no quartile range (the docs set no minimum)
 MIN_FOR_SENSITIVITY = MIN_FOR_AVERAGE + 1  # leaving one out must leave enough to average
@@ -891,9 +892,24 @@ def denominator(name, driver):
             "na_detail": f"{name} is {driver['value']:,}"}
 
 
-def ratio(name, top_name, top, bottom_name, bottom, flags):
-    """top ÷ bottom. NA if either is missing, then NM for a zero or negative denominator or numerator."""
-    named = [(top_name, top), (bottom_name, denominator(bottom_name, bottom))]
+def too_thin(name, driver, revenue):
+    """EBITDA or net income above zero but under 1% of revenue, turned into NM. Unchanged without a revenue."""
+    value, sales = driver["value"], revenue["value"]
+    if value is None or sales is None or not 0 < value < NOT_MEANINGFUL_SHARE * sales:
+        return driver
+    return {**driver, "value": None, "status": "NM", "na_reason": "denominator_under_1pct",
+            "na_detail": f"{name} is {value:,}, under 1% of revenue ({sales:,})"}
+
+
+def ratio(name, top_name, top, bottom_name, bottom, flags, revenue=None):
+    """top ÷ bottom. NA if either is missing, then NM for a zero, negative or (with revenue) thin denominator, or
+    a zero or negative numerator."""
+    driver = denominator(bottom_name, bottom)
+    if revenue:
+        driver = too_thin(bottom_name, driver, revenue)
+        if driver["na_reason"] == "denominator_under_1pct":
+            flags = []  # "extreme" is about a multiple that is shown
+    named = [(top_name, top), (bottom_name, driver)]
     formula = f"{top_name} ÷ {bottom_name}"
     if top["value"] is not None and top["value"] <= 0 and named[1][1]["value"] is not None:
         return derived(formula, named, na_reason="negative_numerator", na_detail=f"{top_name} is {top['value']:,}",
@@ -914,8 +930,8 @@ def multiples(company, price_=None):
         "name": company.get("name"), "ebitda_basis": basis, "share_count": shares, "market_cap": cap,
         "enterprise_value": ev,
         "ev_revenue": ratio("ev_revenue", "enterprise_value", ev, "revenue", revenue, []),
-        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue)),
-        "pe": ratio("pe", "market_cap", cap, "net_income", income, near_zero("net_income", income, revenue)),
+        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue), revenue),
+        "pe": ratio("pe", "market_cap", cap, "net_income", income, near_zero("net_income", income, revenue), revenue),
     }
 
 

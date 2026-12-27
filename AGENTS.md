@@ -67,7 +67,7 @@ Peer Finder · Precedent Deals · Valuation · Source Trail · Excel Export
 ## Missing values
 
 - Never fill them in silently. Show "NA" and the reason.
-- Zero or negative denominators are NM ("not meaningful"), with the reason. EBITDA or net income under 2% of revenue is flagged (provisional).
+- Zero or negative denominators are NM ("not meaningful"), with the reason. EV/EBITDA and P/E are NM when EBITDA or net income is under 1% of revenue, and flagged under 2% (provisional).
 - Leave NA and NM multiples out of averages and show how many were used.
 
 ## Rules for AI-assisted work

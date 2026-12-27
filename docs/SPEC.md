@@ -111,7 +111,7 @@ The one fresh test of the SEC company financials had 2 unflagged errors in 80 fi
 | Rounding | Full precision; round only for display |
 | EBITDA | Operating income + D&A; company-adjusted only as a labelled fallback; flag mixed peer sets |
 | EV | Adds preferred stock, minority interests and finance leases; no operating leases (US GAAP) |
-| Denominators | Zero or negative is NM ("not meaningful"), a missing input is NA; EBITDA or net income under 2% of revenue is flagged "near zero" (2% is provisional) |
+| Denominators | Zero or negative is NM ("not meaningful"), a missing input is NA; EV/EBITDA and P/E are NM when EBITDA or net income is under 1% of revenue, and left out of averages; from 1% to under 2% they are flagged "near zero" (both provisional) |
 | Shares | Latest shares outstanding plus disclosed dilution; flag missing dilution |
 | Paid AI | No paid AI for now (2026-12-24) |
 
