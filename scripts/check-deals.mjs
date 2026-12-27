@@ -74,6 +74,25 @@ for (const [label, viewport, extra] of [
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
 
+  // closing one panel and opening another before the page has caught up leaves the second open
+  const next = page.getByRole('button', { name: /^RXO: announced/ })
+  for (const how of ['Escape', 'close button']) {
+    await figure.press('Enter')
+    await dialog.waitFor()
+    await next.scrollIntoViewIfNeeded()
+    const at = await next.boundingBox()
+    const shut = how === 'Escape' ? null : await dialog.getByRole('button', { name: 'close' }).boundingBox()
+    // keep the page busy, so both inputs are already waiting when it looks
+    const busy = page.evaluate(() => new Promise((done) => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 300); done() }, 20)))
+    await page.waitForTimeout(60)
+    const closing = shut ? page.mouse.click(shut.x + shut.width / 2, shut.y + shut.height / 2) : page.keyboard.press('Escape')
+    await Promise.all([busy, closing, page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)])
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))  // the late event has fired
+    assert.equal(await dialog.getByText(/issued a joint press release|agree/i).count() > 0 && await dialog.isVisible(), true, `${label}: the panel opened after ${how} did not stay open`)
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+  }
+
   // a date is a fact with its passage; a tag that was never stored says so
   await page.getByRole('button', { name: /^Varex Imaging: announced/ }).press('Enter')
   await dialog.getByText(/issued a joint press release announcing/).waitFor()
