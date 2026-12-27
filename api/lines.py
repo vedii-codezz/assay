@@ -189,6 +189,8 @@ def read_balance_sheet(rows, date):
             out["debt_includes_leases"] |= bool(lease)
         elif liability_side and lease:
             out["leases"].append(line)
+        elif local == "AdditionalPaidInCapitalPreferredStock":  # where the amount sits when par rounds to nothing
+            out["preferred"].append(line)
         elif not EQUITY_ONLY.search(local):
             if re.search(r"noncontrolling|minority", label, re.I) or re.search("MinorityInterest|RedeemableNoncontrolling", local):
                 out["noncontrolling"].append(line)

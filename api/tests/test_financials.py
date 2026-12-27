@@ -157,6 +157,12 @@ class Financials(unittest.TestCase):
         self.assertEqual((lease["value"], lease["flags"]), (0, ["no_finance_leases_reported"]))
         self.assertEqual((r["preferred_equity"]["value"], r["preferred_equity"]["flags"]), (0, ["ev_item_not_reported"]))
 
+    def test_preferred_stock_carried_in_paid_in_capital_is_counted(self):  # as Shift4 prints it
+        r = self.run_on(equity=[("Preferred stock", "PreferredStockValue", 0),
+                                ("Additional paid-in capital - preferred stock", "AdditionalPaidInCapitalPreferredStock", 40),
+                                ("Additional paid-in capital - common stock", "AdditionalPaidInCapitalCommonStock", 90)])
+        self.assertEqual(r["preferred_equity"]["value"], 40)
+
     def test_leases_discontinued_and_pension_lines_are_not_d_and_a(self):
         extra = [(label, "Depreciation", (3, 3, 3)) for label in
                  ("Amortization of ROU assets", "Depreciation - discontinued operations", "Amortization of pension prior service cost")]
