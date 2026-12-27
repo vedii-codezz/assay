@@ -45,6 +45,7 @@ The three multiples and an implied value range. Harmonic mean by default, with m
 
 **Story:** As an associate, I see how the answer moves with the multiple and the average.
 
+- [ ] P/E uses net income available to common shareholders (after preferred dividends), for peers and the subject, and the Source Trail shows the subtraction.
 - [ ] EV/EBITDA, EV/Revenue and P/E are available for peers, and for deals where their inputs exist. Deals lead with EV/Revenue.
 - [ ] Harmonic mean is selected by default; median, mean, Q1 and Q3 are shown.
 - [ ] The range is the implied value at the Q1 and Q3 multiples.

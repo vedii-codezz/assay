@@ -39,6 +39,7 @@ export const REASONS: Record<string, string> = {
   statement_not_read: 'The figure was not checked against the statement.',
   larger_total_revenue_on_statement: 'Revenue may be understated.',
   includes_noncontrolling_interest: 'P/E uses earnings that are partly not the shareholders’.',
+  preferred_dividends_not_found: 'There is preferred stock, or a dividend on it, but no twelve months of preferred dividends was found. P/E takes none off, so it may be too low.',
   near_zero_denominator: 'The multiple is extreme and can distort the averages.',
   stretches_range: 'EBITDA is thin, so the multiple widens the deals’ range. Picked by hand, not by a threshold.',
   near_zero_not_checked: 'The test for an extreme multiple could not run.',

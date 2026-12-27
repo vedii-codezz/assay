@@ -13,7 +13,7 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 
 - Revenue, operating income and net income come from company facts and must appear, with the same tag (any standard net income tag, for net income), period and value, on the income statement; cash on the balance sheet. Otherwise the figure is flagged `not_on_statement` or `statement_not_read`.
 - Revenue below a "Total … revenue" or "Total … sales" line is flagged `larger_total_revenue_on_statement`.
-- Net income is the amount attributable to the parent, before preferred dividends. If only `ProfitLoss` is tagged and there is a minority interest, it is flagged `includes_noncontrolling_interest`.
+- Net income is what is available to common shareholders: the amount attributable to the parent, less twelve months of preferred dividends (`PreferredStockDividendsIncomeStatementImpact`, `PreferredStockDividendsAndOtherAdjustments`, `DividendsPreferredStock` or `DividendsPreferredStockCash`; one tag for all three periods). With no preferred stock and no dividend tag the dividends are zero; otherwise, with none found, zero is flagged `preferred_dividends_not_found`. If only `ProfitLoss` is tagged and there is a minority interest, it is flagged `includes_noncontrolling_interest`.
 
 ## D&A
 

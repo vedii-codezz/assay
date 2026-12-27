@@ -286,6 +286,7 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 | `ev_bridge` | `net_debt + preferred_equity + noncontrolling_interest + finance_lease_liabilities` |
 | `enterprise_value` | company: `market_cap + ev_bridge`; deal: `equity_value + ev_bridge` |
 | `ev_ebitda`, `ev_revenue` | `enterprise_value ÷ ebitda` or `revenue` |
+| `net_income` (company) | available to common shareholders: net income attributable to the parent − preferred dividends |
 | `pe` | company: `market_cap ÷ net_income`; deal: `equity_value ÷ net_income` |
 | `harmonic_mean`, `median`, `mean` | over the usable multiples only |
 | `q1`, `q3` | inclusive quartiles (Excel `QUARTILE.INC`, pandas default) |
@@ -341,6 +342,7 @@ A flagged figure still has a value and stays in averages.
 | `no_debt_reported` | The balance sheet adds up and has no debt line |
 | `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
 | `debt_note_exceeds_balance_sheet` | A debt tag in the filing exceeds total debt, and the gap is not a disclosed discount, issuance cost or premium |
+| `preferred_dividends_not_found` | Preferred stock (or a dividend tag) without a twelve months' dividend figure; nothing is taken off net income |
 | `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
 | `financing_liability_to_review` | A royalty, milestone, revenue-sale or financing-obligation liability. It is not added to debt; a person decides |
 | `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |

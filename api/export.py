@@ -202,7 +202,7 @@ def share_formula(sources, company, shares, price_cell):
 
 
 PEER_COLUMNS = ["Company", "Share price (USD)", "Price date", "In averages", "Share count", "Market cap", "Debt and other claims, net of cash",
-                "Enterprise value", "Revenue", "EBITDA", "Net income", "EV/Revenue", "EV/EBITDA", "P/E",
+                "Enterprise value", "Revenue", "EBITDA", "Net income to common", "EV/Revenue", "EV/EBITDA", "P/E",
                 "EV/Revenue averaged", "EV/EBITDA averaged", "P/E averaged", "EBITDA basis", "Warnings", "Needs review",
                 "NA and NM reasons when exported", "Possible buyout filing"]
 

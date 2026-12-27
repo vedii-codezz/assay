@@ -21,6 +21,9 @@ FLOWS = {
     "operating_income": ["OperatingIncomeLoss"],
     "net_income": ["NetIncomeLoss", "ProfitLoss"],
 }
+# Never mixed within one twelve months.
+PREFERRED_DIVIDENDS = ["PreferredStockDividendsIncomeStatementImpact", "PreferredStockDividendsAndOtherAdjustments",
+                       "DividendsPreferredStock", "DividendsPreferredStockCash"]
 DA_COMBINED = ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"]
 CASH = ["CashAndCashEquivalentsAtCarryingValue", "Cash"]
 RESTRICTED_CASH = "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
@@ -29,7 +32,7 @@ DEBT_TOTAL = ["DebtLongtermAndShorttermCombinedAmount"]
 DEBT_ELSEWHERE = ["LongTermDebt", "LongTermDebtNoncurrent", "LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings",
                   "NotesPayable", "LineOfCredit", "ConvertibleDebt", "ConvertibleNotesPayable", "SecuredDebt", "UnsecuredDebt",
                   "SeniorNotes", "CommercialPaper", "OtherLongTermDebt", "DebtInstrumentCarryingAmount"]
-FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda", "net_income", "total_debt",
+FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda", "preferred_dividends", "net_income", "total_debt",
            "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "net_debt",
            "shares_outstanding", "options_outstanding", "option_exercise_price", "rsus_outstanding"]
 SHARE_AWARD = "ShareBasedCompensationArrangementByShareBasedPaymentAward"
@@ -151,6 +154,27 @@ def ltm(name, tags, annual, quarterly):
         start = date.fromordinal(date.fromisoformat(prior["end"]).toordinal() + 1).isoformat()
         return figure(fy["val"] + now["val"] - prior["val"], "FY + current YTD − prior YTD", inputs, period=(start, now["end"]))
     return figure(na_reason="missing_input", na_detail=reason)
+
+
+def preferred_dividends(annual, quarterly, preferred):
+    """Twelve months of preferred dividends. Zero only without preferred stock; otherwise zero is flagged."""
+    for tag in PREFERRED_DIVIDENDS:
+        found = ltm("preferred_dividends", [tag], annual, quarterly)
+        if found["value"] is not None:
+            return found
+    period = (None, (quarterly or annual).filing["reportDate"])
+    reported = any(s.all(t) for s in (annual, quarterly) if s for t in PREFERRED_DIVIDENDS)
+    if preferred["value"] == 0 and not reported:
+        return figure(0, "no preferred stock on the balance sheet", period=period)
+    return figure(0, "no preferred dividend figure found", period=period, flags=["preferred_dividends_not_found"])
+
+
+def to_common(income, dividends):
+    """Net income less preferred dividends: what P/E is taken on."""
+    out = total("net_income − preferred_dividends", [("net_income", 1, income), ("preferred_dividends", -1, dividends)],
+                flags=income["flags"] + dividends["flags"])
+    del out["review_status"]  # only EBITDA and net debt are reviewed
+    return out
 
 
 def added_lines(named):
@@ -690,6 +714,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     items = balance_sheet_items(sheet)
     settle_leases(items, sources)
     total_debt = items["total_debt"]
+    dividends = preferred_dividends(annual, quarterly, items["preferred_equity"])
     found, restricted = sheet.instant(CASH), []
     if not found:  # only as a line of the balance sheet: the cash flow statement uses the same tag
         for row in sheet.sheet or []:
@@ -711,7 +736,8 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
                            [("operating_income", 1, flows["operating_income"]), ("depreciation_amortization", 1, da)],
                            flags=flows["operating_income"]["flags"] + da["flags"]),
                    "basis": "calculated"},
-        "net_income": flows["net_income"],
+        "preferred_dividends": dividends,
+        "net_income": to_common(flows["net_income"], dividends),  # available to common shareholders
         **items,
         **share_figures(annual, quarterly),
         "cash": cash,

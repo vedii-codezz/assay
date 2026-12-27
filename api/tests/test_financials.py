@@ -163,6 +163,25 @@ class Financials(unittest.TestCase):
                                 ("Additional paid-in capital - common stock", "AdditionalPaidInCapitalCommonStock", 90)])
         self.assertEqual(r["preferred_equity"]["value"], 40)
 
+    def test_preferred_dividends_are_taken_off_net_income_over_the_same_twelve_months(self):
+        tags = {**TAGS, "PreferredStockDividendsAndOtherAdjustments": year_and_ytd(6, 4, 3),
+                "DividendsPreferredStock": year_and_ytd(60, 40, 30)}  # the second tag is not mixed in
+        r = self.run_on(tags, equity=[("Preferred stock", "PreferredStockValue", 40)])
+        self.assertEqual((r["preferred_dividends"]["value"], r["net_income"]["value"]), (7, 11 - 7))
+        self.assertEqual(r["net_income"]["formula"], "net_income − preferred_dividends")
+        self.assertEqual([i["value"] for i in r["net_income"]["inputs"]], [11, 7])
+        self.assertEqual(r["net_income"]["flags"], [])
+
+    def test_preferred_stock_without_a_dividend_figure_is_flagged(self):
+        r = self.run_on(equity=[("Preferred stock", "PreferredStockValue", 40)])["net_income"]
+        self.assertEqual((r["value"], r["flags"]), (11, ["preferred_dividends_not_found"]))
+        half = {**TAGS, "DividendsPreferredStock": year_and_ytd(6, 4, 3)[:1]}  # no year to date: never the bare year
+        self.assertIn("preferred_dividends_not_found", self.run_on(half)["net_income"]["flags"])
+
+    def test_no_preferred_stock_takes_nothing_off(self):
+        r = self.run_on()
+        self.assertEqual((r["preferred_dividends"]["value"], r["preferred_dividends"]["flags"], r["net_income"]["value"]), (0, [], 11))
+
     def test_leases_discontinued_and_pension_lines_are_not_d_and_a(self):
         extra = [(label, "Depreciation", (3, 3, 3)) for label in
                  ("Amortization of ROU assets", "Depreciation - discontinued operations", "Amortization of pension prior service cost")]

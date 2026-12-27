@@ -53,6 +53,7 @@ Peer Finder · Precedent Deals · Valuation · Source Trail · Excel Export
 - Harmonic mean by default, with median, mean and quartiles alongside.
 - Range is Q1 to Q3; leave-one-out is shown separately as "sensitivity".
 - EBITDA is operating income + D&A; company-adjusted is a labelled fallback; flag mixed sets.
+- P/E uses net income available to common shareholders, after preferred dividends.
 - EV adds preferred stock, minority interests and finance leases; not operating leases (US GAAP).
 - Market cap uses latest shares outstanding plus disclosed dilution, never weighted average diluted shares.
 

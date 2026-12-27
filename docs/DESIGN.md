@@ -181,6 +181,7 @@ Amber is only for a flag that could noticeably change that company’s value. Gr
 | `statement_not_read` | amber | The figure was not checked against the statement. |
 | `larger_total_revenue_on_statement` | amber | Revenue may be understated. |
 | `includes_noncontrolling_interest` | amber | P/E uses earnings that are partly not the shareholders’. |
+| `preferred_dividends_not_found` | amber | There is preferred stock, or a dividend on it, but no twelve months of preferred dividends was found. P/E takes none off, so it may be too low. |
 | `near_zero_denominator` | amber | The multiple is extreme and can distort the averages. |
 | `stretches_range` | amber | EBITDA is thin, so the multiple widens the deals’ range. Picked by hand, not by a threshold. |
 | `near_zero_not_checked` | amber | The test for an extreme multiple could not run. |
