@@ -1,0 +1,138 @@
+/* The first screen. --ih is the picture's height on screen (cropped from the bottom centre); the scale's top is --top of it. */
+.hero-track {
+  position: relative;
+  --h: max(clamp(100svh, 56.3vw, 110svh), 40rem);
+  --ih: max(var(--h), 100vw * 9 / 16);
+  --iw: calc(var(--ih) * 16 / 9);
+  --top: 0.504;
+}
+.hero { position: sticky; top: min(0px, 100svh - var(--h)); height: var(--h); overflow: hidden; }
+/* 4 screens pinned: the camera tells the story on the scale itself (timeline in scale/story.ts) */
+.hero-track[data-pin] { height: calc(var(--h) + 400svh + min(0px, 100svh - var(--h))); }
+/* the next section follows straight on from the dimmed scene, with no band of black between */
+.hero-track[data-pin] + section { padding-top: 1.5rem; }
+.story-mark { position: absolute; left: 0; top: calc(max(0px, var(--h) - 100svh) + 118svh); width: 1px; height: 1px; }
+.hero-art { position: absolute; inset: 0; transform-origin: 50% calc(100% - var(--ih) * var(--top)); }
+.hero-art :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; user-select: none; }
+.hero-still { opacity: 0; transition: opacity 2.4s ease-out; }
+.hero-track[data-lit='true'] .hero-still { opacity: 1; }
+.hero-track[data-calm] :is(.hero-still, .hero-spots) { opacity: calc(1 - var(--fade, 0)); }
+.hero-live { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
+.hero-track[data-live] .hero-live { opacity: 1; }
+/* sideways drags turn the scale; vertical swipes still scroll the page */
+.hero canvas { touch-action: pan-y; cursor: grab; -webkit-touch-callout: none; }
+.hero canvas.over { cursor: pointer; }
+.hero canvas.turning { cursor: grabbing; }
+/* the floor below the slab runs into the black of the next section */
+.hero-fade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #000 1%, transparent 13%); }
+
+/* keyboard controls: placed over the pans by scale.js, drawn only while focused */
+.hero-controls > * { position: absolute; pointer-events: none; opacity: 0; }
+.hero-controls > :focus-visible { opacity: 1; }
+.hero-pan { translate: -50% -50%; border-radius: 50%; color: transparent; font-size: 1px; }
+.hero-controls input { left: 50%; bottom: 3.4rem; width: min(16rem, 70vw); height: 2.75rem; translate: -50%; accent-color: var(--color-amber); }
+
+/* the two objects: over the still by these fractions of the picture (from scale.js's cameras), moved by scale.js once live */
+.hero-spots { pointer-events: none; }
+.hero-spot { position: absolute; width: 2.75rem; height: 2.75rem; translate: -50% 50%; border-radius: 50%; pointer-events: auto; transition: opacity 0.3s; }
+.hero-spot[data-part='spot-value'] { left: calc(50% - var(--iw) * 0.1176); bottom: calc(var(--ih) * 0.264); }
+.hero-spot[data-part='spot-sources'] { left: calc(50% + var(--iw) * 0.115); bottom: calc(var(--ih) * 0.256); }
+.hero-track[data-live] .hero-spot { translate: -50% -50%; pointer-events: none; }
+.hero-spot[data-far] { opacity: 0.25; }
+.hero-spot span { position: absolute; left: 50%; bottom: calc(100% + 0.25rem); translate: -50%; padding: 0.25rem 0.6rem; border: 1px solid #555; background: #000; font-size: 0.875rem; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.hero-spot:is([data-hot], :focus-visible) span { opacity: 1; }
+@media (hover: hover) { .hero-spot:hover span { opacity: 1; } }
+/* no hover to find them with: a small mark on each */
+@media (hover: none), (max-width: 767px) {
+  .hero-spot::after { content: ''; position: absolute; inset: 0; margin: auto; width: 0.75rem; height: 0.75rem; border: 2px solid #fff; border-radius: 50%; background: var(--color-amber); box-shadow: 0 0 0 4px rgb(0 0 0 / 0.55); }
+}
+
+/* the panel: a sheet at the bottom, or beside the scale where there is room */
+dialog.hero-panel { width: 100%; max-width: 100%; margin: auto 0 0; border-color: #333; background: linear-gradient(#121212, #060606); }
+dialog.hero-panel::backdrop { background: transparent; }
+@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+  dialog.hero-panel { width: 16rem; margin: auto 0.75rem 14svh auto; }
+  dialog.hero-panel.left { margin: auto auto 14svh 0.75rem; }
+}
+@media (min-width: 1280px) and (min-aspect-ratio: 5/4) {
+  dialog.hero-panel { width: 20rem; }
+}
+
+/* in the story: the words leave first, nothing on the scale can be used, and touch always scrolls */
+.hero-words { opacity: var(--words, 1); }
+.hero-track[data-gone] .hero-words { visibility: hidden; }
+.hero-track[data-story] :is(.hero-spot, .hero-controls, .hero-hint) { visibility: hidden; transition: none; }
+.hero-track[data-story] canvas { pointer-events: none; }
+.hero-live img { opacity: calc(1 - var(--away, 0)); }
+.hero-track[data-story] .hero-still { opacity: 0; transition: none; }
+.hero-track[data-story] .hero-live { filter: brightness(calc(1 - var(--dim, 0))); }
+/* behind the close shots the hall is only a trace: dim and soft */
+.hero-live [data-part='pillars'] { opacity: var(--hall, 1); }
+/* only once the story runs: a filter on the canvas from the start lengthens the loading freeze */
+.hero-track[data-story] .hero-live [data-part='pillars'] { filter: blur(calc((1 - var(--hall, 1)) * 3px)); }
+.story-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; visibility: hidden; pointer-events: none; }
+
+/* the three lines: beside the scale where there is room, else above it. The query is SIDE in story.ts */
+.hero-story { position: absolute; inset: auto 0 0; height: min(100%, 100svh); pointer-events: none; }
+/* the text stands on dark ground: whatever of the scale would pass behind it falls into shadow */
+.hero-story::before, .hero-story::after { content: ''; position: absolute; inset: 0; opacity: var(--away, 0); background: linear-gradient(to bottom, #000 0 20%, rgb(0 0 0 / 0.85) 27%, transparent 36%); }
+.hero-story::after { opacity: var(--range, 0); background: linear-gradient(to top, #000 0 31%, rgb(0 0 0 / 0.8) 36%, transparent 42%); }
+.hero-story > * { z-index: 1; }
+.story-line { position: absolute; top: 5.75rem; left: 1.25rem; right: 1.25rem; text-align: center; }
+.story-line h2 { font-size: clamp(2rem, 9vw, 3.5rem); }
+.story-line br { display: none; }
+@media (min-width: 640px) and (min-aspect-ratio: 11/10) { .story-line br { display: inline; } }
+/* phones: the whole scale sits low, so its line comes down to meet it */
+@media not all and (min-width: 640px) and (min-aspect-ratio: 11/10) { .story-line:nth-of-type(2) { top: 27svh; } }
+.story-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.9rem; margin-top: 0.75rem; font-size: 0.875rem; color: var(--color-soft); }
+.story-names span { opacity: 0; transition: opacity 0.4s; }
+.hero-track:is([data-landed='1'], [data-landed='2'], [data-landed='3']) .story-names span:nth-child(1),
+.hero-track:is([data-landed='2'], [data-landed='3']) .story-names span:nth-child(2),
+.hero-track[data-landed='3'] .story-names span:nth-child(3) { opacity: 1; }
+.story-range { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 3.25rem; opacity: var(--range, 0); }
+.range { max-width: 21rem; margin: auto; text-align: left; }
+.range > div { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--color-line); padding-block: 0.15rem; }
+.range .sample { color: #d0d0d0; font-size: 0.8125rem; letter-spacing: 0.16em; }
+.range dt { color: #e0e0e0; font-size: 1.0625rem; }
+.range dd { font-family: var(--font-serif); font-size: 2.1rem; }
+.range > div:nth-of-type(2) { border-color: var(--color-amber); }
+.range > div:nth-of-type(2) dd { font-size: 3.1rem; color: var(--color-amber); }
+.story-sample { position: absolute; left: 0; right: 0; bottom: 1rem; text-align: center; opacity: var(--sample, 0); }
+.hero-track[data-one] .story-sample { visibility: hidden; }
+@media (min-width: 640px) and (min-aspect-ratio: 11/10) {
+  .hero-story::before { background: linear-gradient(to right, #000 calc(var(--edge, 30) * 1%), rgb(0 0 0 / 0.8) calc(var(--edge, 30) * 1% + 3%), transparent calc(var(--edge, 30) * 1% + 9%)); }
+  .hero-story::after { background: linear-gradient(to left, #000 0 24%, rgb(0 0 0 / 0.85) 30%, transparent 38%); }
+  .story-line { top: 50%; left: 4%; right: auto; width: 34%; translate: 0 -50%; text-align: left; }
+  .story-line h2 { font-size: clamp(3.1rem, 5.3vw, 7rem); line-height: 0.98; }
+  .story-names { justify-content: flex-start; }
+  .story-range { left: auto; right: 4%; bottom: auto; top: 50%; width: min(22%, 22rem); translate: 0 -50%; }
+  .story-sample { left: 4%; right: auto; bottom: 1.5rem; }
+}
+.story-still { display: grid; gap: 4rem; max-width: 80rem; margin: auto; padding: 6rem 1.25rem; text-align: center; }
+.story-still h2 { font-size: clamp(2rem, 3.5vw, 3rem); margin-block: 1rem; }
+.story-still img { width: 100%; max-width: 36rem; height: auto; margin: auto; }
+.story-still > .sample { grid-column: 1 / -1; }
+@media (min-width: 900px) { .story-still { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
+
+/* between the header and the top of the scale, never lower */
+.hero-words {
+  position: absolute;
+  inset: 5.25rem 1.25rem calc(var(--ih) * var(--top) + 0.75rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.hero-words h1 { font-size: clamp(2.5rem, min(13vw, 10svh), 9.5rem); }
+.hero-hint { position: absolute; inset: auto 0 calc(var(--h) - 100svh + 1rem); text-align: center; font-size: 0.875rem; color: #c9b79c; pointer-events: none; transition: opacity 0.6s; }
+.hero-hint.done { opacity: 0; }
+
+@media (max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait) {
+  .hero-track { --ih: max(var(--h), 100vw * 16 / 9); --iw: calc(var(--ih) * 9 / 16); --top: 0.424; }
+  .hero-spot[data-part='spot-value'] { left: calc(50% - var(--iw) * 0.2358); bottom: calc(var(--ih) * 0.273); }
+  .hero-spot[data-part='spot-sources'] { left: calc(50% + var(--iw) * 0.2305); bottom: calc(var(--ih) * 0.268); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-still, .hero-live, .hero-hint, .hero-spot, .hero-spot span { transition: none; }
+}
