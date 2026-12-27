@@ -41,25 +41,29 @@ The app runs on your own computer. Only the landing page is online, and it uses 
 
 <p align="center">
   <img src="docs/readme/valuation.png" width="100%" alt="The app's implied value range for Toast from EV/Revenue: $24.44, $33.25 and $43.66 per share, with equity value, enterprise value and warnings">
+  <br><sub>Toast, valued on EV/Revenue</sub>
 </p>
 
 <p align="center">
   <img src="docs/readme/source-trail.png" width="420" alt="The Source Trail panel for Block's revenue: the last-twelve-months sum and the three SEC filings behind it">
+  <br><sub>Source Trail for Block's revenue</sub>
 </p>
 
 ## A real example
 
-Toast, valued on EV/Revenue with share prices typed in for 24 December 2026:
+Toast's value per share on EV/Revenue, with share prices typed in for 24 December 2026:
 
-| Per share | Low | Harmonic mean | High |
-| --- | ---: | ---: | ---: |
-| Toast | $24.44 | **$33.25** | $43.66 |
+| Low | Harmonic mean | High |
+| ---: | ---: | ---: |
+| $24.44 | **$33.25** | $43.66 |
 
 The range runs from the peers' lower quartile to their upper quartile. The share price that day was $34.37. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list, Marqeta and BILL, were left out by hand.
 
 **This is one test, not proof of accuracy.** Some figures behind it still carry warnings and no person has reviewed them.
 
 ## How it works
+
+SEC filings give you peers and their figures; you choose the peers, value the company and export to Excel.
 
 ```mermaid
 flowchart TD
@@ -100,7 +104,7 @@ npm run build
 
 In the app, pick peers, open Valuation, press **fetch all from SEC**, then type the share prices.
 
-The download step also rewrites two lists in `docs/research/`. After `api.load`, `git restore docs/research` puts them back.
+The download rewrites two lists in `docs/research/`. `api.load` needs them, so keep them, but don't commit them.
 
 Only want the landing page, or one company's figures? See [Setup](docs/SETUP.md).
 
