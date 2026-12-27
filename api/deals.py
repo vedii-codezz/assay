@@ -96,8 +96,8 @@ def one(deal, rows, filings):
                    [("operating income", absent("operating_income")), (NAMES["da"], absent("da"))], lambda a, b: a + b)
     multiples = {
         "ev_revenue": ratio("ev_revenue", "enterprise_value", ev, "revenue", revenue, []),
-        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue)),
-        "pe": ratio("pe", "equity_value", equity, "net_income", income, near_zero("net_income", income, revenue)),
+        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue), revenue),
+        "pe": ratio("pe", "equity_value", equity, "net_income", income, near_zero("net_income", income, revenue), revenue),
     }
     for f in (equity, ev, revenue, ebitda, income, *multiples.values()):
         f["review_status"] = "needs_review"

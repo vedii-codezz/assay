@@ -45,14 +45,18 @@ The three multiples and an implied value range. Harmonic mean by default, with m
 
 **Story:** As an associate, I see how the answer moves with the multiple and the average.
 
+- [ ] P/E uses net income available to common shareholders (after preferred dividends), for peers and the subject, and the Source Trail shows the subtraction.
 - [ ] EV/EBITDA, EV/Revenue and P/E are available for peers, and for deals where their inputs exist. Deals lead with EV/Revenue.
 - [ ] Harmonic mean is selected by default; median, mean, Q1 and Q3 are shown.
+- [ ] A screen keeps its chosen multiple and average.
 - [ ] The range is the implied value at the Q1 and Q3 multiples.
 - [ ] "sensitivity" is shown separately: leave out one peer or deal at a time.
 - [ ] When the chosen average falls outside Q1 to Q3, the screen says so.
 - [ ] Near-zero denominators, mixed EBITDA bases, missing dilution and unreported EV items are flagged.
 - [ ] Values are calculated at full precision and rounded only for display.
 - [ ] NA and NM multiples are excluded, and "n of m used" is shown.
+- [ ] With fewer than 3 usable multiples, no average or implied value is shown.
+- [ ] A peer that recent SEC filings suggest is being bought is flagged with a link; I decide whether to leave it out.
 - [ ] Every number is calculated by code, never by AI.
 
 ### 4. Source Trail
@@ -108,7 +112,8 @@ The one fresh test of the SEC company financials had 2 unflagged errors in 80 fi
 | Rounding | Full precision; round only for display |
 | EBITDA | Operating income + D&A; company-adjusted only as a labelled fallback; flag mixed peer sets |
 | EV | Adds preferred stock, minority interests and finance leases; no operating leases (US GAAP) |
-| Denominators | Zero or negative is NM ("not meaningful"), a missing input is NA; EBITDA or net income under 2% of revenue is flagged "near zero" (2% is provisional) |
+| Net debt | Total debt less cash, less short-term investments and marketable securities classed as current, for peers and the subject. Customer funds, restricted cash and long-term investments are never taken off. Each part is shown in the Source Trail. Precedent Deals keeps the net debt its research recorded. Changed 2026-12-28: before this, only cash was taken off. |
+| Denominators | Zero or negative is NM ("not meaningful"), a missing input is NA; EV/EBITDA and P/E are NM when EBITDA or net income is under 1% of revenue, and left out of averages; from 1% to under 2% they are flagged "near zero" (both provisional) |
 | Shares | Latest shares outstanding plus disclosed dilution; flag missing dilution |
 | Paid AI | No paid AI for now (2026-12-24) |
 

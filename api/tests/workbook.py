@@ -5,15 +5,22 @@ import math
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from openpyxl import load_workbook
 
 SOFFICE = shutil.which("soffice") or shutil.which("libreoffice")
+MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 
 def recalculate(data):
     """The workbook's computed values: LibreOffice opens it, calculates and saves it again."""
+    # LibreOffice keeps stored results as they are: openpyxl drops them, so this is a real recalculation
+    saved = io.BytesIO()
+    load_workbook(io.BytesIO(data)).save(saved)
+    data = saved.getvalue()
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder, "in.xlsx")
         source.write_bytes(data)
@@ -21,6 +28,32 @@ def recalculate(data):
                         "--convert-to", "xlsx", "--outdir", str(Path(folder, "out")), str(source)],
                        check=True, capture_output=True, timeout=180)
         return load_workbook(io.BytesIO(Path(folder, "out", "in.xlsx").read_bytes()), data_only=True)
+
+
+def stored_wrong(data):
+    """(formula cells, those whose stored result is missing or is not what a recalculation gives)."""
+    formulas = load_workbook(io.BytesIO(data))
+    kept = load_workbook(io.BytesIO(data), data_only=True)
+    fresh = recalculate(data)
+    checked, wrong = 0, []
+    with zipfile.ZipFile(io.BytesIO(data)) as parts:
+        for n, sheet in enumerate(formulas, 1):
+            xml = ET.fromstring(parts.read(f"xl/worksheets/sheet{n}.xml"))
+            # openpyxl reads a stored "" as nothing, so presence is read from the file itself
+            present = {c.get("r") for c in xml.iter(f"{MAIN}c") if c.find(f"{MAIN}v") is not None}
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if cell.data_type != "f":
+                        continue
+                    checked += 1
+                    at = cell.coordinate
+                    got, want = kept[sheet.title][at].value, fresh[sheet.title][at].value
+                    got, want = ("" if v is None else v for v in (got, want))
+                    same = got == want if isinstance(got, str) or isinstance(want, str) else \
+                        math.isclose(got, want, rel_tol=1e-9, abs_tol=1e-9)
+                    if at not in present or not same:
+                        wrong.append(f"{sheet.title}!{at}: stored {got!r}, recalculated {want!r}")
+    return checked, wrong
 
 
 def errors(book):
@@ -61,7 +94,7 @@ def compare(book, out, listing):
         same("Valuation", f"E{row}", out[value])
     same("Summary", "C11", out["implied_value_per_share"])
     same("Summary", "B13", out["sensitivity_low"])
-    same("Summary", "B14", out["sensitivity_high"])
+    same("Summary", "D13", out["sensitivity_high"])
     assert method in stats
     for n, d in enumerate(listing["items"], 2):
         same("Precedent Deals", f"D{n}", d["enterprise_value"])

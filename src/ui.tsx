@@ -30,8 +30,11 @@ export function Modal({ open, onClose, label, className, children }: { open: boo
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
   }, [open])
+  // The close event arrives a frame late. Escape is told at once (cancel), and a late close event from a panel
+  // already reopened is ignored: either could otherwise shut the panel just opened.
   return (
-    <dialog ref={ref} className={className} aria-label={label} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className={className} aria-label={label} onCancel={onClose} onClose={() => ref.current?.open || onClose()}
+      onClick={(e) => e.target === ref.current && onClose()}>
       {open && children}
     </dialog>
   )

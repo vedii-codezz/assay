@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from api.calc import entered, financials, multiples, price, valuation
+from api.ingest.edgar import possible_buyout
 from api.tests.filing import document
 
 SRC = Path(__file__).resolve().parents[2] / "src"
@@ -157,6 +158,20 @@ class Multiples(Check):
         self.assertNotIn("near_zero_denominator", multiples(company(ebitda=10), at(10))["ev_ebitda"]["flags"])
         self.assertIn("near_zero_not_checked", multiples(company(revenue=NA), at(10))["ev_ebitda"]["flags"])
 
+    def test_under_one_percent_of_revenue_is_nm(self):
+        thin = multiples(company(ebitda=4.9, net_income=4.9), at(10))  # 0.98% of 500
+        for metric in ("ev_ebitda", "pe"):
+            self.missing(thin[metric], "NM", "denominator_under_1pct")
+            self.assertNotIn("near_zero_denominator", thin[metric]["flags"])
+        self.assertIsNotNone(thin["ev_revenue"]["value"])
+        self.assertIsNotNone(multiples(company(ebitda=5), at(10))["ev_ebitda"]["value"])  # exactly 1% is shown
+        self.assertIsNotNone(multiples(company(revenue=NA, ebitda=0.1), at(10))["ev_ebitda"]["value"])  # untested, flagged
+
+    def test_a_thin_multiple_is_left_out_of_the_averages(self):
+        thin = {**FOUR[0], "name": "Thin", "ebitda": entered(0.1, "made up")}
+        out = valuation([*FOUR, thin], subject(), "ev_ebitda")
+        self.assertEqual((out["n_used"], out["n_total"]), (4, 5))
+
     def test_adjusted_ebitda_is_a_labelled_fallback(self):
         out = multiples(company(ebitda=NA, adjusted_ebitda=116), at(10))
         self.value(out["ev_ebitda"], 12.5)  # 1450 / 116
@@ -233,18 +248,21 @@ class Averages(Check):
         self.assertEqual((reasons["N"], reasons["M"]), ("negative_denominator", "missing_input"))
         self.assertNotIn("X", reasons)
 
-    def test_single_peer(self):
-        # 10 x 60 = 600; (600 - 120) / 20 = 24
-        out = valuation([peer("A", 10)], subject(), "ev_ebitda")
-        self.value(out["harmonic_mean"], 10)
-        self.value(out["implied_value_per_share"], 24)
-        for key in ("q1", "q3", "range_low", "range_high", "sensitivity_low", "sensitivity_high"):
-            self.missing(out[key], "NA", "too_few_values")
+    def test_under_three_peers_give_no_average_or_implied_value(self):
+        for method in ("harmonic", "median", "mean"):
+            out = valuation(FOUR[:2], subject(), "ev_ebitda", method)
+            for key in ("harmonic_mean", "median", "mean", "implied_enterprise_value", "implied_equity_value",
+                        "implied_value_per_share", "range_low", "sensitivity_high", "multiple_without_low"):
+                self.missing(out[key], "NA", "too_few_values" )
+            self.assertIn("2 usable, 3 needed", out["implied_value_per_share"]["na_detail"])
 
-    def test_three_peers_have_no_range_but_a_sensitivity(self):
+    def test_three_peers_have_an_average_but_no_range_or_sensitivity(self):
+        # leaving one of three out would average two
         out = valuation(FOUR[:3], subject(), "ev_ebitda")
-        self.missing(out["range_low"], "NA", "too_few_values")
-        self.assertEqual(out["sensitivity_low"]["status"], "ok")
+        self.value(out["harmonic_mean"], 12)  # 3 / (1/10 + 1/12 + 1/15)
+        for key in ("range_low", "sensitivity_low", "multiple_without_low"):
+            self.missing(out[key], "NA", "too_few_values")
+        self.assertIn("3 usable, 4 needed", out["sensitivity_low"]["na_detail"])
 
     def test_no_usable_peer(self):
         out = valuation([peer("N", 10, ebitda=-1)], subject(), "ev_ebitda")
@@ -433,6 +451,74 @@ class SharesFromFilings(unittest.TestCase):
         self.assertEqual(out["rsus_outstanding"]["status"], "NA")
 
 
+BLOCK = ("The holders of our Class A and Class B common stock have identical liquidation and dividend rights "
+         "but different voting rights.")
+TOAST = ("Our Class A common stock and Class B common stock share proportionately, on a per share basis, in our net "
+         "income (losses) and participate equally in the dividends on common stock, if declared.")
+MARQETA = "As liquidation and dividend rights are identical for Class A common stock and Class B common stock, we allocate."
+FLYWIRE = "The rights, including the liquidation and dividend rights, of the voting and non-voting common stock are identical."
+AB = {"CommonClassA": 900, "CommonClassB": 100}
+
+
+class ShareClasses(unittest.TestCase):
+    """Cover-page counts per class, as Block, Toast, Marqeta and Flywire tag them. Sentences as their filings word them."""
+
+    def run_on(self, classes, text):
+        contexts = "".join(
+            f'<xbrli:context id="c{i}"><xbrli:entity><xbrli:segment><xbrldi:explicitMember dimension="us-gaap:StatementClassOfStockAxis">'
+            f'us-gaap:{member}Member</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-07-25'
+            f'</xbrli:instant></xbrli:period></xbrli:context><ix:nonFraction name="dei:EntityCommonStockSharesOutstanding" '
+            f'contextRef="c{i}" unitRef="s">{count:,}</ix:nonFraction>' for i, (member, count) in enumerate(classes.items()))
+        html = f'<html><xbrli:unit id="s"><xbrli:measure>xbrli:shares</xbrli:measure></xbrli:unit>{contexts}<p>{text}</p></html>'
+        k = ("10-K", "2025-02-20", "k", "2024-12-28")
+        filings = {**{key: [v] for key, v in zip(("form", "filingDate", "accessionNumber", "reportDate"), k)}, "primaryDocument": ["x.htm"]}
+        return financials(1, filings, {"facts": {}}, lambda f: html, "company")["shares_outstanding"]
+
+    def test_classes_with_equal_rights_are_added_and_each_is_cited(self):
+        for text in (BLOCK, TOAST, MARQETA):
+            out = self.run_on(AB, text)
+            self.assertEqual((out["value"], out["flags"]), (1000, ["share_classes_added"]), text)
+            self.assertEqual([(i["name"], i["value"], i["citation"]["label"]) for i in out["inputs"]],
+                             [("Class A shares", 900, "Class A"), ("Class B shares", 100, "Class B")])
+        self.assertEqual(self.run_on({"VotingCommonStock": 900, "NonvotingCommonStock": 100}, FLYWIRE)["value"], 1000)
+
+    def test_without_a_statement_of_equal_rights_it_stays_na_and_says_why(self):
+        # a class with no economic rights, as in an Up-C: the sentence names A and C only
+        up_c = "Class A and Class C common stock have identical economic rights. Class B common stock has no economic rights."
+        for classes, text in ((AB, "Each share of Class B common stock has ten votes."), (AB, up_c),
+                              ({**AB, "CommonClassV": 50}, BLOCK)):
+            out = self.run_on(classes, text)
+            self.assertEqual(out["status"], "NA", text)
+            self.assertIn("identical", out["na_detail"])
+
+    def test_an_empty_class_needs_no_statement(self):
+        out = self.run_on({"CommonClassA": 900, "CommonClassB": 0}, "")
+        self.assertEqual(out["value"], 900)
+
+
+class Buyout(unittest.TestCase):
+    """Filing lists as SEC gives them: BILL (merger proxy), Agilysys (buying another company), a stock buyer."""
+
+    @staticmethod
+    def found(*filings):
+        keys = ("form", "filingDate", "accessionNumber", "reportDate", "primaryDocument", "items")
+        recent = {key: [row[i] for row in [(f, d, "a", "", "x.htm", items) for f, d, items in filings]] for i, key in enumerate(keys)}
+        out = possible_buyout(recent, "2026-12-28")
+        return out and (out["form"], out["filingDate"])
+
+    def test_a_merger_proxy_or_tender_reply_flags_the_target(self):
+        bill = (("DEFA14A", "2026-11-20", ""), ("8-K", "2026-11-20", "1.01,8.01,9.01"), ("PREM14A", "2026-12-18", ""))
+        self.assertEqual(self.found(*bill), ("PREM14A", "2026-12-18"))
+        self.assertEqual(self.found(*bill[:2]), ("8-K", "2026-11-20"))  # announced, proxy not yet filed
+        self.assertEqual(self.found(("SC 14D9", "2026-06-01", "")), ("SC 14D9", "2026-06-01"))
+
+    def test_ordinary_filings_and_a_buyer_are_not_flagged(self):
+        self.assertIsNone(self.found(("8-K", "2026-12-11", "7.01,9.01"), ("DEFA14A", "2026-07-16", "")))  # Agilysys
+        self.assertIsNone(self.found(("8-K", "2026-07-13", "1.01,2.03"), ("DEFA14A", "2026-04-30", "")))
+        self.assertIsNone(self.found(("DEFM14A", "2026-06-01", ""), ("S-4", "2026-05-01", "")))  # its holders vote to buy
+        self.assertIsNone(self.found(("DEFM14A", "2025-06-01", "")))  # over a year ago
+
+
 class Screen(Check):
     """What the Valuation screen adds. FOUR and subject() as in Averages."""
 
@@ -462,13 +548,6 @@ class Screen(Check):
         self.value(out["multiple_without_low"], 12)
         self.value(out["multiple_without_high"], 15)
         self.missing(out["implied_value_per_share"], "NA", "missing_input")
-
-    def test_a_single_peer_has_averages_but_no_range_or_sensitivity(self):
-        out = valuation([FOUR[0]], subject(), "ev_ebitda")
-        self.value(out["harmonic_mean"], 10)
-        self.value(out["implied_value_per_share"], 24)  # (10 x 60 - 120) / 20
-        for key in ("q1", "range_low_enterprise_value", "range_high", "multiple_without_low", "sensitivity_low"):
-            self.missing(out[key], "NA", "too_few_values")
 
     def test_a_missing_price_leaves_the_peer_out_with_its_reason(self):
         unpriced = {**FOUR[0], "price": price(None, None, None)}

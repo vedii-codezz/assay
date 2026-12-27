@@ -92,6 +92,7 @@ class ScreenFields(BaseModel):
     states: list[str] | None = None
     as_of_date: date | None = None
     average_method: str | None = None
+    metric: str | None = None
     revenue_min: float | None = None
     revenue_max: float | None = None
     subject_inputs: list | None = None
@@ -146,6 +147,8 @@ def check(con, body: ScreenFields):
         raise invalid("Only USD.")
     if sent.get("average_method") not in (None, "harmonic", "median", "mean"):
         raise invalid("average_method must be harmonic, median or mean.")
+    if sent.get("metric") not in (None, "ev_ebitda", "ev_revenue", "pe"):
+        raise invalid("metric must be ev_ebitda, ev_revenue or pe.")
     if sent.get("subject_company_id") is not None:
         company(con, sent["subject_company_id"], error=invalid)
     for key in ("sic_codes", "states"):
@@ -371,9 +374,10 @@ def save_peers(screen_id: int, body: Peers, con: sqlite3.Connection = Depends(co
 # ---- Valuation
 
 @app.get("/api/v1/screens/{screen_id}/valuation")
-def read_valuation(screen_id: int, metric: str = "ev_ebitda", average_method: str | None = None,
+def read_valuation(screen_id: int, metric: str | None = None, average_method: str | None = None,
                    con: sqlite3.Connection = Depends(connection)):
     s, idx = screen(con, screen_id), index(con)
+    metric = metric or s["metric"]
     if metric not in ("ev_ebitda", "ev_revenue", "pe"):
         raise invalid("metric must be ev_ebitda, ev_revenue or pe.")
     average_method = average_method or s["average_method"]
@@ -395,12 +399,13 @@ def read_valuation(screen_id: int, metric: str = "ev_ebitda", average_method: st
 
 
 @app.get("/api/v1/screens/{screen_id}/export.xlsx")
-def export_valuation(screen_id: int, metric: str = "ev_ebitda", average_method: str | None = None,
+def export_valuation(screen_id: int, metric: str | None = None, average_method: str | None = None,
                      con: sqlite3.Connection = Depends(connection)):
     """The Valuation as a workbook with live formulas, from the same figures the screen shows."""
-    book = export.workbook(read_valuation(screen_id, metric, average_method, con), deals.listing(deals.load()))
+    out = read_valuation(screen_id, metric, average_method, con)
+    book = export.workbook(out, deals.listing(deals.load()))
     return Response(book, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="assay-valuation-{screen_id}-{metric}.xlsx"'})
+                    headers={"Content-Disposition": f'attachment; filename="assay-valuation-{screen_id}-{out["metric"]}.xlsx"'})
 
 
 @app.post("/api/v1/companies/{company_id}/prices", status_code=201)

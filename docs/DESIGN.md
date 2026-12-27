@@ -192,11 +192,19 @@ Amber is only for a flag that could noticeably change that company’s value. Gr
 | `statement_not_read` | amber | The figure was not checked against the statement. |
 | `larger_total_revenue_on_statement` | amber | Revenue may be understated. |
 | `includes_noncontrolling_interest` | amber | P/E uses earnings that are partly not the shareholders’. |
+| `short_term_investments_from_notes` | amber | Current investments from a note that breaks down an “other” asset line, not from the balance sheet itself. |
+| `short_term_investments_not_placed` | amber | Current securities are tagged in the filing but not placed in a balance sheet line, so they are not taken off net debt. |
+| `short_term_investments_not_entered` | amber | No short-term investments were entered, so none are taken off net debt. |
+| `preferred_dividends_not_found` | amber | There is preferred stock, or a dividend on it, but no twelve months of preferred dividends was found. P/E takes none off, so it may be too low. |
 | `near_zero_denominator` | amber | The multiple is extreme and can distort the averages. |
 | `stretches_range` | amber | EBITDA is thin, so the multiple widens the deals’ range. Picked by hand, not by a threshold. |
 | `near_zero_not_checked` | amber | The test for an extreme multiple could not run. |
 | `negative_equity` | amber | Debt exceeds the implied enterprise value. |
 | `old_price` | amber | The price may have moved since. |
+| `finance_leases_earlier_date` | amber | Nothing is tagged at the balance sheet date, so an older amount is used. |
+| `finance_leases_not_found` | amber | No amount and no statement either way, so enterprise value may be too low. |
+| `share_classes_added` | amber | The filings give one count per class; they are added because their economic rights are equal. |
+| `may_be_being_acquired` | amber | Its price likely follows the offer, not the market. You decide whether to leave it out. |
 | `ev_item_not_reported` | grey | No line on a balance sheet that adds up: normal for most companies. |
 | `no_finance_leases_reported` | grey | The filings were read and show none. |
 | `no_debt_reported` | grey | The balance sheet adds up without debt. |

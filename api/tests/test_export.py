@@ -52,6 +52,38 @@ class Export(unittest.TestCase):
         cited = [c.hyperlink.target for c in book["Sources"]["I"] if c.hyperlink]
         self.assertTrue(cited and all(t.startswith("https://") for t in cited))
 
+    def summary(self, query=""):
+        sheet = openpyxl.load_workbook(io.BytesIO(self.export(query)))["Summary"]
+        return [sheet[f"A{n}"].value for n in range(17, sheet.max_row + 1)]
+
+    def test_the_summary_carries_the_apps_warnings(self):
+        from api import wording
+        for query in ("?metric=ev_ebitda", "?metric=ev_revenue", "?metric=pe"):
+            out, lines = self.valuation(query), self.summary(query)
+            nine = [out[k] for keys in (("range_low", "implied_value_per_share", "range_high"),
+                                        ("range_low_equity_value", "implied_equity_value", "range_high_equity_value"),
+                                        ("range_low_enterprise_value", "implied_enterprise_value", "range_high_enterprise_value"))
+                    for k in keys]
+            self.assertEqual(sorted(out["implied_flags"]), sorted({x for f in nine for x in f["flags"]}))
+            for about, codes in (("the implied value", out["implied_flags"]), ("the averages of", out["flags"])):
+                warnings, notes = wording.by_colour(codes)
+                said = lambda kind: [x.split(": ", 1)[1] for x in lines if x.startswith(f"{kind} on {about}")]
+                self.assertEqual(said("Warnings"), [(wording.flag_line(warnings) if warnings else "none") + "."])
+                self.assertEqual(said("Notes"), [wording.flag_line(notes) + "."] if notes else [])
+            blocked = [x for x in lines if x.startswith("Step that can’t be done: ")]
+            self.assertEqual(bool(blocked), any(f["value"] is None for f in nine))
+        self.assertTrue(any("Peers sheet" in x for x in lines))
+
+    def test_every_formula_stores_a_result_and_the_price_comparison(self):
+        self.sid = self.screen(subject_company_id=self.cid("Echo"))
+        self.keep("Alpha", "Bravo", "Cedar", "Delta")
+        self.price("Echo", 11)
+        summary = openpyxl.load_workbook(io.BytesIO(self.export()), data_only=True)["Summary"]
+        out = self.valuation()
+        self.assertEqual((summary["B6"].value, summary["C6"].value[:10]), (11, "price date"))
+        self.assertAlmostEqual(summary["C11"].value, out["implied_value_per_share"]["value"])
+        self.assertAlmostEqual(summary["C12"].value, out["implied_value_per_share"]["value"] / 11 - 1)
+
     def test_text_is_never_a_formula(self):
         hostile = ["=1+1", "+1", "-1", "@SUM(1)", "=HYPERLINK(\"http://x\")\x07"]
         self.send("PATCH", f"/screens/{self.sid}", {"name": hostile[4], "subject_name": hostile[0]})
@@ -84,8 +116,8 @@ class Export(unittest.TestCase):
                     dilutive_shares=10)
         sources = openpyxl.load_workbook(io.BytesIO(self.export()))["Sources"]
         names = [sources[f"B{n}"].value for n in range(2, sources.max_row + 1) if sources[f"F{n}"].value == "entered by you"]
-        for name in ("operating income", "depreciation amortization", "total debt", "cash", "shares outstanding",
-                     "dilutive shares", "preferred equity", "noncontrolling interest"):
+        for name in ("Operating income", "Depreciation amortization", "Total debt", "Cash", "Shares outstanding",
+                     "Dilutive shares", "Preferred equity", "Noncontrolling interest"):
             self.assertIn(name, names)
 
     def test_deal_text_is_never_a_formula(self):
@@ -99,28 +131,29 @@ class Export(unittest.TestCase):
         sheet = openpyxl.load_workbook(io.BytesIO(self.export()))["Precedent Deals"]
         rows = {sheet[f"A{n}"].value: n for n in range(2, 22)}
         n = rows["McGrath RentCorp"]
-        self.assertEqual((sheet[f"L{n}"].value, sheet[f"Q{n}"].value), ("needs review; called off 2024-09-17", "no"))
+        self.assertEqual((sheet[f"L{n}"].value, sheet[f"Q{n}"].value), ("Needs review; called off 2024-09-17", "no"))
         self.assertIn("000119312524221095", sheet[f"R{n}"].hyperlink.target)
         self.assertEqual([sheet[f"Q{r}"].value for r in rows.values()].count("no"), 1)
         self.assertEqual(sheet["B24"].value, "=IF(COUNT(S2:S21)<1,\"NA\",MEDIAN(S2:S21))")
-        self.assertIn("stretches the range", sheet[f"M{rows['Talkspace']}"].value)
+        self.assertIn("Stretches the range", sheet[f"M{rows['Talkspace']}"].value)
 
     @unittest.skipUnless(READY and openpyxl and workbook.SOFFICE, "LibreOffice not installed: recalculation not checked")
     def test_one_typed_figure_changed_in_the_workbook(self):
         data = self.export()
         sources = openpyxl.load_workbook(io.BytesIO(data))["Sources"]
-        row = next(n for n in range(2, sources.max_row + 1) if sources[f"B{n}"].value == "cash")
+        row = next(n for n in range(2, sources.max_row + 1) if sources[f"B{n}"].value == "Cash")
         data = self.changed(data, "Sources", f"C{row}", 35)
         self.inputs(operating_income=80, depreciation_amortization=20, revenue=900, net_income=60, total_debt=50, cash=35,
                     preferred_equity=0, noncontrolling_interest=0, finance_lease_liabilities=0, shares_outstanding=10,
                     dilutive_shares=1)
-        self.check(data, "?metric=ev_ebitda")
+        self.check(data, "?metric=ev_ebitda", exported=False)
 
     @unittest.skipUnless(READY and openpyxl and workbook.SOFFICE, "LibreOffice not installed: recalculation not checked")
     def test_a_loss_making_subject_is_nm_not_na(self):
         self.inputs(operating_income=-80, depreciation_amortization=20, revenue=900, net_income=-60, total_debt=50, cash=10,
                     preferred_equity=0, noncontrolling_interest=0, finance_lease_liabilities=0, shares_outstanding=10,
                     dilutive_shares=1)
+        self.price("Echo", 11)  # a third usable peer: fewer give no average
         for query in ("?metric=ev_ebitda", "?metric=pe"):
             self.assertEqual(self.valuation(query)["implied_value_per_share"]["status"], "NM")
             self.check(self.export(query), query)
@@ -135,11 +168,15 @@ class Export(unittest.TestCase):
             self.check(self.export(query), query)
         data = self.changed(self.export(), "Valuation", "B11", 25)
         self.price("Echo", 25)
-        self.check(data, "?metric=ev_ebitda")
+        self.check(data, "?metric=ev_ebitda", exported=False)
 
-    def check(self, data, query):
+    def check(self, data, query, exported=True):
         book = workbook.recalculate(data)
         self.assertEqual(workbook.errors(book), [])
+        if exported:
+            cells, stale = workbook.stored_wrong(data)
+            self.assertEqual(stale, [])
+            self.assertGreater(cells, 100)
         compared, wrong = workbook.compare(book, self.valuation(query), deals.listing(deals.load()))
         self.assertEqual(wrong, [])
         self.assertGreater(compared, 100)
@@ -161,7 +198,7 @@ class Export(unittest.TestCase):
         book.save(changed)
         self.price("Alpha", 37.5)
         self.price("Echo", 9)
-        self.check(changed.getvalue(), "?metric=ev_ebitda")
+        self.check(changed.getvalue(), "?metric=ev_ebitda", exported=False)
 
 
 if __name__ == "__main__":

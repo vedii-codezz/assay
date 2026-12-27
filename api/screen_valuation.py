@@ -6,10 +6,14 @@ from .calc import FIGURES, combine, entered, figure, multiples, price, share_cou
 
 # The subject figures a person can type (docs/DATA_MODEL.md, subject_inputs).
 INPUTS = ("revenue", "operating_income", "depreciation_amortization", "adjusted_ebitda", "net_income", "total_debt",
-          "cash", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities", "shares_outstanding",
+          "cash", "short_term_investments", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities", "shares_outstanding",
           "dilutive_shares")
 SHARES = ("shares_outstanding", "dilutive_shares")
-SHOWN = ("revenue", "ebitda", "net_income", "net_debt", "preferred_equity", "noncontrolling_interest",
+# the implied value range as the screen lays it out: each row's low, chosen and high figure
+IMPLIED = {"Value per share": ("range_low", "implied_value_per_share", "range_high"),
+           "Equity value": ("range_low_equity_value", "implied_equity_value", "range_high_equity_value"),
+           "Enterprise value": ("range_low_enterprise_value", "implied_enterprise_value", "range_high_enterprise_value")}
+SHOWN = ("revenue", "ebitda", "net_income", "short_term_investments", "net_debt", "preferred_equity", "noncontrolling_interest",
          "finance_lease_liabilities")
 
 
@@ -39,7 +43,10 @@ def typed_subject(name, inputs):
                     unit="shares" if m in SHARES else "currency") for m in INPUTS}
     f["ebitda"] = combine("operating_income + depreciation_amortization",
                           [(n, f[n]) for n in ("operating_income", "depreciation_amortization")], lambda a, b: a + b)
-    f["net_debt"] = combine("total_debt − cash", [(n, f[n]) for n in ("total_debt", "cash")], lambda d, c: d - c)
+    if "short_term_investments" not in inputs:  # optional: none taken off, and said so
+        f["short_term_investments"] = figure(0, "not entered, so none taken off", flags=["short_term_investments_not_entered"])
+    f["net_debt"] = combine("total_debt − cash − short_term_investments",
+                            [(n, f[n]) for n in ("total_debt", "cash", "short_term_investments")], lambda d, c, i: d - c - i)
     if "dilutive_shares" not in inputs:
         del f["dilutive_shares"]  # calc.py then flags dilution as missing
     return {**f, "name": name}
@@ -58,12 +65,15 @@ def peer_row(company, in_average, price_row, today):
         if on and m[key]["value"] is not None:
             m[key] = {**m[key], "review_status": "needs_review"}
     shown = [m[k] for k in ("share_count", "market_cap", "enterprise_value", "ev_revenue", "ev_ebitda", "pe")]
+    buyout = company_data.buyout(company["cik"], today)
     return figures, {
+        "buyout": buyout,
         "company": company, "fetched": fetched, "data_problem": problem, "in_average": in_average,
         "price": price_row, "period_end": figures["revenue"]["period_end"], "ebitda_basis": m["ebitda_basis"],
         **{k: m[k] for k in ("enterprise_value", "ev_revenue", "ev_ebitda", "pe")},
-        "flags": list(dict.fromkeys(x for f in [*shown, figures["price"]] for x in f["flags"])) if fetched else
-                 figures["price"]["flags"],
+        "flags": (["may_be_being_acquired"] if buyout else []) +
+                 (list(dict.fromkeys(x for f in [*shown, figures["price"]] for x in f["flags"])) if fetched else
+                  figures["price"]["flags"]),
         "needs_review": list(dict.fromkeys(x for on in review.values() for x in on)) if fetched else [],
     }
 
@@ -96,4 +106,6 @@ def build(screen, peers, subject_company, prices, inputs, metric, average_method
     result.pop("rows")  # ours also hold the peers left out of the averages
     out = {**result, "screen": {k: screen[k] for k in ("id", "name", "as_of_date")}, "subject": subject,
            "rows": [row for _, row in built], "sec_configured": company_data.configured()}
+    # the warnings under the implied value range: every flag on its nine figures, in the table's order
+    out["implied_flags"] = list(dict.fromkeys(x for keys in IMPLIED.values() for k in keys for x in out[k]["flags"]))
     return slim(out, {c["name"] for c, _ in peers})

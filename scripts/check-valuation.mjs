@@ -6,6 +6,9 @@
 // Screenshots go to shots/.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+
+const VALUATION = /\/valuation(\?|$)/  // the figures, not valuation-peers
 import { mkdirSync } from 'node:fs'
 
 const APP = process.env.APP_URL ?? 'http://127.0.0.1:8000/app'
@@ -103,8 +106,9 @@ for (const [label, viewport, extra] of [
   for (const [metric, value] of [['Enterprise value', '$163.5m'], ['EV/Revenue', '0.35x'], ['EV/EBITDA', '3.7x'], ['P/E', '5.4x']]) {
     await row(flex).getByRole('button', { name: `${flex}: ${metric}: ${value}, show source` }).waitFor()
   }
-  await row('Varex').getByText(/Price is over 30 days old/).waitFor()
-  await row('Monster').getByText(/no finance lease amount/i).first().waitFor()
+  await row('Varex').getByText(/price is over 30 days old/i).waitFor()
+  await row('Monster').getByText(/finance leases are as reported at 2025-03-31/i).waitFor()
+  await row('Varex').getByRole('link', { name: /^DEFM14A filed/ }).waitFor()
   await row('IDEAYA').getByText('EBITDA is negative').waitFor()
   await row('HNI CORP').getByText(/no share price entered/i).first().waitFor()
   await row('HNI CORP').getByText(/SEC financial data not downloaded\./).waitFor()
@@ -171,7 +175,23 @@ for (const [label, viewport, extra] of [
   // the workbook downloads for the multiple on screen
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Export to Excel' }).click()
-  assert.match((await download).suggestedFilename(), /^assay-valuation-\d+-ev_ebitda\.xlsx$/)
+  const file = await download
+  assert.match(file.suggestedFilename(), /^assay-valuation-\d+-ev_ebitda\.xlsx$/)
+  // and its Summary says what the screen says, warnings and notes alike
+  const notes = JSON.parse(execFileSync('.venv/bin/python', ['-I', '-c',
+    'import json, sys, openpyxl; s = openpyxl.load_workbook(open(sys.argv[1], "rb"))["Summary"]; print(json.dumps([s.cell(n, 1).value for n in range(17, s.max_row + 1)]))',
+    await file.path()], { encoding: 'utf8' }))
+  for (const [section, about] of [['averages', 'the averages of EV/EBITDA'], ['implied', 'the implied value']]) {
+    for (const [kind, name] of [['warning', 'Warnings'], ['routine', 'Notes']]) {
+      const onScreen = (await page.locator(`section[aria-labelledby="${section}"] [data-flags="${kind}"]`).allInnerTexts()).map((t) => t.replace(/\.$/, ''))
+      const inFile = notes.filter((n) => n.startsWith(`${name} on ${about}: `)).map((n) => n.slice(`${name} on ${about}: `.length, -1)).filter((t) => t !== 'none')
+      assert.deepEqual(inFile, onScreen, `${label}: ${name} on ${about}`)
+    }
+  }
+  const blocked = await page.locator('section[aria-labelledby="implied"] li').allInnerTexts()
+  assert.deepEqual(notes.filter((n) => n.startsWith('Step that can’t be done: ')).map((n) => n.slice('Step that can’t be done: '.length)), blocked)
+  const review = page.locator('section[aria-labelledby="implied"] p', { hasText: 'Needs review:' })
+  assert.deepEqual(notes.filter((n) => n.startsWith('Needs review:')), await review.allInnerTexts())
 
   // left out of the averages, still on screen, after a reload too
   const chosen = summary.getByRole('button', { name: /^Harmonic mean/ })
@@ -188,17 +208,17 @@ for (const [label, viewport, extra] of [
   // while the next figures load, the old heading stays with the old figures
   let deliver
   const slow = new Promise((r) => (deliver = r))
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     await slow
     await route.continue()
   })
   const shown = await implied.textContent()
-  await page.getByRole('radio', { name: 'P/E' }).check({ force: true })
+  await page.getByRole('radio', { name: 'P/E' }).click({ force: true })
   await page.getByRole('heading', { name: 'Averages of EV/EBITDA' }).waitFor()
   assert.equal(await implied.textContent(), shown)
   deliver()
   await page.getByRole('heading', { name: 'Averages of P/E' }).waitFor()
-  await page.unroute('**/valuation?*')
+  await page.unroute(VALUATION)
   await fits()
   await shot('6-pe', true)
   for (const width of [768, 1280]) {
@@ -209,7 +229,7 @@ for (const [label, viewport, extra] of [
   // the fetch button, as it looks with SEC_USER_AGENT set; both answers are stubbed, SEC is never contacted
   const errorsBefore = problems.length
   let release, fetches = 0
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...(await response.json()), sec_configured: true } })
   })
@@ -225,7 +245,7 @@ for (const [label, viewport, extra] of [
   release()
   await page.getByRole('alert').getByText('SEC returned HTTP 503').waitFor()
   await shot('7-fetch-error')
-  const reloaded = page.waitForResponse((r) => r.url().includes('/valuation?'))
+  const reloaded = page.waitForResponse((r) => VALUATION.test(r.url()))
   await button.click()
   await reloaded
   await page.getByRole('alert').waitFor({ state: 'detached' })
@@ -236,7 +256,7 @@ for (const [label, viewport, extra] of [
   const stubbed = ['TEGNA', 'Apple', 'HNI CORP'].map((n) => ids.find((c) => c.name.toUpperCase().includes(n.toUpperCase())))
   const have = new Set(), calls = []
   let fail2 = true, inFlight = 0, gate
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     const response = await route.fetch()
     const json = await response.json()
     for (const r of json.rows) {
@@ -272,7 +292,7 @@ for (const [label, viewport, extra] of [
     if (n === 1) {
       await shot('13-fetching')
       // the multiple changes mid-run and must stay changed
-      await page.getByRole('radio', { name: 'EV/Revenue' }).check({ force: true })
+      await page.getByRole('radio', { name: 'EV/Revenue' }).click({ force: true })
       await page.getByRole('heading', { name: 'Averages of EV/Revenue' }).waitFor()
     }
     while (!gate) await page.waitForTimeout(20)
@@ -308,7 +328,7 @@ for (const [label, viewport, extra] of [
   await page.unrouteAll()
 
   // only a public subject lacks data, and fetching is off: the note its link points to is still there
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     const response = await route.fetch()
     const json = await response.json()
     for (const r of json.rows) Object.assign(r, { fetched: true, data_problem: null })
@@ -327,7 +347,7 @@ for (const [label, viewport, extra] of [
   const errors = problems.length
   let fail = true, open
   const held = new Promise((r) => (open = r))
-  await page.route('**/valuation?*', async (route) => {
+  await page.route(VALUATION, async (route) => {
     if (!fail) return route.continue()
     await held
     await route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'TEST failure' } } })

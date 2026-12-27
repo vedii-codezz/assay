@@ -53,14 +53,18 @@ def main():
     def price(n, close):
         call("POST", f"/companies/{ids[n]}/prices", {"price_date": DAY, "close": close, "note": "TEST price, not real"})
 
-    def check(label, sid, data, query):
+    def check(label, sid, data, query, exported=True):
         book = workbook.recalculate(data)
         assert not workbook.errors(book), workbook.errors(book)[:5]
         out = call("GET", f"/screens/{sid}/valuation{query}").json()
         compared, wrong = workbook.compare(book, out, deals.listing(deals.load()))
         assert not wrong, wrong[:8]
+        if exported:
+            cells, stale = workbook.stored_wrong(data)
+            assert not stale, stale[:8]
+            label += f" ({cells} stored results)"
         per_share = out["implied_value_per_share"]
-        print(f"{label:52} {compared} cells match; value per share: workbook {book['Summary']['C11'].value}, "
+        print(f"{label:76} {compared} cells match; value per share: workbook {book['Summary']['C11'].value}, "
               f"app {per_share['value'] if per_share['value'] is not None else per_share['status']}")
 
     for n, (_, close) in enumerate(PEERS):
@@ -97,7 +101,7 @@ def main():
     moved = io.BytesIO()
     book.save(moved)
     price(0, 62.25)
-    check("Public subject, its price changed to 62.25", public, moved.getvalue(), "?metric=ev_ebitda")
+    check("Public subject, its price changed to 62.25", public, moved.getvalue(), "?metric=ev_ebitda", False)
     price(0, 40)
 
     book = load_workbook(io.BytesIO(books[full]))
@@ -106,7 +110,7 @@ def main():
     changed = io.BytesIO()
     book.save(changed)
     price(0, 55.5)
-    check("Flexsteel example, its price changed to 55.50", full, changed.getvalue(), "?metric=ev_ebitda")
+    check("Flexsteel example, its price changed to 55.50", full, changed.getvalue(), "?metric=ev_ebitda", False)
     print("ALL CHECKS PASSED")
 
 

@@ -20,7 +20,7 @@ TODAY = date.today().isoformat()
 
 def figures(**values):
     """A company with 100 shares and no dilution or bridge: EV/EBITDA = price, P/E = 2 x price."""
-    base = {"revenue": 1000, "ebitda": 100, "net_income": 50, "net_debt": 0, "preferred_equity": 0,
+    base = {"revenue": 1000, "ebitda": 100, "net_income": 50, "short_term_investments": 0, "net_debt": 0, "preferred_equity": 0,
             "noncontrolling_interest": 0, "finance_lease_liabilities": 0, "shares_outstanding": 100,
             "options_outstanding": 0, "rsus_outstanding": 0}
     return company("x", **{**base, **values})
@@ -63,6 +63,14 @@ class Valuation(unittest.TestCase):
 
     def row(self, out, name):
         return next(r for r in out["rows"] if r["company"]["name"].startswith(name))
+
+    def test_a_new_screen_averages_harmonically_and_remembers_its_multiple(self):
+        out = self.valuation()
+        self.assertEqual((out["average_method"], out["metric"]), ("harmonic", "ev_ebitda"))
+        self.send("PATCH", f"/screens/{self.sid}", {"metric": "ev_revenue"})
+        self.assertEqual(self.valuation()["metric"], "ev_revenue")
+        self.assertEqual(self.valuation("?metric=pe")["metric"], "pe")
+        self.send("PATCH", f"/screens/{self.sid}", {"metric": "ev_sales"}, 400)
 
     def test_no_price_is_na_and_never_filled_in(self):
         out = self.valuation()

@@ -196,6 +196,8 @@ CREATE TABLE screens (
   as_of_date       date NOT NULL,
   average_method   text NOT NULL DEFAULT 'harmonic'
                      CHECK (average_method IN ('harmonic','median','mean')),
+  metric           text NOT NULL DEFAULT 'ev_ebitda'  -- the multiple Valuation shows
+                     CHECK (metric IN ('ev_ebitda','ev_revenue','pe')),
   near_zero_threshold numeric NOT NULL DEFAULT 0.02,  -- provisional
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now()
@@ -262,15 +264,16 @@ Planned (not stored yet):
 
 Computed in Python at full precision, rounded only for display (`api/calc.py`: `multiples()` and `valuation()`, for companies; deals are not built).
 
-- **Shares:** the latest filing's cover-page count, never an older filing's; else its balance sheet count, flagged. Several different counts, or none (usual with several share classes), give NA. A cover count more than 10% (provisional) from the balance sheet count is flagged `share_count_gap`.
+- **Shares:** the latest filing's cover-page count, never an older filing's; else its balance sheet count, flagged. Several different counts, or none, give NA. Several share classes: the cover page's per-class counts are added (`share_classes_added`), each cited, only if a sentence in the 10-Q or 10-K says those classes have identical dividend and liquidation (economic) rights; otherwise NA with the reason. A class with no shares needs no such sentence. A cover count more than 10% (provisional) from the balance sheet count is flagged `share_count_gap`.
 - **Stock splits:** a tagged split ratio, a sentence saying a split took effect, or a share count restated by 1.5 times or more flags `possible_split`. Options and RSUs found only in the earlier 10-K are then not used.
 - **Dilution:** options and RSUs are read from the filing itself (company facts leave out values tagged by award type or plan). Amounts are added only when the tags show they cannot overlap; otherwise NA. Two plan totals where one is the other rounded are one count. An award count above the share count is NA. Options disclosed without a price give NA. With neither options nor RSUs the count is `basic_shares_only`. Any missing dilution, gap, split, unclear restricted stock or possibly cash-only award makes `share_count` `needs_review`.
 - **Restricted stock:** what the filing says decides, from the latest 10-K and 10-Q. Not yet issued (issued on vesting): counted. Already issued or outstanding: left out. Both or neither: left out, `restricted_stock_unclear`, needs review, with the number and its effect on the share count. A part of a restricted stock total (a performance-based row) is restricted stock too, as is a count the text calls "performance restricted stock"; unless the filing says those are not yet issued, they are unclear.
 - **Cash-only awards:** left out when the tag or member says cash. When the text speaks of cash-only awards but the tags do not show which, they are kept, `cash_settled_unclear`, needs review. "May be settled in cash" does not count.
 - **Enterprise value** is always `needs_review`.
-- **Finance leases:** the balance sheet line, else the tagged amount (total, or current plus long-term). Where the filer tags which balance sheet line holds it, an amount inside a debt line is not added again. With no amount, zero (`no_finance_leases_reported`) only if the 10-K and 10-Q were both read, tag no lease amount, and either never mention finance leases or state there are none. Otherwise NA.
+- **Finance leases:** the balance sheet line, else the tagged amount (total, or current plus long-term). Where the filer tags which balance sheet line holds it, an amount inside a debt line is not added again. With no amount at the balance sheet date (and both filings read): zero (`no_finance_leases_reported`) if they state there are none, or never mention finance leases and tag no lease amount; else the latest earlier amount (`finance_leases_earlier_date`, dated, from company facts or the 10-K's comparatives); else zero (`finance_leases_not_found`). A later statement of none beats an older amount. An amount at the date that cannot be used (one part of two, or unaddable) stays NA.
 - **Entered values** need a source note, and are not used without one. A price typed with no note gets the note "entered by you".
-- **Too few:** an average needs 1 usable multiple, sensitivity 2, the Q1 to Q3 range 4 (provisional).
+- **Too few:** an average and its implied value need 3 usable multiples; leaving one out needs 4, so that 3 are left; the Q1 to Q3 range needs 4 (provisional). Precedent Deals' averages are not limited this way.
+- **Possible buyout:** a peer is flagged `may_be_being_acquired`, with a link, when SEC's filing list shows, within the last year, a merger proxy (`DEFM14A`, `PREM14A`, `DEFM14C`, `PREM14C`), a tender offer reply (`SC 14D9`) or a going-private statement (`SC 13E3`); or, before any of those, an 8-K item 1.01 with a `DEFA14A` the same day. A company that filed an S-4 in that year is taken to be the buyer. It stays in the averages until a person leaves it out. The list is as old as the download.
 
 | Field | Formula |
 | --- | --- |
@@ -281,10 +284,12 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 | `market_cap` | `close × share_count` |
 | `ebitda` | `operating_income + depreciation_amortization`; else `adjusted_ebitda` |
 | `ebitda_basis` | `calculated` or `company_adjusted`, matching the line above |
-| `net_debt` | `total_debt − cash` (deals: the disclosed value if present) |
+| `short_term_investments` | current investments and marketable securities: balance sheet lines, or a row of a note that breaks down an “other” or “prepaid” current asset line. Never customer funds, restricted cash, loans or long-term investments |
+| `net_debt` | `total_debt − cash − short_term_investments` (deals: the disclosed value if present, else `total_debt − cash` from the research) |
 | `ev_bridge` | `net_debt + preferred_equity + noncontrolling_interest + finance_lease_liabilities` |
 | `enterprise_value` | company: `market_cap + ev_bridge`; deal: `equity_value + ev_bridge` |
 | `ev_ebitda`, `ev_revenue` | `enterprise_value ÷ ebitda` or `revenue` |
+| `net_income` (company) | available to common shareholders: net income attributable to the parent − preferred dividends |
 | `pe` | company: `market_cap ÷ net_income`; deal: `equity_value ÷ net_income` |
 | `harmonic_mean`, `median`, `mean` | over the usable multiples only |
 | `q1`, `q3` | inclusive quartiles (Excel `QUARTILE.INC`, pandas default) |
@@ -306,6 +311,7 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 | `not_extracted` | Text exists but no value could be extracted and cited |
 | `zero_denominator` | Denominator is zero |
 | `negative_denominator` | Denominator below zero |
+| `denominator_under_1pct` | EV/EBITDA or P/E: EBITDA or net income is above zero but under 1% of revenue |
 | `negative_numerator` | Enterprise value is zero or negative: the multiple means nothing |
 | `currency_mismatch` | Inputs are in different currencies |
 | `no_price` | No licensed price for the date |
@@ -314,7 +320,7 @@ Computed in Python at full precision, rounded only for display (`api/calc.py`: `
 | `too_few_values` | Not enough usable multiples for an average or range |
 
 - NA and NM multiples are left out of averages, and `n_used` shows it.
-- `zero_denominator`, `negative_denominator` and `negative_numerator` give status `NM`; every other reason gives `NA`. A missing input is reported before a meaningless one.
+- `zero_denominator`, `negative_denominator`, `negative_numerator` and `denominator_under_1pct` give status `NM`; every other reason gives `NA`. A missing input is reported before a meaningless one.
 
 ## Flags
 
@@ -322,7 +328,7 @@ A flagged figure still has a value and stays in averages.
 
 | `flags` value | When |
 | --- | --- |
-| `near_zero_denominator` | EBITDA or net income is above zero but below `near_zero_threshold × revenue` |
+| `near_zero_denominator` | EBITDA or net income is below `near_zero_threshold × revenue` but at least 1% of revenue: the multiple is shown (a subject under 1% keeps this flag on its implied value) |
 | `stretches_range` | A deal's EV/EBITDA that widens the deals' range on thin EBITDA above that line. A recorded choice (Iteris, Talkspace), not a threshold |
 | `mixed_ebitda_basis` | The included set mixes `calculated` and `company_adjusted` EBITDA |
 | `dilution_missing` | Options or RSUs not found: `share_count` leaves them out |
@@ -340,6 +346,10 @@ A flagged figure still has a value and stays in averages.
 | `no_debt_reported` | The balance sheet adds up and has no debt line |
 | `balance_sheet_debt_lines_differ` | The filer's combined debt tag differs from the sum of the debt lines |
 | `debt_note_exceeds_balance_sheet` | A debt tag in the filing exceeds total debt, and the gap is not a disclosed discount, issuance cost or premium |
+| `preferred_dividends_not_found` | Preferred stock (or a dividend tag) without a twelve months' dividend figure; nothing is taken off net income |
+| `short_term_investments_from_notes` | A current investment taken from a note that breaks down an “other” asset line |
+| `short_term_investments_not_placed` | Current securities are tagged but no balance sheet line or breakdown holds them: not taken off |
+| `short_term_investments_not_entered` | A typed subject without short-term investments: none taken off |
 | `ev_item_not_reported` | No preferred stock or minority interest line on a balance sheet that adds up, counted as zero |
 | `financing_liability_to_review` | A royalty, milestone, revenue-sale or financing-obligation liability. It is not added to debt; a person decides |
 | `uncounted_borrowing_line` | The balance sheet, a note, or the breakdown of an "other liabilities" line shows a borrowing the rules did not count |
@@ -350,6 +360,10 @@ A flagged figure still has a value and stays in averages.
 | `near_zero_not_checked` | Revenue is missing, so the near-zero test could not run |
 | `negative_equity` | Implied equity value is below zero |
 | `no_finance_leases_reported` | The filings show no finance leases, counted as zero |
+| `finance_leases_earlier_date` | No amount at the balance sheet date: the latest earlier reported one is used |
+| `finance_leases_not_found` | No finance lease amount was ever reported and the filings do not say there are none: counted as zero |
+| `share_classes_added` | The share count is the sum of the common classes on the cover page |
+| `may_be_being_acquired` | Recent SEC filings suggest the company is being bought |
 | `partly_in_total_debt` | Only the part of the finance lease outside the debt lines is counted |
 | `share_count_gap` | The cover-page count differs from the balance sheet count by more than 10% |
 | `possible_split` | The filing shows or suggests a stock split |
@@ -371,5 +385,6 @@ A calculated figure also carries `review`: the label and amount of each line tha
 - Some debt tags already include finance leases; those must not be added twice.
 - `total_debt` may need several XBRL tags. Store each part as its own `total_debt` row with its citation, and sum them on request.
 - Operating leases are left out of EV for US GAAP companies.
-- Preferred stock or a minority interest not on the balance sheet counts as zero and is flagged. Finance leases count as zero only when the filings show none (see above).
+- Preferred stock or a minority interest not on the balance sheet counts as zero and is flagged. Finance leases never reported count as zero and are flagged (see above).
+- Cash is the printed cash and cash equivalents line; current investments are taken off separately (`short_term_investments`).
 - The landing page's sample companies have no preferred stock, minority interests or finance leases.

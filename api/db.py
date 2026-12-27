@@ -20,4 +20,7 @@ def connect():
     for column, kind in (("cover_ticker", "text"), ("unlisted", "integer NOT NULL DEFAULT 0"), ("successor", "text")):
         if column not in have:  # a database made before the column
             con.execute(f"ALTER TABLE companies ADD COLUMN {column} {kind}")
+    if "metric" not in {r["name"] for r in con.execute("PRAGMA table_info(screens)")}:
+        con.execute("ALTER TABLE screens ADD COLUMN metric text NOT NULL DEFAULT 'ev_ebitda' "
+                    "CHECK (metric IN ('ev_ebitda','ev_revenue','pe'))")
     return con

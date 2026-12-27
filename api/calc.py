@@ -12,7 +12,7 @@ from functools import cached_property
 
 from . import lines, notes
 from .ingest import statements
-from .ingest.edgar import latest_reports
+from .ingest.edgar import latest_reports, rows as filing_rows
 
 # First tag present wins. Totals come before narrower tags.
 FLOWS = {
@@ -21,16 +21,22 @@ FLOWS = {
     "operating_income": ["OperatingIncomeLoss"],
     "net_income": ["NetIncomeLoss", "ProfitLoss"],
 }
+# Never mixed within one twelve months.
+PREFERRED_DIVIDENDS = ["PreferredStockDividendsIncomeStatementImpact", "PreferredStockDividendsAndOtherAdjustments",
+                       "DividendsPreferredStock", "DividendsPreferredStockCash"]
 DA_COMBINED = ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"]
 CASH = ["CashAndCashEquivalentsAtCarryingValue", "Cash"]
 RESTRICTED_CASH = "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+CURRENT_SECURITIES = ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
+                      "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent", "DebtSecuritiesCurrent",
+                      "HeldToMaturitySecuritiesCurrent"]
 DEBT_TOTAL = ["DebtLongtermAndShorttermCombinedAmount"]
 # Debt balances that rule out "no debt" if tagged anywhere in the filing.
 DEBT_ELSEWHERE = ["LongTermDebt", "LongTermDebtNoncurrent", "LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings",
                   "NotesPayable", "LineOfCredit", "ConvertibleDebt", "ConvertibleNotesPayable", "SecuredDebt", "UnsecuredDebt",
                   "SeniorNotes", "CommercialPaper", "OtherLongTermDebt", "DebtInstrumentCarryingAmount"]
-FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda", "net_income", "total_debt",
-           "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "net_debt",
+FIGURES = ["revenue", "operating_income", "depreciation_amortization", "ebitda", "preferred_dividends", "net_income", "total_debt",
+           "finance_lease_liabilities", "preferred_equity", "noncontrolling_interest", "cash", "short_term_investments", "net_debt",
            "shares_outstanding", "options_outstanding", "option_exercise_price", "rsus_outstanding"]
 SHARE_AWARD = "ShareBasedCompensationArrangementByShareBasedPaymentAward"
 SHARE_GAP = 0.10  # cover page against balance sheet: a bigger difference is flagged (provisional)
@@ -63,6 +69,7 @@ class Source:
         self.flow = statements.cash_flow(tables)
         self.income = statements.income_statement(tables)
         self.made = {}  # facts built from statement lines, keyed by a made-up tag
+        self.known = {}  # accession number: every filing filed before as_of, set by financials()
 
     @cached_property
     def tagged(self):
@@ -79,10 +86,13 @@ class Source:
         return [f for f in self.gaap.get(tag, {}).get("units", {}).get("USD", []) if f["accn"] == self.filing["accessionNumber"]]
 
     def cite(self, tag, fact, label=None):
-        accession = self.filing["accessionNumber"]
-        return {"accession_number": accession, "form": self.filing["form"], "filed_date": self.filing["filingDate"],
+        return self.cite_filing(self.filing, tag, fact, label)
+
+    def cite_filing(self, filing, tag, fact, label=None):
+        accession = filing["accessionNumber"]
+        return {"accession_number": accession, "form": filing["form"], "filed_date": filing["filingDate"],
                 "xbrl_tag": tag if ":" in tag else f"us-gaap:{tag}", "label": label, "period_start": fact.get("start"), "period_end": fact["end"],
-                "document_url": f"https://www.sec.gov/Archives/edgar/data/{self.cik}/{accession.replace('-', '')}/{self.filing['primaryDocument']}",
+                "document_url": f"https://www.sec.gov/Archives/edgar/data/{self.cik}/{accession.replace('-', '')}/{filing['primaryDocument']}",
                 "passage": None}  # TODO: find the passage (DATA_MODEL citations)
 
     def instant(self, tags, above=None):
@@ -112,7 +122,7 @@ def ytd(annual, quarterly, tag, fy):
     return (now, prior) if prior else None
 
 
-NOT_MEANINGFUL = {"zero_denominator", "negative_denominator", "negative_numerator"}
+NOT_MEANINGFUL = {"zero_denominator", "negative_denominator", "negative_numerator", "denominator_under_1pct"}
 
 
 def figure(value=None, formula=None, inputs=(), na_reason=None, na_detail=None, period=(None, None), flags=(), review=()):
@@ -147,6 +157,27 @@ def ltm(name, tags, annual, quarterly):
         start = date.fromordinal(date.fromisoformat(prior["end"]).toordinal() + 1).isoformat()
         return figure(fy["val"] + now["val"] - prior["val"], "FY + current YTD − prior YTD", inputs, period=(start, now["end"]))
     return figure(na_reason="missing_input", na_detail=reason)
+
+
+def preferred_dividends(annual, quarterly, preferred):
+    """Twelve months of preferred dividends. Zero only without preferred stock; otherwise zero is flagged."""
+    for tag in PREFERRED_DIVIDENDS:
+        found = ltm("preferred_dividends", [tag], annual, quarterly)
+        if found["value"] is not None:
+            return found
+    period = (None, (quarterly or annual).filing["reportDate"])
+    reported = any(s.all(t) for s in (annual, quarterly) if s for t in PREFERRED_DIVIDENDS)
+    if preferred["value"] == 0 and not reported:
+        return figure(0, "no preferred stock on the balance sheet", period=period)
+    return figure(0, "no preferred dividend figure found", period=period, flags=["preferred_dividends_not_found"])
+
+
+def to_common(income, dividends):
+    """Net income less preferred dividends: what P/E is taken on."""
+    out = total("net_income − preferred_dividends", [("net_income", 1, income), ("preferred_dividends", -1, dividends)],
+                flags=income["flags"] + dividends["flags"])
+    del out["review_status"]  # only EBITDA and net debt are reviewed
+    return out
 
 
 def added_lines(named):
@@ -331,14 +362,74 @@ def leased(source, tag):
     return [(tag, {"val": v, "label": notes.label(members)}) for v, members in parts or []]
 
 
+LEASE_TOTALS = ("FinanceLeaseLiability", "CapitalLeaseObligations")
+LEASE_PARTS = ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent")
+
+
+def earlier_lease(source, documents):
+    """The latest amount reported before this balance sheet: [(tag, fact)] at one date, or [].
+
+    From company facts, which hold undimensioned values of every filing, and the 10-K's comparatives.
+    """
+    end, known, at = source.filing["reportDate"], set(source.known), {}
+    for tag in LEASE_TOTALS + LEASE_PARTS:
+        for f in source.gaap.get(tag, {}).get("units", {}).get("USD", []):
+            if "start" not in f and f["end"] < end and f["accn"] in known:
+                found = at.setdefault(f["end"], {})
+                if tag not in found or f.get("filed", "") > found[tag].get("filed", ""):
+                    found[tag] = f
+    for s in documents:
+        for f in s.tagged[0]:
+            tag = f["tag"].removeprefix("us-gaap:")
+            if tag in LEASE_TOTALS + LEASE_PARTS and f["unit"] == "USD" and not f["start"] and not f["members"] and f["end"] < end:
+                at.setdefault(f["end"], {}).setdefault(tag, {"val": f["value"], "end": f["end"], "accn": s.filing["accessionNumber"]})
+    for day in sorted(at, reverse=True):
+        found = at[day]
+        if total_ := next((t for t in LEASE_TOTALS if t in found), None):
+            return [(total_, found[total_])]
+        if all(t in found for t in LEASE_PARTS):
+            return [(t, found[t]) for t in LEASE_PARTS]
+    return []
+
+
+def missing_lease(sources):
+    """No amount at the balance sheet date: the filings' "none", else the last amount reported, else zero. Flagged."""
+    latest = sources[-1]
+    # an amount at the date that could not be used (one part of two, or unaddable) is not "none": stays NA
+    if any(value for tag in LEASE_TOTALS + LEASE_PARTS for value, _ in notes.at_date(latest, tag, "USD")):
+        return None
+    end, found = latest.filing["reportDate"], earlier_lease(latest, sources)
+    said_none = any(notes.NO_LEASES.search(s.tagged[2]) for s in sources)
+    # a later statement that there are none beats an old amount
+    if notes.confirms_no_leases(sources) or said_none and (not found or found[0][1]["end"] < sources[0].filing["reportDate"]):
+        result = zero(latest, "no_finance_leases_reported")
+        result["formula"] = "no finance lease reported in the filings"
+    elif not found:
+        result = zero(latest, "finance_leases_not_found")
+        result["formula"] = "finance leases not found in the filings, counted as zero"
+    else:
+        day = found[0][1]["end"]
+        terms = []
+        for tag, f in found:
+            filing = latest.known[f["accn"]]
+            terms.append(term("finance_lease_liabilities", f["val"], latest.cite_filing(filing, tag, f)))
+        value = sum(f["val"] for _, f in found)
+        flags = ["finance_leases_earlier_date"]
+        if value:
+            sheet = lines.read_balance_sheet(latest.sheet, end)
+            flags.append("already_in_total_debt" if sheet and sheet["debt_includes_leases"] else "may_be_in_total_debt")
+        result = figure(value, f"as reported at {day}: nothing tagged at {end}", terms, period=(None, day), flags=flags,
+                        review=[f"finance leases are as reported at {day}: {value:,}"])
+    return result
+
+
 def settle_leases(items, sources):
-    """Use the filer's own statement of where the lease sits, or confirm from the filings that there is none."""
+    """Use the filer's own statement of where the lease sits, or fill a lease with no amount at the date, flagged."""
     lease, debt = items["finance_lease_liabilities"], items["total_debt"]
     latest = sources[-1]
     if lease["value"] is None:
-        if lease["na_reason"] == "missing_input" and notes.confirms_no_leases(sources):
-            items["finance_lease_liabilities"] = zero(latest, "no_finance_leases_reported")
-            items["finance_lease_liabilities"]["formula"] = "no finance lease reported in the filings"
+        if lease["na_reason"] == "missing_input" and all(s.document for s in sources):
+            items["finance_lease_liabilities"] = missing_lease(sources) or lease
         return
     if not {"may_be_in_total_debt", "already_in_total_debt"} & set(lease["flags"]):
         return
@@ -452,6 +543,48 @@ def review_debt(result, source, sheet):
         result["review"] += [f"{label or tag}: {v:,}" for tag, label, v in sheet["financing"]]
 
 
+def investments(source):
+    """Current investments and marketable securities: balance sheet lines, or a note that places them in one."""
+    end = source.filing["reportDate"]
+    if not source.sheet:
+        return figure(na_reason="not_extracted", na_detail=f"no balance sheet read from the {source.filing['form']}")
+    face, noted = lines.short_term_investments(source.sheet, source.tables, end)
+    if face or noted:
+        return summed("short_term_investments", source, face + noted, ["short_term_investments_from_notes"] if noted else [])
+    out = figure(0, "no current investments on the balance sheet", period=(None, end))
+    if (tagged := source.instant_max(CURRENT_SECURITIES)) and tagged[1]["val"] > 0:
+        out["flags"].append("short_term_investments_not_placed")
+        out["review"].append(f"{tagged[0]} is tagged at {tagged[1]['val']:,} but no balance sheet line or breakdown holds it: not taken off")
+    return out
+
+
+def by_class(source, tag, end=None):
+    """[(class member, count, date)] for a share tag, at `end` or the newest date it has.
+
+    [] when it has no per-class values, or a class has two different ones or another dimension.
+    """
+    facts = [f for f in source.tagged[0] if f["tag"] == tag and f["unit"] == "shares" and f["members"]
+             and (not end or f["end"] == end)]
+    facts = [f for f in facts if f["end"] == max(x["end"] for x in facts)]
+    if any([axis for axis, _ in f["members"]] != ["StatementClassOfStockAxis"] for f in facts):
+        return []
+    found = sorted({(f["members"][0][1], f["value"], f["end"]) for f in facts})
+    return found if len({m for m, _, _ in found}) == len(found) else []
+
+
+def added_classes(classes, source, texts):
+    """The cover page's common classes added up: only if the filings say their economic rights are equal."""
+    names = [notes.class_name(member) or member for member, _, _ in classes]
+    held = [n for n, (_, value, _) in zip(names, classes) if value]  # an empty class needs no rights
+    if len(held) > 1 and (any(notes.class_name(m) is None for m, v, _ in classes if v) or not notes.equal_rights(texts, held)):
+        return figure(na_reason="missing_input", na_detail=f"the cover page lists {', '.join(held)} and no sentence in the "
+                      "filings says their dividend and liquidation rights are identical, so they are not added up")
+    tag, end = "dei:EntityCommonStockSharesOutstanding", classes[0][2]
+    return figure(sum(v for _, v, _ in classes), "sum of the common share classes on the cover page",
+                  [term(f"{n} shares", v, source.cite(tag, {"end": end}, n), "shares") for n, (_, v, _) in zip(names, classes)],
+                  period=(None, end), flags=["share_classes_added"] if len(classes) > 1 else [])
+
+
 def share_figures(annual, quarterly):
     """Shares outstanding from the latest filing's cover page, and disclosed options and RSUs.
 
@@ -471,9 +604,16 @@ def share_figures(annual, quarterly):
     sheet = [f for f in latest.company("us-gaap", "CommonStockSharesOutstanding", "shares")
              if f["end"] == latest.filing["reportDate"]]
     cover = latest.company("dei", "EntityCommonStockSharesOutstanding", "shares")
+    classes = [] if cover else by_class(latest, "dei:EntityCommonStockSharesOutstanding")
+    if not sheet:  # per-class balance sheet counts, only to check the cover page against
+        parts = by_class(latest, "us-gaap:CommonStockSharesOutstanding", latest.filing["reportDate"])
+        sheet = [{"val": sum(v for _, v, _ in parts), "end": latest.filing["reportDate"]}] if parts else []
     if cover:
         newest = [f for f in cover if f["end"] == max(c["end"] for c in cover)]
         out[name] = one(name, latest, "dei:EntityCommonStockSharesOutstanding", newest, "shares")
+    elif classes:
+        out[name] = added_classes(classes, latest, [s.tagged[2] for s in (quarterly, annual) if s])
+        cover = classes
     else:
         out[name] = one(name, latest, "CommonStockSharesOutstanding", sheet, "shares", ["shares_from_balance_sheet"])
     if out[name]["value"] == 0:
@@ -575,6 +715,9 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     annual = Source(facts, annual_filing, cik, documents(annual_filing))
     quarterly = Source(facts, quarterly_filing, cik, documents(quarterly_filing)) if quarterly_filing else None
     sources = [s for s in (annual, quarterly) if s]
+    known = {r["accessionNumber"]: r for r in filing_rows(filings) if not as_of or r["filingDate"] < as_of}
+    for s in sources:
+        s.known = known
     flows = {name: on_statement(ltm(name, tags, annual, quarterly), sources) for name, tags in FLOWS.items()}
     flows["revenue"] = omitted_revenue(flows["revenue"], annual, quarterly)
     if flows["operating_income"]["value"] is None:  # no tagged line in one of the filings
@@ -589,6 +732,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     items = balance_sheet_items(sheet)
     settle_leases(items, sources)
     total_debt = items["total_debt"]
+    dividends = preferred_dividends(annual, quarterly, items["preferred_equity"])
     found, restricted = sheet.instant(CASH), []
     if not found:  # only as a line of the balance sheet: the cash flow statement uses the same tag
         for row in sheet.sheet or []:
@@ -601,6 +745,7 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
     if found and (line := lines.printed_cash(sheet.sheet, sheet.filing["reportDate"], cash["value"])):
         cash = summed("cash", sheet, [line], restricted)
     cash = on_statement(cash, sources)
+    securities = investments(sheet)
     return {
         **head,
         "revenue": flows["revenue"],
@@ -610,20 +755,25 @@ def financials(cik, filings, facts, documents, scope, as_of=None):
                            [("operating_income", 1, flows["operating_income"]), ("depreciation_amortization", 1, da)],
                            flags=flows["operating_income"]["flags"] + da["flags"]),
                    "basis": "calculated"},
-        "net_income": flows["net_income"],
+        "preferred_dividends": dividends,
+        "net_income": to_common(flows["net_income"], dividends),  # available to common shareholders
         **items,
         **share_figures(annual, quarterly),
         "cash": cash,
-        "net_debt": total("total_debt − cash", [("total_debt", 1, total_debt), ("cash", -1, cash)],
-                          flags=total_debt["flags"] + cash["flags"]),
+        "short_term_investments": securities,
+        "net_debt": total("total_debt − cash − short_term_investments",
+                          [("total_debt", 1, total_debt), ("cash", -1, cash), ("short_term_investments", -1, securities)],
+                          flags=total_debt["flags"] + cash["flags"] + securities["flags"]),
     }
 
 
 # ---- valuation: enterprise value, multiples, averages and implied value (docs/DATA_MODEL.md)
 
 NEAR_ZERO = 0.02  # EBITDA or net income under this share of revenue is flagged (provisional)
+NOT_MEANINGFUL_SHARE = 0.01  # and under this share, EV/EBITDA and P/E are NM
+MIN_FOR_AVERAGE = 3  # fewer usable multiples give no average and no implied value
 MIN_FOR_RANGE = 4  # fewer usable multiples give no quartile range (the docs set no minimum)
-MIN_FOR_SENSITIVITY = 2  # leaving one out must leave something
+MIN_FOR_SENSITIVITY = MIN_FOR_AVERAGE + 1  # leaving one out must leave enough to average
 OLD_PRICE_DAYS = 30  # a price dated longer ago than this is flagged (provisional)
 BRIDGE = ("net_debt", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities")
 METRICS = {"ev_ebitda": "ebitda", "ev_revenue": "revenue", "pe": "net_income"}
@@ -763,9 +913,24 @@ def denominator(name, driver):
             "na_detail": f"{name} is {driver['value']:,}"}
 
 
-def ratio(name, top_name, top, bottom_name, bottom, flags):
-    """top ÷ bottom. NA if either is missing, then NM for a zero or negative denominator or numerator."""
-    named = [(top_name, top), (bottom_name, denominator(bottom_name, bottom))]
+def too_thin(name, driver, revenue):
+    """EBITDA or net income above zero but under 1% of revenue, turned into NM. Unchanged without a revenue."""
+    value, sales = driver["value"], revenue["value"]
+    if value is None or sales is None or not 0 < value < NOT_MEANINGFUL_SHARE * sales:
+        return driver
+    return {**driver, "value": None, "status": "NM", "na_reason": "denominator_under_1pct",
+            "na_detail": f"{name} is {value:,}, under 1% of revenue ({sales:,})"}
+
+
+def ratio(name, top_name, top, bottom_name, bottom, flags, revenue=None):
+    """top ÷ bottom. NA if either is missing, then NM for a zero, negative or (with revenue) thin denominator, or
+    a zero or negative numerator."""
+    driver = denominator(bottom_name, bottom)
+    if revenue:
+        driver = too_thin(bottom_name, driver, revenue)
+        if driver["na_reason"] == "denominator_under_1pct":
+            flags = []  # "extreme" is about a multiple that is shown
+    named = [(top_name, top), (bottom_name, driver)]
     formula = f"{top_name} ÷ {bottom_name}"
     if top["value"] is not None and top["value"] <= 0 and named[1][1]["value"] is not None:
         return derived(formula, named, na_reason="negative_numerator", na_detail=f"{top_name} is {top['value']:,}",
@@ -786,8 +951,8 @@ def multiples(company, price_=None):
         "name": company.get("name"), "ebitda_basis": basis, "share_count": shares, "market_cap": cap,
         "enterprise_value": ev,
         "ev_revenue": ratio("ev_revenue", "enterprise_value", ev, "revenue", revenue, []),
-        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue)),
-        "pe": ratio("pe", "market_cap", cap, "net_income", income, near_zero("net_income", income, revenue)),
+        "ev_ebitda": ratio("ev_ebitda", "enterprise_value", ev, "ebitda", ebitda, near_zero("ebitda", ebitda, revenue), revenue),
+        "pe": ratio("pe", "market_cap", cap, "net_income", income, near_zero("net_income", income, revenue), revenue),
     }
 
 
@@ -842,7 +1007,7 @@ def valuation(peers, subject, metric, average_method="harmonic"):
     bases = {r["ebitda_basis"] for _, r in used_pairs} | ({basis} if basis else set())
     flags = ["mixed_ebitda_basis"] if metric == "ev_ebitda" and len(bases) > 1 else []
 
-    averages = {key: statistic(f"{method} of the usable multiples", used, 1,
+    averages = {key: statistic(f"{method} of the usable multiples", used, MIN_FOR_AVERAGE,
                                lambda v, m=method: average(v, m), flags)
                 for method, key in AVERAGE_KEYS.items()}
     q1, q3 = (statistic(f"quartile {p} (inclusive)", used, MIN_FOR_RANGE, lambda v, p=p: quantile(v, p), flags)
@@ -879,7 +1044,7 @@ def valuation(peers, subject, metric, average_method="harmonic"):
     if len(used) >= MIN_FOR_SENSITIVITY:
         for i, (name, _) in enumerate(used):
             rest = used[:i] + used[i + 1:]
-            without = statistic(f"{average_method} without {name}", rest, 1,
+            without = statistic(f"{average_method} without {name}", rest, MIN_FOR_AVERAGE,
                                 lambda v: average(v, average_method), flags)
             loo.append((f"value per share without {name}", implied(without)[2]))
             multiples_without.append((f"multiple without {name}", without))

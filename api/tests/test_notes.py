@@ -72,24 +72,40 @@ class FinanceLeases(unittest.TestCase):
     def test_no_mention_anywhere_is_zero_and_says_so(self):
         self.check(run(filing(), filing()), 0, "no_finance_leases_reported")
 
-    def test_a_mention_without_an_amount_is_na(self):
-        self.check(run(filing(), filing(text="Leases are classified as finance or operating leases.")), None)
-        self.check(run(filing(text="Payments on financing lease obligations were small."), filing()), None)
+    def test_a_mention_without_an_amount_is_a_flagged_zero(self):
+        for text in ("Leases are classified as finance or operating leases.", "The company does not have material financing leases."):
+            self.check(run(filing(text=text), filing()), 0, "finance_leases_not_found")
+
+    def test_no_amount_at_the_date_uses_the_latest_earlier_one(self):
+        said = "Leases are classified as finance or operating leases."
+        older = {"us-gaap": {"FinanceLeaseLiability": {"units": {"USD": [
+            {"accn": "k", "end": "2023-12-28", "val": 9, "filed": "2025-02-20"},
+            {"accn": "k", "end": "2024-12-28", "val": 7, "filed": "2025-02-20"}]}}}}
+        out = run(filing(text=said), filing(), older)
+        self.check(out, 7, "finance_leases_earlier_date", "may_be_in_total_debt")
+        figure = out["finance_lease_liabilities"]
+        self.assertEqual((figure["period_end"], figure["inputs"][0]["citation"]["accession_number"]), ("2024-12-28", "k"))
+
+    def test_a_later_statement_of_none_beats_an_older_amount(self):
+        older = {"us-gaap": {"FinanceLeaseLiability": {"units": {"USD": [{"accn": "k", "end": "2022-12-31", "val": 686}]}}}}
+        text = "There were no finance lease obligations as of December 28, 2024."
+        self.check(run(filing(text=text), filing(), older), 0, "no_finance_leases_reported")
+
+    def test_an_acquired_lease_in_a_purchase_table_is_not_a_reported_amount(self):
+        bought = fact("BusinessCombinationRecognizedIdentifiableAssetsAcquiredAndLiabilitiesAssumedCapitalLeaseObligation", 34, unit="usd")
+        self.check(run(filing(bought), filing()), 0, "finance_leases_not_found")
 
     def test_an_explicit_statement_that_there_are_none_is_zero(self):
         for text in ("The Company has no finance leases.", "As of June 30, 2025, we were not party to any finance leases.",
                      "The Company did not have finance leases.", "No finance leases were identified."):
             self.check(run(filing(text=text), filing()), 0, "no_finance_leases_reported")
 
-    def test_not_material_is_not_none(self):
-        self.check(run(filing(text="The company does not have material financing leases."), filing()), None)
-
     def test_an_unread_filing_confirms_nothing(self):
         self.check(run(filing(), None), None)
 
-    def test_a_tagged_lease_cash_flow_blocks_the_zero(self):
+    def test_a_tagged_lease_cash_flow_makes_the_zero_a_warning(self):
         paid = fact("FinanceLeasePrincipalPayments", 5, unit="usd")
-        self.check(run(filing(paid), filing()), None)
+        self.check(run(filing(paid), filing()), 0, "finance_leases_not_found")
 
     def test_current_plus_long_term_from_the_note(self):  # 4 + 6
         out = run(filing(lease("Current", 4), lease("Noncurrent", 6)), filing())

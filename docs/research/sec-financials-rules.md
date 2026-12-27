@@ -13,7 +13,7 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 
 - Revenue, operating income and net income come from company facts and must appear, with the same tag (any standard net income tag, for net income), period and value, on the income statement; cash on the balance sheet. Otherwise the figure is flagged `not_on_statement` or `statement_not_read`.
 - Revenue below a "Total … revenue" or "Total … sales" line is flagged `larger_total_revenue_on_statement`.
-- Net income is the amount attributable to the parent, before preferred dividends. If only `ProfitLoss` is tagged and there is a minority interest, it is flagged `includes_noncontrolling_interest`.
+- Net income is what is available to common shareholders: the amount attributable to the parent, less twelve months of preferred dividends (`PreferredStockDividendsIncomeStatementImpact`, `PreferredStockDividendsAndOtherAdjustments`, `DividendsPreferredStock` or `DividendsPreferredStockCash`; one tag for all three periods). With no preferred stock and no dividend tag the dividends are zero; otherwise, with none found, zero is flagged `preferred_dividends_not_found`. If only `ProfitLoss` is tagged and there is a minority interest, it is flagged `includes_noncontrolling_interest`.
 
 ## D&A
 
@@ -31,8 +31,9 @@ Committed before the fresh sample was chosen or downloaded. The code is `api/cal
 - Total debt: the filer's combined debt tag if present; else every liability line whose tag or label is debt, borrowings, notes, loans, debentures, mortgages, bonds, commercial paper or a credit facility. "Net of …", "including …" and "includes …" wording is ignored. Interest, deferred, receivable, derivative, warrant, tax and operating lease lines are not debt.
 - No debt line: zero, flagged `no_debt_reported`, unless a debt balance is tagged elsewhere in the filing (then NA).
 - Net debt is total debt − cash. The next three items are separate and not inside it.
-- Finance leases: balance sheet lines, else the tagged amount at that date, else zero only if the filings show none, else NA (see [DATA_MODEL.md](../DATA_MODEL.md#calculated-values)). A tagged amount equal to the operating lease lines is NA, and so is any amount where the balance sheet adds operating and finance leases together. Flagged `already_in_total_debt` when a debt line says it includes them; an amount from the notes is otherwise flagged `may_be_in_total_debt`. Operating leases are left out.
-- Preferred stock (including mezzanine) and minority interests (including redeemable): balance sheet lines, else zero flagged `ev_item_not_reported`.
+- Finance leases: balance sheet lines, else the tagged amount at that date, else zero if the filings show none, else the latest earlier amount, else zero, each flagged (see [DATA_MODEL.md](../DATA_MODEL.md#calculated-values)). A tagged amount equal to the operating lease lines is NA, and so is any amount where the balance sheet adds operating and finance leases together. Flagged `already_in_total_debt` when a debt line says it includes them; an amount from the notes is otherwise flagged `may_be_in_total_debt`. Operating leases are left out.
+- Current investments: balance sheet lines above total current assets whose label or tag says short-term investments or marketable securities, and rows of a note that breaks down an “other” or “prepaid” current asset line. Tagged but not placed: not taken off, flagged.
+- Preferred stock (including mezzanine, and a separate paid-in capital line for preferred stock) and minority interests (including redeemable): balance sheet lines, else zero flagged `ev_item_not_reported`.
 
 ## Added after the first fresh sample (round 2)
 

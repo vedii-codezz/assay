@@ -45,7 +45,10 @@ One sitting each. Ticked only where code or checks prove it.
 - [ ] Review of EBITDA and net debt. *Done when:* a person can mark a figure "verified", a changed value or source resets it, and multiples show how many are unverified.
 - [x] Valuation endpoint. *Done when:* it matches API.md, including `n_used`. Peers only; `api/tests/test_valuation_api.py`.
 - [ ] Test enterprise value on fresh companies. *Done when:* companies not used to write the rules are checked by hand, and correct, NA, flagged wrong and unflagged wrong are recorded.
-- [ ] Several share classes. *Done when:* a company with more than one class gets a share count with each class cited, or NA with the reason.
+- [x] Several share classes. *Done when:* a company with more than one class gets a share count with each class cited, or NA with the reason. Cover-page classes are added only with a stated equal-rights sentence; `api/tests/test_valuation.py`.
+- [x] No finance lease amount at the balance sheet date. *Done when:* it is zero or an earlier dated amount, flagged; `api/tests/test_notes.py`.
+- [x] Fewer than 3 usable multiples. *Done when:* no average or implied value is shown and the number needed is; `api/tests/test_valuation.py`.
+- [x] Possible buyout flag. *Done when:* a peer with a merger proxy is flagged with a link and a buyer is not; `api/tests/test_valuation.py`.
 - [ ] Citation endpoint. *Done when:* all three source types return correctly.
 - [ ] Valuation screen. *Done when:* multiple, basis and average switch correctly. Multiple and average do (`scripts/check-valuation.mjs`); the Deals basis needs Precedent Deals.
 
