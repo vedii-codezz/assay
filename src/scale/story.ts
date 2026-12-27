@@ -10,16 +10,21 @@ export const ramp = (s: number, a: number, b: number) => {
 }
 
 export const LOW = 0.16                       // beam tilt with the amber pan hanging low (radians)
-export const FALL = 0.2                       // screens each weight takes to come down, and then to settle
-export const LAND = [1.85, 2.05, 2.25, 2.45, 2.65]
+export const FALL = 0.17                      // screens each weight takes to come down, and then to settle
+export const LAND = [2.0, 2.17, 2.34, 2.51, 2.68]   // the first starts after a beat with the camera still and the amber low
 
-// ---- the weights, in the paper hanger's space: an arc across the front of the pan, in the gap between the two front chains.
-// They land from the ends inwards, so none has to pass one already down.
-export const WEIGHT = { r: 0.0335, h: 0.092 }
-export const REST = [130, 50, 110, 70, 90].map((deg) => {
-  const a = (deg * Math.PI) / 180
-  return [0.205 * Math.cos(a), -0.574, 0.205 * Math.sin(a)] as const
-})
+// ---- the weights, in the paper hanger's space: a row across the pan in front of the paper, left to right as they land
+export const WEIGHT = { r: 0.026, h: 0.076 }
+// the paper pan's inside, highest point at each distance from its middle (measured from scale.glb): flat, then up to the rim
+const DISH = [[0, -0.595], [0.1, -0.595], [0.15, -0.5936], [0.18, -0.5892], [0.2, -0.5839], [0.22, -0.5755], [0.23, -0.5691], [0.24, -0.5559], [0.25, -0.5408], [0.26, -0.5312], [0.28, -0.5312]]
+export function dishY(r: number) {
+  const k = DISH.findIndex(([at]) => at >= r)
+  if (k <= 0) return DISH[k < 0 ? DISH.length - 1 : 0][1]
+  const [[a, ya], [b, yb]] = [DISH[k - 1], DISH[k]]
+  return ya + ((yb - ya) * (r - a)) / (b - a)
+}
+// each stands on the dish under its rim-side edge, so no part of it sinks into the metal
+export const REST = [-0.116, -0.058, 0, 0.058, 0.116].map((x) => [x, dishY(Math.hypot(x, 0.14) + WEIGHT.r), 0.14] as const)
 /** Where weight i is: it comes in from the front and above, slowing to nothing as it touches down. */
 export function weightAt(i: number, s: number) {
   const u = clamp((s - LAND[i] + FALL) / FALL)
@@ -45,7 +50,7 @@ export function story(s: number) {
     away: ramp(s, 0.08, 0.28) * (1 - ramp(s, 3.85, 4)),        // the flat hall picture gives way to a real slab
     toPage: ramp(s, 0.2, 0.95), toWeigh: ramp(s, 1.3, 1.75), toValue: ramp(s, 2.9, 3.35), toEnd: ramp(s, 3.6, 4),
     ink: ramp(s, 0.25, 0.7),                                   // writing appears on the top sheet
-    sharp: ramp(s, 0.75, 0.93) * (1 - ramp(s, 1.25, 1.38)),    // the full-resolution page laid over it
+    sharp: ramp(s, 0.86, 0.95) * (1 - ramp(s, 1.24, 1.3)),      // only while the chains are clear of it    // the full-resolution page laid over it
     captions: [caption(0.9, 1.22), caption(1.75, 2.9), caption(3.3, 3.6)],
     landed: LAND.reduce((n, at) => n + +(s >= at), 0),
     glow: 1 + 0.9 * ramp(s, 2.95, 3.35) * (1 - ramp(s, 3.6, 3.95)),

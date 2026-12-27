@@ -5,7 +5,7 @@ import { createMotion } from './motion.js'
 import { TRACE } from './tracer.js'
 import { can3d } from './can.ts'
 import { createHall } from './hall.js'
-import { LOW, SCREENS, SIDE, story, weightAt } from './story.ts'
+import { LOW, REST as SEATS, SCREENS, SIDE, story, weightAt } from './story.ts'
 import { PAGE, SHEET, drawPage, makeSheet, makeSlab, makeWeights, onto } from './props.js'
 import { aim, between, blank, fit } from './camera.js'
 // match the Blender pictures' finish: neutral tone curve, then a 0.8 gamma
@@ -242,7 +242,7 @@ function run(root, tallQuery) {
     if (signal.aborted) return
     const pageCanvas = $('page'); drawPage(pageCanvas)
     const sheetMesh = makeSheet(pageCanvas), slab = makeSlab()
-    const weights = makeWeights(() => metal(1, true), 24 * UP)
+    const weights = makeWeights(() => metal(1, true), 0)
     const extras = [[world, slab], [hang[1], sheetMesh], ...weights.flatMap(w => [[hang[1], w.group], [hang[1], w.under]])]   // added once the scale is up
 
     // ---- size: reproduce the same crop as the pictures
@@ -262,15 +262,14 @@ function run(root, tallQuery) {
       const low = 2 * half * c.shift - hh, high = low + 2 * hh * H / (c.h * k)
       Object.assign(opening, { wide: 2 * right * opening.dist, ox: 0, oy: (low + high) / 2 / (2 * right) })
       const paperAt = pivot(1, LOW), amberAt = pivot(-1, 0).add(V(-.014, -.49, .007))
-      const narrow = !side
       const scalePoints = [V(0, 1.02, 0), V(-.25, 0, .25), V(.25, 0, .25)]
       // the rims of both pans, low and level
       for (const [end, tilt] of [[-1, LOW], [1, LOW], [-1, 0], [1, 0]]) for (const [x, z] of [[.31, 0], [-.31, 0], [0, .31], [0, -.31]]) scalePoints.push(pivot(end, tilt).add(V(x, -.56, z)))
       shots = {
         opening,
         page: fit(SHEET.map(p => V(...p).add(paperAt)), from3(0, 68), .36, side ? box(.37, .97, .12, .9) : box(.03, .97, .34, .84), W, H),
-        weigh: fit(scalePoints, from3(narrow ? 46 : 20, 29), 4, side ? box(.33, .99, .09, .95) : box(.03, .97, .3, .92), W, H),
-        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-16, 14), 1.5, side ? box(.34, .61, .2, .86) : box(.1, .9, .3, .66), W, H),
+        weigh: fit(scalePoints, from3(0, 29), 4, side ? box(.33, .99, .09, .95) : box(.03, .97, .3, .92), W, H),
+        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-6, 14), 1.5, side ? box(.34, .61, .2, .86) : box(.1, .9, .3, .66), W, H),
       }
     }
     const shoot = () => {
@@ -316,12 +315,15 @@ function run(root, tallQuery) {
       }
       glow.intensity = .55 * glowAmount.value; part.Paper.material.emissiveIntensity = lit.value
       sheetMesh.material.opacity = s.ink; sheetMesh.visible = s.ink > 0
+      // close up it has to match the flat page laid over it, so the tone curve is undone for it (numbers solved for #eee3ca at this exposure)
+      const near = s.toPage * (1 - s.toWeigh)
+      sheetMesh.material.color.setRGB(.89 + .91 * near, .79 + 1.05 * near, .63 + 1.32 * near)
       slab.material.forEach(m => m.opacity = s.away); slab.visible = s.away > 0
       weights.forEach((w, i) => {
         const at = weightAt(i, (kept ? p : 0) * length)
         w.group.visible = w.under.visible = at.show > 0
-        w.group.position.set(at.x, at.y, at.z); w.under.position.set(at.x, -.5738, at.z)
-        w.fade(at.show); w.under.material.opacity = at.show * Math.max(0, 1 - (at.y + .574) * 7)
+        w.group.position.set(at.x, at.y, at.z); w.under.position.set(at.x, SEATS[i][1] + .0002, at.z)
+        w.fade(at.show); w.under.material.opacity = at.show * Math.max(0, 1 - (at.y - SEATS[i][1]) * 7)
       })
     }
     // the object buttons ride on the amber and the paper; where they overlap, the farther one fades
@@ -415,7 +417,9 @@ function run(root, tallQuery) {
       } else if (p === 0 && kept) { kept = null; root.toggleAttribute('data-story', false); wake() }
       shoot()
     }
-    const stats = window.scaleStats = { frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get story() { return told },
+    // where the two ends of the beam are on screen, amber's first: the checks read the tilt as a visitor sees it
+    const ends = () => [-.6, .6].map(x => { const q = beam.localToWorld(V(x, 0, 0)).project(cam); return [(q.x * .5 + .5) * W, (.5 - q.y * .5) * H] })
+    const stats = window.scaleStats = { ends, frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get story() { return told },
       get pose() { return [table.rotation.x, table.rotation.y, beam.rotation.z, ...hang.map(h => h.rotation.z), ...weights.flatMap(w => [+w.group.visible, ...w.group.position.toArray()])] }, get camera() { return [...cam.position.toArray(), ...cam.quaternion.toArray(), ...cam.projectionMatrix.elements] }, get triangles() { return gl.info.render.triangles } }
 
     // ---- pointer: sideways drag turns, a press on a pan tips. Vertical swipes stay with the page.
