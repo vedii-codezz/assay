@@ -1,41 +1,20 @@
 /** Figures, their NA reasons and the Source Trail panel, shared by Valuation and Precedent Deals. No maths here. */
 import { Fragment } from 'react'
 import { type Citation, type Figure, type Input, type Metric } from './api.ts'
-import { byColour, REASONS } from './flags.ts'
+import { byColour, capital, flagLine, reason, REASONS, words } from './flags.ts'
+
+export { capital, reason, words }
 
 export const BTN = 'min-h-11 border border-[#555] px-3 text-xs hover:border-amber hover:text-amber disabled:text-[#8a8a8a]'
-export const words = (code: string) => code.replaceAll('_', ' ').replace(/\bebitda\b/gi, 'EBITDA').replace(/\bev\b/gi, 'EV')
-export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-const FLAGS: Record<string, string> = {
-  old_price: 'price is over 30 days old',
-  near_zero_denominator: 'near-zero denominator',
-  stretches_range: 'stretches the range: thin EBITDA',
-  average_outside_range: 'the chosen average is outside Q1 to Q3',
-}
-
 /** Flags in words: the ones that could change a value in amber, the routine ones in grey. */
 export function Flags({ codes, className, end = '' }: { codes: string[]; className: string; end?: string }) {
   return byColour(codes).map((group, routine) => group.length > 0 && (
     <span key={routine} data-flags={routine ? 'routine' : 'warning'} className={`block ${className} ${routine ? 'text-soft' : 'text-amber'}`}>
-      {capital(group.map((c) => FLAGS[c] ?? words(c)).join(', '))}{end}
+      {flagLine(group)}{end}
     </span>
   ))
 }
 
-/** One plain sentence from the backend's reason ("a: b: finance_lease: …"); the dialog shows it in full. */
-export function reason(f: Figure) {
-  const parts = (f.na_detail ?? '').split(': ')
-  const detail = parts.pop() ?? ''
-  const name = words(parts.pop() ?? '')
-  if (f.na_reason === 'no_price') return 'No share price entered'
-  if (f.na_reason === 'negative_denominator') return `${capital(name)} is negative`
-  if (f.na_reason === 'zero_denominator') return `${capital(name)} is zero`
-  if (f.na_reason === 'denominator_under_1pct') return `${capital(name)} is under 1% of revenue`
-  const short = /^(\d+) usable, (\d+) needed$/.exec(detail)
-  if (short) return short[1] === '0' ? 'No peer has a usable multiple' : `Needs ${short[2]} usable multiples, has ${short[1]}`
-  if (detail === 'not entered') return name ? `No ${name}` : 'Not entered'
-  return capital(words(detail))
-}
 const number = (v: number, digits = 0) => v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 /** Rounded here, for display only. A ratio does not say which multiple it is: the caller does. */

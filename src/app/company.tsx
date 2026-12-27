@@ -1,9 +1,7 @@
 import type { Company } from './api.ts'
+import { warning } from './flags.ts'
 
-/** One warning per company: a missing ticker says more than the age of the filing. */
-export const warning = (c: Company) =>
-  c.unlisted ? 'not in SEC’s current ticker list, may no longer be listed'
-    : !c.old_filing ? null : c.successor ? 'old filing' : 'old filing, may no longer be listed'
+export { warning }
 
 /** The new ticker of a company that was replaced, with the filing that says so. */
 export function Successor({ company: c, className }: { company: Company; className?: string }) {

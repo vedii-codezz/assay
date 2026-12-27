@@ -6,6 +6,7 @@
 // Screenshots go to shots/.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 
 const VALUATION = /\/valuation(\?|$)/  // the figures, not valuation-peers
 import { mkdirSync } from 'node:fs'
@@ -174,7 +175,23 @@ for (const [label, viewport, extra] of [
   // the workbook downloads for the multiple on screen
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Export to Excel' }).click()
-  assert.match((await download).suggestedFilename(), /^assay-valuation-\d+-ev_ebitda\.xlsx$/)
+  const file = await download
+  assert.match(file.suggestedFilename(), /^assay-valuation-\d+-ev_ebitda\.xlsx$/)
+  // and its Summary says what the screen says, warnings and notes alike
+  const notes = JSON.parse(execFileSync('.venv/bin/python', ['-I', '-c',
+    'import json, sys, openpyxl; s = openpyxl.load_workbook(open(sys.argv[1], "rb"))["Summary"]; print(json.dumps([s.cell(n, 1).value for n in range(17, s.max_row + 1)]))',
+    await file.path()], { encoding: 'utf8' }))
+  for (const [section, about] of [['averages', 'the averages of EV/EBITDA'], ['implied', 'the implied value']]) {
+    for (const [kind, name] of [['warning', 'Warnings'], ['routine', 'Notes']]) {
+      const onScreen = (await page.locator(`section[aria-labelledby="${section}"] [data-flags="${kind}"]`).allInnerTexts()).map((t) => t.replace(/\.$/, ''))
+      const inFile = notes.filter((n) => n.startsWith(`${name} on ${about}: `)).map((n) => n.slice(`${name} on ${about}: `.length, -1)).filter((t) => t !== 'none')
+      assert.deepEqual(inFile, onScreen, `${label}: ${name} on ${about}`)
+    }
+  }
+  const blocked = await page.locator('section[aria-labelledby="implied"] li').allInnerTexts()
+  assert.deepEqual(notes.filter((n) => n.startsWith('Step that can’t be done: ')).map((n) => n.slice('Step that can’t be done: '.length)), blocked)
+  const review = page.locator('section[aria-labelledby="implied"] p', { hasText: 'Needs review:' })
+  assert.deepEqual(notes.filter((n) => n.startsWith('Needs review:')), await review.allInnerTexts())
 
   // left out of the averages, still on screen, after a reload too
   const chosen = summary.getByRole('button', { name: /^Harmonic mean/ })

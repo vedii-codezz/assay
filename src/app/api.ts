@@ -37,7 +37,7 @@ type Stat = 'harmonic_mean' | 'median' | 'mean' | 'q1' | 'q3' | 'multiple_withou
 type Implied = 'implied_enterprise_value' | 'implied_equity_value' | 'implied_value_per_share' | 'sensitivity_low' | 'sensitivity_high'
   | 'range_low' | 'range_low_enterprise_value' | 'range_low_equity_value' | 'range_high' | 'range_high_enterprise_value' | 'range_high_equity_value'
 export type Valued = Record<Stat | Implied, Figure> & {
-  metric: Metric; average_method: Method; n_used: number; n_total: number; flags: string[]; rows: Row[]; sec_configured: boolean
+  metric: Metric; average_method: Method; n_used: number; n_total: number; flags: string[]; implied_flags: string[]; rows: Row[]; sec_configured: boolean
   needs_review: { ebitda: number; net_debt: number; share_count: number }; screen: { id: number; name: string }
   subject: {
     name: string; company: Company | null; fetched: boolean; data_problem: string | null; price: Price | null

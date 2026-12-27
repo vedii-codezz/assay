@@ -9,6 +9,10 @@ INPUTS = ("revenue", "operating_income", "depreciation_amortization", "adjusted_
           "cash", "short_term_investments", "preferred_equity", "noncontrolling_interest", "finance_lease_liabilities", "shares_outstanding",
           "dilutive_shares")
 SHARES = ("shares_outstanding", "dilutive_shares")
+# the implied value range as the screen lays it out: each row's low, chosen and high figure
+IMPLIED = {"Value per share": ("range_low", "implied_value_per_share", "range_high"),
+           "Equity value": ("range_low_equity_value", "implied_equity_value", "range_high_equity_value"),
+           "Enterprise value": ("range_low_enterprise_value", "implied_enterprise_value", "range_high_enterprise_value")}
 SHOWN = ("revenue", "ebitda", "net_income", "short_term_investments", "net_debt", "preferred_equity", "noncontrolling_interest",
          "finance_lease_liabilities")
 
@@ -102,4 +106,6 @@ def build(screen, peers, subject_company, prices, inputs, metric, average_method
     result.pop("rows")  # ours also hold the peers left out of the averages
     out = {**result, "screen": {k: screen[k] for k in ("id", "name", "as_of_date")}, "subject": subject,
            "rows": [row for _, row in built], "sec_configured": company_data.configured()}
+    # the warnings under the implied value range: every flag on its nine figures, in the table's order
+    out["implied_flags"] = list(dict.fromkeys(x for keys in IMPLIED.values() for k in keys for x in out[k]["flags"]))
     return slim(out, {c["name"] for c, _ in peers})

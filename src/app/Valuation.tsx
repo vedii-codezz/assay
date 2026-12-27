@@ -230,7 +230,6 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
     ['Enterprise value', out.range_low_enterprise_value, out.implied_enterprise_value, out.range_high_enterprise_value],
   ]
   const blocked = [...new Set(implied.flatMap(([label, ...fs]) => fs.filter((f) => f.value === null).map((f) => `${label}: ${reason(f)}`)))]
-  const impliedFlags = [...new Set(implied.flatMap(([, ...fs]) => fs.flatMap((f) => f.flags)))]
   const review = out.needs_review
 
   return (
@@ -386,7 +385,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
           <Value figure={out.sensitivity_high} company={subject.name} title="Sensitivity high" metric={out.metric} onOpen={open} />
           <span className="text-soft"> · {withoutOne}</span>
         </div>
-        <div className="mt-2 empty:hidden"><Flags codes={impliedFlags} className="text-sm" /></div>
+        <div className="mt-2 empty:hidden"><Flags codes={out.implied_flags} className="text-sm" /></div>
         {blocked.length > 0 && (
           <div className="mt-3 text-sm text-amber">
             <p>Steps that can’t be done:</p>

@@ -1,3 +1,36 @@
+import type { Company, Figure } from './api.ts'
+
+// The app's wording. api/wording.py says the same in Excel; api/tests/test_wording.py holds the two together.
+export const words = (code: string) => code.replaceAll('_', ' ').replace(/\bebitda\b/gi, 'EBITDA').replace(/\bev\b/gi, 'EV')
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+export const FLAGS: Record<string, string> = {
+  old_price: 'price is over 30 days old',
+  near_zero_denominator: 'near-zero denominator',
+  stretches_range: 'stretches the range: thin EBITDA',
+  average_outside_range: 'the chosen average is outside Q1 to Q3',
+}
+export const flagLine = (codes: string[]) => capital(codes.map((c) => FLAGS[c] ?? words(c)).join(', '))
+
+/** One plain sentence from the backend's reason ("a: b: finance_lease: …"); the dialog shows it in full. */
+export function reason(f: Figure) {
+  const parts = (f.na_detail ?? '').split(': ')
+  const detail = parts.pop() ?? ''
+  const name = words(parts.pop() ?? '')
+  if (f.na_reason === 'no_price') return 'No share price entered'
+  if (f.na_reason === 'negative_denominator') return `${capital(name)} is negative`
+  if (f.na_reason === 'zero_denominator') return `${capital(name)} is zero`
+  if (f.na_reason === 'denominator_under_1pct') return `${capital(name)} is under 1% of revenue`
+  const short = /^(\d+) usable, (\d+) needed$/.exec(detail)
+  if (short) return short[1] === '0' ? 'No peer has a usable multiple' : `Needs ${short[2]} usable multiples, has ${short[1]}`
+  if (detail === 'not entered') return name ? `No ${name}` : 'Not entered'
+  return capital(words(detail))
+}
+
+/** One warning per company: a missing ticker says more than the age of the filing. */
+export const warning = (c: Company) =>
+  c.unlisted ? 'not in SEC’s current ticker list, may no longer be listed'
+    : !c.old_filing ? null : c.successor ? 'old filing' : 'old filing, may no longer be listed'
+
 /**
  * Flags that only record a rule the code applied, or describe the group of peers: shown grey.
  * Every other flag, including one added later, is amber. docs/DESIGN.md gives each reason.

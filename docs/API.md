@@ -222,6 +222,7 @@ Verify or reject a value after checking it.
 | `multiple_without_low`, `multiple_without_high` | the chosen average, leaving out one peer at a time |
 | `implied_enterprise_value`, `implied_equity_value`, `implied_value_per_share` | at the chosen average |
 | `range_low`, `range_low_equity_value`, `range_low_enterprise_value` | value per share, equity and enterprise value at Q1; `range_high...` at Q3 |
+| `implied_flags` | every flag on the nine figures of the implied value range, the warnings listed under it |
 | `sensitivity_low`, `sensitivity_high` | value per share, leaving one peer out |
 | `rows[].buyout` | `form`, `filed_date`, `document_url` of the filing that suggests the peer is being bought, or null (see [DATA_MODEL.md](DATA_MODEL.md#calculated-values)) |
 | `n_used`, `n_total`, `flags`, `needs_review` | `n_total` counts the peers in the averages; `needs_review` as before: EBITDA, net debt and share counts no person has checked |
@@ -285,14 +286,17 @@ Built. Each peer row says which of its figures need review.
 
 | Sheet | Contents |
 | --- | --- |
-| Summary | Implied values, range and sensitivity, and what needs review (formulas) |
+| Summary | The subject’s share price and date, implied values, range and sensitivity with how far each value per share is above or below the price (formulas); the screen’s warnings, notes and blocked steps; what needs review |
 | Peers | Price (input), share count, enterprise value, revenue, EBITDA, net income and multiples (formulas), warnings, NA/NM reasons and a link to any possible buyout filing |
 | Valuation | Averages and quartiles, the subject's figures, implied value and leave-one-out (formulas) |
 | Precedent Deals | Every researched deal, each “needs review”, with its multiples and their averages. A called-off deal is listed, marked “no” under “In averages” with its 8-K link, and the averages are formulas over helper columns that leave it out; a screen saves no selection of deals |
 | Sources | Each input with company, period, filing, tag or line, accession number and filing link |
 
 - Inputs are blue, formulas black. A new share price on Peers (or the subject's on Valuation) moves every result that uses it. Warnings, review marks and NA reasons are as exported.
+- Every formula also stores its result (the app’s figure where it has one), so a preview or Protected View is not blank. No spreadsheet program is needed to export.
+- Dollar amounts show in $ millions by number format; the cells hold full dollars.
+- Warnings are worded as on screen: `api/wording.py` mirrors `src/app/flags.ts`, and a test compares them.
 - The quartiles use `QUARTILE`, the same as `QUARTILE.INC`.
 - NA and NM cells hold the text `NA` or `NM`, so Excel's averages skip them.
 - Text is stored as text, so nothing from a filing or a person runs as a formula.
-- `python -m scripts.check_export` recalculates a real workbook in LibreOffice and compares it with the app.
+- `python -m scripts.check_export` recalculates a real workbook in LibreOffice and compares it with the app, and every stored result with the recalculation.
