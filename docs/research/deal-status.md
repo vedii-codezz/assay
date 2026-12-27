@@ -25,4 +25,4 @@ Checked 27 Dec 2026 from the SEC filing lists saved on this machine (no new requ
 | RXO | **Not confirmed** | No termination or completion in the list up to 2026-12-16 |
 | SKNY | **Not confirmed** | The buyer's (MIRA) filing list is not saved |
 
-"Not confirmed" deals stay in the averages.
+"Not confirmed" deals are not excluded: Varex and RXO count in the averages. SKNY has no multiples, so it never counted.
