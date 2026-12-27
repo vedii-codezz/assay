@@ -52,8 +52,9 @@ No new colors are proposed. Errors and warnings use amber plus words.
 ## Landing layout
 
 - One idea per screen, centered headlines, lots of empty space.
+- First screen: a live 3D brass balance (`src/scale/`, `public/scale*`), headline all white above it. Words and a still picture come first (tall crop on phones); the 3D fades in after the page has loaded. Drag to turn it all the way round, with a slight tip up and down; it glides to a stop. Press and hold a pan to tip it. A click or tap on the amber or the paper opens a short panel (beside the scale, or a bottom sheet on narrow screens), also over the still. Keyboard and touch work, vertical swipes scroll. Ray-traced reflections drop away on slow devices. Reduced motion, data saver, no WebGL or a very slow device keep the still.
 - Order: hero, story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
-- Still images on small or short screens, reduced motion or no WebGL.
+- The precedent deals scene shows a still image on small or short screens, reduced motion or no WebGL.
 
 ## App screens (proposed)
 

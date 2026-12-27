@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Scene from './Scene.tsx'
+import { Hero } from './Hero.tsx'
 import { Demo } from './Demo.tsx'
 import { FilingPassage, Logo, Modal, SourceProvider, companySource, dealSource, useSource } from './ui.tsx'
 import { deals, peers, subject } from './sampleData.ts'
@@ -19,8 +20,20 @@ const SECTIONS = [
 
 function Header() {
   const [open, setOpen] = useState(false)
+  // the shade is for content passing underneath; at the very top it would cut off the hero's beam
+  const [atTop, setAtTop] = useState(true)
+  useEffect(() => {
+    const check = () => setAtTop(scrollY < 40)
+    check()
+    addEventListener('scroll', check, { passive: true })
+    return () => removeEventListener('scroll', check)
+  }, [])
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-black from-60% via-black/90 via-75% to-transparent px-3 pt-4 pb-8 sm:px-10 sm:pt-7">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-3 pt-4 pb-8 sm:px-10 sm:pt-7">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 -z-10 bg-gradient-to-b from-black from-60% via-black/90 via-75% to-transparent transition-opacity duration-500 motion-reduce:transition-none ${atTop ? 'opacity-0' : ''}`}
+      />
       <a href="#top" className="pointer-events-auto flex min-h-11 items-center" aria-label="ASSAY, back to top">
         <Logo />
       </a>
@@ -55,25 +68,6 @@ function Header() {
         </Modal>
       </div>
     </header>
-  )
-}
-
-function Hero() {
-  return (
-    <section id="top" className="relative flex min-h-svh flex-col items-center overflow-hidden px-5">
-      <Scene name="hero" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_42%,rgb(0_0_0/0.6),transparent_75%),linear-gradient(to_bottom,rgb(0_0_0/0.55),transparent_30%,transparent_78%,#000)]" />
-      <div className="relative pt-[20svh] text-center">
-        <h1 className="display mx-auto">
-          <span className="block">know what it’s</span> <span className="block">really worth.</span>
-        </h1>
-        <p className="lede !text-neutral-200">ASSAY finds the right comparables and links every multiple to its source.</p>
-        <a href="#demo" className="box-btn mt-8 bg-black/50">
-          try the demo
-        </a>
-      </div>
-      <p className="sample absolute right-5 bottom-5 left-5 sm:left-10">Sample data · illustrative, not to scale</p>
-    </section>
   )
 }
 
