@@ -76,8 +76,8 @@ const engraving = name => {
 const rim = () => new THREE.ShaderMaterial({
   uniforms: { k: { value: 1 } }, depthWrite: false, transparent: true,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-  vertexShader: 'varying vec3 n,v;void main(){vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',
-  fragmentShader: 'uniform float k;varying vec3 n,v;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.5);gl_FragColor=vec4(vec3(1.6,1.05,.45)*f*k,0.);}',
+  vertexShader: 'varying vec3 n,v;varying float up;void main(){vec4 m=modelViewMatrix*vec4(position,1.);up=abs(normal.y);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',
+  fragmentShader: 'uniform float k;varying vec3 n,v;varying float up;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),4.)*(1.-up);gl_FragColor=vec4(vec3(1.8,1.2,.55)*f*k,0.);}',
 })
 
 /** brass() gives each weight its own copy of the scale's metal, so it can fade in. facing: which way the names look. */
@@ -90,7 +90,7 @@ export function makeWeights(brass, facing) {
   const at = body.attributes.position, ao = []
   for (let i = 0; i < at.count; i++) {
     const y = at.getY(i) / h
-    ao.push(1, 1, [.03, .09, .72, .96].some(edge => Math.abs(y - edge) < .006) ? 1 : 0, .7)
+    ao.push(1, 1, [.03, .09, .72, .96].some(edge => Math.abs(y - edge) < .006) ? 1 : 0, 1)
   }
   body.setAttribute('_ao', new THREE.Float32BufferAttribute(ao, 4))
   const disc = new THREE.PlaneGeometry(r * 4.4, r * 4.4); disc.rotateX(-Math.PI / 2)

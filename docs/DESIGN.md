@@ -60,7 +60,7 @@ No new colors are proposed. Errors and warnings use amber plus words.
   4. The camera moves along the beam to the amber, which glows warmer, with the sample company's implied value per share beside it: low (Q1), middle (harmonic mean) and high (Q3) on EV/EBITDA. "know what it's really worth."
   5. The camera eases back to the opening view, the scene dims and the next section follows straight on.
 - Behind steps 3 and 4 the hall stays as a trace: dim, soft pillars.
-- Each line is fully lit for as long as its shot holds, and large on desktop (the first breaks over three lines). Text stands on dark ground beside the scale (above it on phones) and never covers it. One small "Sample data" label shows whenever sample names or figures do; where the next section's own label comes on screen, the story's steps aside. In the story the scale takes no clicks or drags, so touch always scrolls.
+- Each line is fully lit for as long as its shot holds, and large on desktop (the first breaks over three lines). Text stands on dark ground beside the scale (above or below it on phones) and never covers it. One small "Sample data" label shows whenever sample names or figures do; where the next section's own label comes on screen, the story's steps aside. In the story the scale takes no clicks or drags, so touch always scrolls.
 - The names are also listed under the line as each weight lands: on phones the engraving reads only close up.
 - Reduced motion or no 3D: no pinning; three still pictures of steps 2 to 4 (`public/story-*.jpg`) with their lines, the value range as text and "Sample data".
 - Order: hero and its scroll story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
