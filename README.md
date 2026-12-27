@@ -51,11 +51,11 @@ The app runs on your own computer. Only the landing page is online, and it uses 
 
 Toast, valued on EV/Revenue with share prices typed in for 24 December 2026:
 
-| | Low (Q1) | Harmonic mean | High (Q3) |
+| Per share | Low | Harmonic mean | High |
 | --- | ---: | ---: | ---: |
-| Value per share | $24.44 | **$33.25** | $43.66 |
+| Toast | $24.44 | **$33.25** | $43.66 |
 
-The share price that day was $34.37. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list, Marqeta and BILL, were left out by hand.
+The range runs from the peers' lower quartile to their upper quartile. The share price that day was $34.37. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list, Marqeta and BILL, were left out by hand.
 
 **This is one test, not proof of accuracy.** Some figures behind it still carry warnings and no person has reviewed them.
 
@@ -63,17 +63,14 @@ The share price that day was $34.37. Five peers were counted: Flywire, Block, Ag
 
 ```mermaid
 flowchart TD
-  A[SEC filings] --> B[Peer Finder]
-  B --> C[You choose peers<br>and type share prices]
-  A --> D[Company financials]
-  C --> E[Valuation]
-  D --> E
-  E --> F[Excel export]
+  A[SEC filings] --> B[Peers you choose]
+  B --> C[Valuation]
+  C --> D[Excel Export]
   classDef box fill:#0a0a0a,stroke:#f0a23c,color:#f4ecdc
-  class A,B,C,D,E,F box
+  class A,B,C,D box
 ```
 
-Ordinary code calculates every number. A figure it cannot work out shows as NA, with the reason.
+You type the share prices. Ordinary code calculates every number. A figure it cannot work out shows as NA, with the reason.
 
 ## Evidence
 
