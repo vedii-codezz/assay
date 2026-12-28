@@ -21,6 +21,10 @@ const PAGES = {
       'does not subtract short-term investments', 'don’t quote the passage yet'],
     never: ['$'],
   },
+  'source-trail': {
+    says: ['$25,646.4m', '$24,193.7m', '$19,393.9m', '$17,941.2m', '0001628280-26-012254', '0001628280-26-069524', 'from two filings', 'don’t quote the passage yet'],
+    never: ['$34.37', '$74.35'],
+  },
 }
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PAGES)
 mkdirSync('shots', { recursive: true })
@@ -201,7 +205,7 @@ for (const name of names) {
 
   // every link goes somewhere
   for (const href of await page.locator('a[href]').evaluateAll((all) => [...new Set(all.map((a) => a.getAttribute('href')))])) {
-    if (!href.startsWith('/')) { ok(`${label}: outside link ${href}`, /^https:\/\/github\.com\/vedii-codezz\/assay(\/|$)/.test(href)); continue }
+    if (!href.startsWith('/')) { ok(`${label}: outside link ${href}`, /^https:\/\/(github\.com\/vedii-codezz\/assay(\/|$)|www\.sec\.gov\/Archives\/)/.test(href)); continue }
     const [path, hash] = href.split('#')
     const other = await context.newPage()
     const response = await other.goto(SITE + path + (path.length > 1 ? SLASH : '') + (hash ? `#${hash}` : ''))

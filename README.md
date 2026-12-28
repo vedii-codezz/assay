@@ -14,7 +14,7 @@
   <a href="docs/SPEC.md">Spec</a>
 </p>
 
-The app runs on your own computer. Online there are the landing page, which uses fictional sample data, and pages about [Valuation](https://assay-tan.vercel.app/valuation), [Peer Finder](https://assay-tan.vercel.app/peer-finder) and [Precedent Deals](https://assay-tan.vercel.app/precedent-deals).
+The app runs on your own computer. Online there are the landing page, which uses fictional sample data, and pages about [Valuation](https://assay-tan.vercel.app/valuation), [Peer Finder](https://assay-tan.vercel.app/peer-finder), [Precedent Deals](https://assay-tan.vercel.app/precedent-deals) and [Source Trail](https://assay-tan.vercel.app/source-trail).
 
 <table>
   <tr>
@@ -45,7 +45,7 @@ The app runs on your own computer. Online there are the landing page, which uses
 </p>
 
 <p align="center">
-  <img src="docs/readme/source-trail.png" width="420" alt="The Source Trail panel for Block's revenue: the last-twelve-months sum and the three SEC filings behind it">
+  <img src="docs/readme/source-trail.png" width="420" alt="The Source Trail panel for Block's revenue: the last-twelve-months sum and the two SEC filings behind it">
   <br><sub>Source Trail for Block's revenue</sub>
 </p>
 

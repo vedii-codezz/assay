@@ -69,9 +69,9 @@ No new colors are proposed. Errors and warnings use amber plus words.
 
 ## Tool pages
 
-One public page per tool, at its own address (`/valuation`, `/peer-finder` and `/precedent-deals` are built). Black, amber and ivory; lowercase serif headlines; lots of space; no card grids, glows or icons.
+One public page per tool, at its own address (`/valuation`, `/peer-finder`, `/precedent-deals` and `/source-trail`). Black, amber and ivory; lowercase serif headlines; lots of space; no card grids, glows or icons.
 
-- Opening: a headline, one sentence and the page's own view of the landing page's scale, which turns when dragged (`src/pages/ScaleView.tsx`). Valuation looks at the amber pan and turns about it; Peer Finder at three blank brass weights on the other pan; Precedent Deals at the whole scale, beam level, from further back. The words stand above the scale, or beside it on screens at least 3:2 wide, and never on the metal; both fit the first screen, down to 320×568 and 844×390. Each still is framed like the live view, so nothing jumps when the 3D arrives. Reduced motion, data saver or no WebGL keep the still and fetch no 3D files.
+- Opening: a headline, one sentence and the page's own view of the landing page's scale, which turns when dragged (`src/pages/ScaleView.tsx`). Valuation looks at the amber pan and turns about it; Peer Finder at three blank brass weights on the other pan; Precedent Deals at the whole scale, beam level, from further back; Source Trail close up at the stack of paper. The words stand above the scale, or beside it on screens at least 3:2 wide, and never on the metal; both fit the first screen, down to 320×568 and 844×390. Each still is framed like the live view, so nothing jumps when the 3D arrives. Reduced motion, data saver or no WebGL keep the still and fetch no 3D files.
 - Then the problem, three steps beside real app screenshots that drift with the scroll (not with reduced motion), one real example, what it can't do yet, and links onward.
 - Every figure on a page must match the app or the README. No share price is shown.
 - App pictures are crops at whole rows, narrow enough that their text shows at 12px or more at 1440 wide.

@@ -18,6 +18,7 @@ const ABOUT: Record<string, string> = {
   '/valuation': 'What the peers’ figures imply your company is worth.',
   '/peer-finder': 'Finding the companies to compare against.',
   '/precedent-deals': 'What buyers paid in twenty announced acquisitions.',
+  '/source-trail': 'Where each figure came from.',
 }
 
 /** size: what the picture is shown at, wide screens then phones, so the page does not jump as it loads. */

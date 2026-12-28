@@ -86,6 +86,7 @@ index.html
 valuation/       index.html of the tool page at /valuation (a Vite input; no router)
 peer-finder/     the same for /peer-finder
 precedent-deals/ the same for /precedent-deals
+source-trail/    the same for /source-trail
 public/          mark, scene stills; pages/ holds the tool pages' pictures
 src/
   App.tsx        page sections
