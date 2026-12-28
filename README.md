@@ -95,7 +95,6 @@ npm install
 python3 -m venv .venv && .venv/bin/pip install -r api/requirements.txt
 
 export SEC_USER_AGENT="Your Name you@example.com"   # SEC asks for a contact
-mkdir -p ~/.cache/assay-sec
 python3 scripts/research/peer_download.py           # about 70 minutes, 1 GB, once
 .venv/bin/python -m api.load
 npm run build

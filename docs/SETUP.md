@@ -21,7 +21,7 @@ SEC_USER_AGENT="Your Name you@example.com" python3 -m api AAPL
 
 ## The full app
 
-`scripts/research/peer_download.py` keeps the 10-Ks in `~/.cache/assay-sec` and is safe to rerun: files already there are not downloaded again. Create that folder first; the script does not. It stays under SEC's limit of 10 requests a second. A first run on 28 December 2026 took 67 minutes and 973 MB, then `api.load` took 89 seconds and made a 69 MB database of 866 companies.
+`scripts/research/peer_download.py` keeps the 10-Ks in `~/.cache/assay-sec` and is safe to rerun: files already there are not downloaded again. It stays under SEC's limit of 10 requests a second. A first run on 28 December 2026 took 67 minutes and 973 MB, then `api.load` took 89 seconds and made a 69 MB database of 866 companies.
 
 The script was written for the Peer Finder ranking test. It rewrites `docs/research/peer-pool*.csv`, which `api.load` needs: keep your versions, but don't commit them. On a new machine its random companies differ from the committed list.
 

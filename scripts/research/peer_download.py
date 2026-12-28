@@ -151,20 +151,26 @@ def write(out, companies):
             w.writerows([cik, x["accessionNumber"], x["form"], x["reportDate"], x["filingDate"], x["primaryDocument"]] for x in found)
 
 
-def main():
-    try:
-        edgar = Edgar(opener=gzip_open)
-    except EdgarError as e:
-        sys.exit(str(e))
-    store = Store(edgar, CACHE)
+def indexes(store):
+    """SEC's quarterly filing indexes. The first thing written, so it creates the cache folder."""
+    store.cache.mkdir(parents=True, exist_ok=True)
     for q in QUARTERS:
-        name = CACHE / f"{q.replace('/', '-')}.idx"
+        name = store.cache / f"{q.replace('/', '-')}.idx"
         if not name.exists():
             data = store.fetch(f"https://www.sec.gov/Archives/edgar/full-index/{q}/form.idx")
             if data is None:
                 sys.exit(f"No index for {q}.")
             name.with_suffix(".part").write_bytes(data)
             name.with_suffix(".part").replace(name)
+
+
+def main():
+    try:
+        edgar = Edgar(opener=gzip_open)
+    except EdgarError as e:
+        sys.exit(str(e))
+    store = Store(edgar, CACHE)
+    indexes(store)
     with open(ROOT / "docs/research/peer-key.csv", newline="") as f:
         key = list(csv.DictReader(f))
     eligible = {r["accession"] for r in read("peer-split.csv")}  # frozen; never recalculated here
