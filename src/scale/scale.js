@@ -428,6 +428,7 @@ function run(root, tallQuery, fixed) {
       loop()
     }
     const advance = () => {
+      if (fixed) return                                           // a page view holds its shot, on screen or off
       told = story(p * length)
       for (const [name, v] of [['words', told.words], ['away', told.away], ['dim', told.dim], ['range', told.range], ['sample', told.sample], ['hall', told.hall], ['edge', told.edge], ...told.captions.map((o, i) => [`c${i + 1}`, o])])
         root.style.setProperty(`--${name}`, v.toFixed(3))

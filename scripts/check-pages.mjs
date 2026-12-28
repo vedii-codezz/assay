@@ -102,6 +102,9 @@ for (const [label, viewport, extra] of [['desktop', { width: 1280, height: 800 }
     await page.waitForTimeout(150)
   }
   await page.waitForLoadState('networkidle')
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await page.waitForTimeout(1500)
+  ok(`${label}: still on the amber after scrolling away and back`, await page.evaluate(() => window.scaleStats.story.away === 1))
   ok(`${label}: screenshots load`, await page.locator('.page-step img').evaluateAll((all) => all.length === 3 && all.every((i) => i.complete && i.naturalWidth > 0)))
   ok(`${label}: phone pictures on phones`, await page.locator('.page-step img').evaluateAll((all, tall) => all.every((i) => i.currentSrc.includes(tall ? '-tall' : '-wide')), viewport.width < 640))
   const at = () => page.locator('.page-step picture').first().evaluate((e) => getComputedStyle(e).transform)
@@ -116,6 +119,8 @@ for (const [label, viewport, extra] of [['desktop', { width: 1280, height: 800 }
     await page.waitForTimeout(300)
     ok(`${label}: no sideways scroll at ${width}px`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
+  await page.evaluate(() => { document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }) })
+  await page.waitForTimeout(2500)
   await page.screenshot({ path: `shots/page-${label}-full.png`, fullPage: true })
 
   // every link goes somewhere
