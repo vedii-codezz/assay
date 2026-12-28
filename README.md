@@ -14,7 +14,7 @@
   <a href="docs/SPEC.md">Spec</a>
 </p>
 
-The app runs on your own computer. Only the landing page is online, and it uses fictional sample data.
+The app runs on your own computer. Online there are the landing page, which uses fictional sample data, and a [page about Valuation](https://assay-tan.vercel.app/valuation).
 
 <table>
   <tr>

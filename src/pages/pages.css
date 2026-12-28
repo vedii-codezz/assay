@@ -1,0 +1,29 @@
+/* The tool pages. The scale fills the first screen; --hero is its height. */
+.opening { position: relative; --hero: max(100svh, 40rem); height: var(--hero); overflow: hidden; }
+/* .hero (hero.css) is sticky for the story; here it simply fills the opening */
+.view, .view .hero { position: absolute; inset: 0; height: auto; top: 0; }
+.view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.view-live { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
+.view[data-live] .view-live { opacity: 1; }
+.view[data-live] .view-still { visibility: hidden; transition: visibility 0s 0.9s; }
+.view .view-live [data-part='hall'] { display: none; }
+.view-live [data-part='pillars'] { opacity: 0.3; filter: blur(2px); }
+.view-controls input { position: absolute; z-index: 2; left: 50%; bottom: 2.75rem; translate: -50%; width: min(16rem, 70vw); height: 2.75rem; opacity: 0; accent-color: var(--color-amber); }
+.view-controls input:focus-visible { opacity: 1; }
+.view-hint { position: absolute; inset: auto 0 1rem; text-align: center; font-size: 0.875rem; color: var(--color-soft); pointer-events: none; }
+.view-hint.done { opacity: 0; }
+/* the words stand on dark ground: above the pan on narrow screens, beside it where there is room (SIDE in story.ts) */
+.opening-words { position: absolute; z-index: 1; inset: 0 0 auto; padding: 7rem 1.25rem 3rem; text-align: center; pointer-events: none;
+  background: linear-gradient(to bottom, #000 60%, transparent); }
+.opening-words h1 { font-size: clamp(3rem, 13vw, 6rem); color: var(--color-ivory); }
+@media (min-width: 640px) and (min-aspect-ratio: 11/10) {
+  .opening-words { inset: 0 auto 0 0; width: 46%; display: flex; flex-direction: column; justify-content: center; padding: 6rem 0 4rem 6%; text-align: left;
+    background: linear-gradient(to right, #000 70%, transparent); }
+  .opening-words h1 { font-size: clamp(3.4rem, 7vw, 9rem); }
+  .opening-words .lede { margin-inline: 0; text-align: left; }
+}
+.page h2 { color: var(--color-ivory); }
+.page-section { max-width: 72rem; margin: auto; padding: 8rem 1.25rem; }
+.page-title { font-size: clamp(2.6rem, 6vw, 5.5rem); }
+.page-shot { display: block; width: 100%; height: auto; border: 1px solid #333; }
+@media (max-width: 639px) { .page-shot { max-width: 26rem; margin: auto; } }

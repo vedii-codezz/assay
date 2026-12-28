@@ -8,6 +8,7 @@ Look: black, charcoal, one amber accent, thin borders, square corners.
 | --- | --- |
 | Page background | `#000000` |
 | Text | `#ffffff` |
+| `ivory` (headlines on the tool pages) | `#f4ecdc` |
 | `amber` (only accent) | `#f0a23c` |
 | `soft` (body text) | `#a6a6a6` |
 | `line` (table rules) | `#2a2a2a` |
@@ -65,6 +66,14 @@ No new colors are proposed. Errors and warnings use amber plus words.
 - Reduced motion or no 3D: no pinning; three still pictures of steps 2 to 4 (`public/story-*.jpg`) with their lines, the value range as text and "Sample data".
 - Order: hero and its scroll story, product screens, precedent deals, valuation demo, Excel preview, FAQ, closing.
 - The precedent deals scene shows a still image on small or short screens, reduced motion or no WebGL.
+
+## Tool pages
+
+One public page per tool, at its own address (`/valuation` is built). Black, amber and ivory; lowercase serif headlines; lots of space; no card grids, glows or icons.
+
+- Opening: a headline, one sentence and the page's own view of the landing page's scale, which turns when dragged (`src/pages/ScaleView.tsx`). Valuation looks at the amber pan and turns about it. Reduced motion, data saver or no WebGL keep the still and fetch no 3D files.
+- Then the problem, three steps beside real app screenshots that drift with the scroll (not with reduced motion), one real example, what it can't do yet, and links onward.
+- Every figure on a page must match the app or the README.
 
 ## App screens (proposed)
 
