@@ -230,6 +230,18 @@ for (const name of names) {
   await context.close()
   }
 
+  // when the 3D stops (a slow machine, or reduced motion switched on) its dead canvas, which paints white, goes at once
+  {
+    const { context, page } = await open(name, { width: 1440, height: 900 })
+    await live(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('.view:not([data-live])').waitFor()
+    // the fade's length, not the opacity of the moment: a slow machine can read it after a fade has finished
+    const fade = await page.locator('.view-live').evaluate((e) => getComputedStyle(e).transitionDuration)
+    ok(`${name}: no white flash when the 3D stops`, fade === '0s' && (await page.locator('.view-still img').isVisible()), `the dead canvas fades out over ${fade}`)
+    await context.close()
+  }
+
   // short, upright tablet and small phone screens, live
   for (const [width, height] of [[844, 390], [768, 1024], [320, 568]]) {
     const { context, page, bad } = await open(name, { width, height }, { isMobile: true, hasTouch: true })
@@ -237,6 +249,15 @@ for (const name of names) {
     await page.waitForTimeout(2500)
     await page.screenshot({ path: `shots/${name}-${width}x${height}.png` })
     await fits(page, `${name} ${width}x${height}`, true)
+    await page.getByRole('button', { name: 'Open menu' }).click()
+    const last = page.getByRole('dialog', { name: 'Menu' }).getByRole('link').last()
+    let reached = false
+    for (let i = 0; i < 20 && !reached; i++) { await page.keyboard.press('Tab'); reached = await last.evaluate((e) => e === document.activeElement) }
+    ok(`${name} ${width}x${height}: the last menu link is reachable by keyboard and scrolls into view`, reached && (await last.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight })))
+    await last.evaluate((e) => e.closest('dialog').scrollTo(0, 0))
+    await last.scrollIntoViewIfNeeded()
+    ok(`${name} ${width}x${height}: the last menu link is reachable by scrolling`, await last.evaluate((e) => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && document.elementFromPoint(r.x + 5, r.y + r.height / 2) === e }))
+    await page.keyboard.press('Escape')
     ok(`${name} ${width}x${height}: no failed requests or errors`, bad.length === 0, bad.join(' | '))
     await context.close()
   }

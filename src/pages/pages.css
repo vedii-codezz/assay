@@ -7,8 +7,9 @@
 .view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
 /* under the words the live scale fits a centred square; the still is that square with 250/900 more above and below, at the same size */
 .view .view-still img { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: 100cqmin; height: 155.6cqmin; max-width: none; }
-.view-live { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
-.view[data-live] .view-live { opacity: 1; }
+/* fades in only: when the 3D stops, its dead canvas paints white and has to go at once */
+.view-live { position: absolute; inset: 0; opacity: 0; }
+.view[data-live] .view-live { opacity: 1; transition: opacity 0.9s; }
 .view[data-live] .view-still { visibility: hidden; transition: visibility 0s 0.9s; }
 .view .view-live [data-part='hall'] { display: none; }
 .view-live [data-part='pillars'] { opacity: 0.3; filter: blur(2px); }
