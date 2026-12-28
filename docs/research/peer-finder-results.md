@@ -118,3 +118,57 @@ Worth one small test, though both targets are met without it.
 - SIC codes are today's, not those at the proxy date.
 - At least one blank-check company (Chi Special Acquisition) and some shells are in the random pool.
 - Names are removed by rule. Brand and product names that differ from company names remain.
+
+## A change tried and dropped (28 December 2026)
+Nothing in the app or the ranking changed. The figures above still hold.
+
+### Cause
+Why the ranking put Toast's restaurant-software rivals low, on the app's 866 companies (`max_df` 0.25, SIC weight 0.1):
+
+- **Marqeta, 2nd:** it shares card and compliance words with Toast (AML, BSA, PCI, interchange), and its SIC code earns a larger bonus than Flywire's, which beats it on words alone.
+- **Shift4, 16th:** mostly words (15th on words alone). Its few restaurant terms are diluted by general payments text.
+- **PAR, 27th:** its SIC code. It is 8th on words, but 3578 shares nothing with Toast's 7374, so it gets no bonus.
+
+### Three versions
+Chosen on the 17 development targets, by a rule fixed before scoring: highest mean, within 1 point a tie for the simplest, then PAR in Toast's top 20 with Shift4 no lower, then no drop on the final 17.
+
+| Version | Development mean |
+| --- | --- |
+| Current | 76.4% |
+| A: SIC weight 0.05 | 76.6% |
+| B: only the first 15,000 characters of each Item 1 | **77.8%** |
+| C: A and B | 75.3% |
+
+B was chosen. Its gain was weak: 5 targets better, 5 worse.
+
+### Toast, current to B
+| Peer | Rank |
+| --- | --- |
+| Agilysys | 7 to 1 |
+| PAR | 27 to 3 |
+| Block | 6 to 6 |
+| Shift4 | 16 to 8 |
+| Marqeta | 2 to 10 |
+| Flywire | 4 to 84 |
+
+### The 17 final targets with B
+Run once. Mean **61.9%** against 63.9% (pooled 58.4% against 59.4%).
+
+| Target | Current to B |
+| --- | --- |
+| Fathom Digital | 100% to 56% |
+| Sharecare | 38% to 23% |
+| PTC | 57% to 43% |
+| Accolade | 60% to 50% |
+| Primo Water | 43% to 36% |
+| Agile Therapeutics | 31% to 56% |
+| American Woodmark | 71% to 86% |
+| Varex Imaging | 29% to 43% |
+| Avangrid | 46% to 50% |
+
+The other eight did not change.
+
+### Why it was dropped
+It lowered the 17-company mean. Cutting the later text removes compliance words, but for some companies it evidently also removes words that find their peers; which words was not looked into. The change is kept in [peer-ranking-opening.patch](peer-ranking-opening.patch).
+
+**Another attempt needs new test companies.** The 17 final targets have now been used twice, and the development set did not predict the drop.
