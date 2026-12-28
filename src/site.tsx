@@ -9,7 +9,7 @@ const SECTIONS = [
   ['#deals', 'sample deals'],
   ['#faq', 'questions'],
 ]
-const PAGES = [['/valuation', 'valuation']]
+export const PAGES = [['/valuation', 'valuation'], ['/peer-finder', 'peer finder']]
 
 /** home is '' on the landing page and '/' elsewhere, so its sections still open. */
 export function Header({ home = '' }) {
@@ -71,7 +71,7 @@ export function Footer({ note }: { note?: string }) {
     <footer className="flex flex-col items-center justify-between gap-5 border-t border-line px-5 py-10 text-center text-sm text-soft sm:flex-row sm:px-10 sm:text-left">
       <Logo />
       <p>know what it’s really worth.</p>
-      <nav aria-label="Tools">
+      <nav aria-label="Tools" className="flex flex-wrap justify-center">
         {PAGES.map(([href, label]) => (
           <a key={href} href={href} className="inline-flex min-h-11 items-center px-2 underline decoration-[#555] underline-offset-4 hover:text-amber">
             {label}

@@ -12,6 +12,10 @@ const PAGES = {
       'Two of the seven are left out later', '$30.88', '$24.01 to $40.47', '$12,988.3m', '$18,353.2m', '$26,574.4m', '2.57x'],
     never: ['$34.37'],
   },
+  'peer-finder': {
+    says: ['63.9%', '29.8%', 'On 17 test companies', 'It is an average: 6 of the 17 scored below 50%', '“Matched” means the peers that could be tied to an SEC filer with a usable 10-K', 'no AI', '866'],
+    never: ['$'],
+  },
 }
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PAGES)
 mkdirSync('shots', { recursive: true })
@@ -192,7 +196,7 @@ for (const name of names) {
 
   // every link goes somewhere
   for (const href of await page.locator('a[href]').evaluateAll((all) => [...new Set(all.map((a) => a.getAttribute('href')))])) {
-    if (!href.startsWith('/')) { ok(`${label}: outside link ${href}`, href === 'https://github.com/vedii-codezz/assay'); continue }
+    if (!href.startsWith('/')) { ok(`${label}: outside link ${href}`, /^https:\/\/github\.com\/vedii-codezz\/assay(\/|$)/.test(href)); continue }
     const [path, hash] = href.split('#')
     const other = await context.newPage()
     const response = await other.goto(SITE + path + (path.length > 1 ? SLASH : '') + (hash ? `#${hash}` : ''))

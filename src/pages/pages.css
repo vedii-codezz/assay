@@ -3,9 +3,10 @@
 .opening { position: relative; display: flex; flex-direction: column; height: 100svh; min-height: 22rem; overflow: hidden; }
 .view { position: relative; order: 2; flex: 1; min-height: 0; mask-image: linear-gradient(transparent, #000 9%); }
 /* .hero (hero.css) is sticky for the story; here it simply fills the view */
-.view .hero { position: absolute; inset: 0; height: auto; top: 0; }
+.view .hero { position: absolute; inset: 0; height: auto; top: 0; container-type: size; }
 .view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
-.view-still img { object-fit: contain !important; }
+/* under the words the live scale fits a centred square; the still is that square with 250/900 more above and below, at the same size */
+.view .view-still img { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: 100cqmin; height: 155.6cqmin; max-width: none; }
 .view-live { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
 .view[data-live] .view-live { opacity: 1; }
 .view[data-live] .view-still { visibility: hidden; transition: visibility 0s 0.9s; }
@@ -19,8 +20,8 @@
 .opening-words h1 { font-size: clamp(2.6rem, 12vw, 6rem); color: var(--color-ivory); }
 @media (min-width: 640px) and (min-aspect-ratio: 3/2) {
   .view { position: absolute; inset: 0; mask-image: linear-gradient(to right, transparent 40%, #000 49%); }
-  .view-still img { object-fit: cover !important; }
-  .opening-words { position: absolute; inset: 0 auto 0 0; width: 44%; display: flex; flex-direction: column; justify-content: center; padding: 5rem 0 2rem 5%; text-align: left; }
+  .view .view-still img { inset: 0; translate: none; width: 100%; height: 100%; }
+  .opening-words { position: absolute; inset: 0 auto 0 0; width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 5rem 0 2rem 5%; text-align: left; }
   .opening-words h1 { font-size: clamp(2.6rem, min(6.2vw, 15vh), 8rem); }
   .opening-words .lede { margin-inline: 0; text-align: left; }
 }
