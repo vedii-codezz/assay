@@ -85,6 +85,7 @@ Precedent Deals: deal terms from merger proxies, target financials from SEC comp
 index.html
 valuation/       index.html of the tool page at /valuation (a Vite input; no router)
 peer-finder/     the same for /peer-finder
+precedent-deals/ the same for /precedent-deals
 public/          mark, scene stills; pages/ holds the tool pages' pictures
 src/
   App.tsx        page sections

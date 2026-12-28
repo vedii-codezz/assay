@@ -7,7 +7,7 @@ const proxy = { '/api': 'http://127.0.0.1:8000' }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  build: { rollupOptions: { input: ['index.html', 'app.html', 'valuation/index.html', 'peer-finder/index.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'app.html', 'valuation/index.html', 'peer-finder/index.html', 'precedent-deals/index.html'] } },
   server: { proxy },
   preview: { proxy },
 })

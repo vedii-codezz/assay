@@ -16,6 +16,11 @@ const PAGES = {
     says: ['63.9%', '29.8%', 'On 17 test companies', 'It is an average: 6 of the 17 scored below 50%', '“Matched” means the peers that could be tied to an SEC filer with a usable 10-K', 'no AI', '866'],
     never: ['$'],
   },
+  'precedent-deals': {
+    says: ['1.44x', '1.31x to 2.65x', '1.81x', '15 of 20', '13.3x to 40.5x', '7 of 20', 'McGrath RentCorp, whose sale was called off', 'needs review',
+      'does not subtract short-term investments', 'don’t quote the passage yet'],
+    never: ['$'],
+  },
 }
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PAGES)
 mkdirSync('shots', { recursive: true })

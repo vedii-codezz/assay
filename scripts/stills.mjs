@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
 const URL = process.env.URL ?? 'http://localhost:4317/'
-const TOOLS = ['valuation', 'peer-finder']
+const TOOLS = ['valuation', 'peer-finder', 'precedent-deals']
 const names = process.argv.length > 2 ? process.argv.slice(2) : ['deals', 'story', ...TOOLS]
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=gl', '--enable-gpu'] })
 for (const [suffix, viewport] of names.includes('deals') ? [['', { width: 1600, height: 1000 }], ['-tall', { width: 780, height: 1688 }]] : []) {

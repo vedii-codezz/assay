@@ -9,7 +9,7 @@ const SECTIONS = [
   ['#deals', 'sample deals'],
   ['#faq', 'questions'],
 ]
-export const PAGES = [['/valuation', 'valuation'], ['/peer-finder', 'peer finder']]
+export const PAGES = [['/valuation', 'valuation'], ['/peer-finder', 'peer finder'], ['/precedent-deals', 'precedent deals']]
 
 /** home is '' on the landing page and '/' elsewhere, so its sections still open. */
 export function Header({ home = '' }) {

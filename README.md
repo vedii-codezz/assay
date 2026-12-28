@@ -14,7 +14,7 @@
   <a href="docs/SPEC.md">Spec</a>
 </p>
 
-The app runs on your own computer. Online there are the landing page, which uses fictional sample data, and pages about [Valuation](https://assay-tan.vercel.app/valuation) and [Peer Finder](https://assay-tan.vercel.app/peer-finder).
+The app runs on your own computer. Online there are the landing page, which uses fictional sample data, and pages about [Valuation](https://assay-tan.vercel.app/valuation), [Peer Finder](https://assay-tan.vercel.app/peer-finder) and [Precedent Deals](https://assay-tan.vercel.app/precedent-deals).
 
 <table>
   <tr>
