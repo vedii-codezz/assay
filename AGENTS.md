@@ -20,13 +20,14 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `python3 -m unittest discover -s api -t .` | Backend tests (no network); use `.venv/bin/python` to include the API tests |
 | `python3 -m api TICKER_OR_CIK` | LTM financials from SEC; needs `SEC_USER_AGENT` |
 | `node scripts/check.mjs` | Browser checks; screenshots in `shots/` |
+| `node scripts/check-pages.mjs` | Browser check of the tool pages (`/valuation`); needs the preview |
 | `node scripts/check-frontend.mjs` | Browser check of the app shell, Home and Valuation's states; needs the preview, not the API |
 | `node scripts/check-app.mjs` | Peer Finder browser check; needs the preview and the API on a copy of the database (`ASSAY_DB`), or its test screens appear on Home |
 | `node scripts/check-deals.mjs` | Precedent Deals browser check; needs the built API |
 | `.venv/bin/python -m scripts.check_export` | Excel Export against the app, recalculated in LibreOffice; needs `ASSAY_DB` on a copy |
 | `python3 scripts/research/deals.py` | Rebuild the deals' names, dates and filing links from cached proxies |
 | `node scripts/check-valuation.mjs` | Valuation browser check; needs the built API on a copy of the database, no `SEC_USER_AGENT` |
-| `node scripts/stills.mjs` | Recapture `public/*.jpg` after changing a scene (then rebuild) |
+| `node scripts/stills.mjs` | Recapture `public/*.jpg`, and the tool pages' stills and share images, after changing a scene (then rebuild) |
 | `node scripts/sheet.mjs` | Contact sheets of `shots/` |
 
 `check.mjs` and `stills.mjs` need Google Chrome installed and the preview on port 4317.

@@ -14,7 +14,7 @@
   <a href="docs/SPEC.md">Spec</a>
 </p>
 
-The app runs on your own computer. Only the landing page is online, and it uses fictional sample data.
+The app runs on your own computer. Online there are the landing page, which uses fictional sample data, and pages about [Valuation](https://assay-tan.vercel.app/valuation), [Peer Finder](https://assay-tan.vercel.app/peer-finder), [Precedent Deals](https://assay-tan.vercel.app/precedent-deals) and [Source Trail](https://assay-tan.vercel.app/source-trail).
 
 <table>
   <tr>
@@ -45,7 +45,7 @@ The app runs on your own computer. Only the landing page is online, and it uses 
 </p>
 
 <p align="center">
-  <img src="docs/readme/source-trail.png" width="420" alt="The Source Trail panel for Block's revenue: the last-twelve-months sum and the three SEC filings behind it">
+  <img src="docs/readme/source-trail.png" width="420" alt="The Source Trail panel for Block's revenue: the last-twelve-months sum and the two SEC filings behind it">
   <br><sub>Source Trail for Block's revenue</sub>
 </p>
 
@@ -57,7 +57,7 @@ Toast's value per share on EV/Revenue, with share prices typed in for 24 Decembe
 | ---: | ---: | ---: |
 | $24.44 | **$33.25** | $43.66 |
 
-The range runs from the peers' lower quartile to their upper quartile. The share price that day was $34.37. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list were left out. BILL is being bought, so its price follows the offer. Marqeta mainly provides card issuing technology, while Toast sells point of sale, software and payments to restaurants. It was judged by hand to be the loosest business match before any share prices were entered, although the Peer Finder scored it highest of the seven. With Marqeta included, the value would be $30.88 and the range $24.01 to $40.47.
+The range runs from the peers' lower quartile to their upper quartile. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list were left out. BILL is being bought, so its price follows the offer. Marqeta mainly provides card issuing technology, while Toast sells point of sale, software and payments to restaurants. It was judged by hand to be the loosest business match before any share prices were entered, although the Peer Finder scored it highest of the seven. With Marqeta included, the value would be $30.88 and the range $24.01 to $40.47.
 
 **This is one test, not proof of accuracy.** Some figures behind it still carry warnings and no person has reviewed them.
 

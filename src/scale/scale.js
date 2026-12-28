@@ -5,17 +5,21 @@ import { createMotion } from './motion.js'
 import { TRACE } from './tracer.js'
 import { can3d } from './can.ts'
 import { createHall } from './hall.js'
-import { LOW, REST as SEATS, SCREENS, SIDE, story, weightAt } from './story.ts'
+import { LOW, REST as SEATS, SCREENS, SIDE, story, WEIGHT, weightAt } from './story.ts'
 import { PAGE, SHEET, drawPage, makeSheet, makeSlab, makeWeights, onto } from './props.js'
 import { aim, between, blank, fit } from './camera.js'
 // match the Blender pictures' finish: neutral tone curve, then a 0.8 gamma
 const GRADE = '#include <colorspace_fragment>\n#ifdef TONE_MAPPING\n gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.), vec3(1.25));\n#endif\n'
 
-/** The still picture is always there first. Any failure or slow device simply leaves it in place. Returns a function that stops it. */
-export function mountScale(root, tallQuery) {
+/**
+ * The still picture is always there first. Any failure or slow device simply leaves it in place. Returns a function that stops it.
+ * fixed: a tool page's own held look at the scale in place of the scroll story: { shot, side } where shot is a name in VIEWS
+ * and side is [x0, x1, y0, y1] fractions of the page's wide still, used when the words stand beside the scale.
+ */
+export function mountScale(root, tallQuery, fixed) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   let stop
-  const start = () => { if (!stop && can3d()) stop = run(root, tallQuery) }
+  const start = () => { if (!stop && can3d()) stop = run(root, tallQuery, fixed) }
   const quit = () => { stop?.(); stop = null }
   const change = () => calm.matches ? quit() : start()
   calm.addEventListener('change', change)
@@ -36,8 +40,13 @@ const buildAway = (groups, signal) => new Promise((resolve, reject) => {
 
 const VARS = ['--words', '--away', '--dim', '--range', '--sample', '--hall', '--edge', '--c1', '--c2', '--c3']
 const UP = Math.PI / 180
+// the tool pages' views: what the visitor's drag turns the scale about, and how bright the amber burns
+const VIEWS = {
+  amber: { axis: [-.614, 0, .007], glow: 1.9 }, weights: { axis: [.6, 0, 0], glow: 1 },
+  beam: { axis: [0, 0, 0], glow: 1 }, paper: { axis: [.6, 0, 0], glow: 1 },
+}
 
-function run(root, tallQuery) {
+function run(root, tallQuery, fixed) {
   const $ = name => root.querySelector(`[data-part="${name}"]`)
   const off = new AbortController(), { signal } = off
   let disposeView = () => {}
@@ -52,7 +61,7 @@ function run(root, tallQuery) {
     html.style.overflowAnchor = ''
     dispatchEvent(new Event('resize'))                            // scroll-linked animations measure again
   }
-  pin(true)
+  if (!fixed) pin(true)
   const end = () => { off.abort(); disposeView(); pin(false); delete root.dataset.live; delete root.dataset.story; delete root.dataset.gone; delete root.dataset.landed; delete root.dataset.one; $('page').removeAttribute('style'); for (const v of VARS) root.style.removeProperty(v); root.querySelectorAll('.hero-spot').forEach(b => ['style', 'data-far', 'data-hot'].forEach(a => b.removeAttribute(a))); $('controls').hidden = $('hint').hidden = true }
   build().catch(e => { if (!signal.aborted) { console.warn('3D scale unavailable, keeping the still picture', e); end() } })
   return end
@@ -159,7 +168,7 @@ function run(root, tallQuery) {
       return mat
     }
     const glowAmount = { value: 1 }, lit = { value: 0 }
-    const spots = [$('spot-value'), $('spot-sources')]            // left pan first
+    const spots = [$('spot-value'), $('spot-sources')].filter(Boolean)   // left pan first; a page view has none
     const metal = (k, ao) => extend(new THREE.MeshStandardMaterial({ metalness: 1, roughness: .3 }), k, 'float grime;', `
       grime=lin(vAo.x,.30,.9)*mix(.45,1.,lin(fbm(vP*22.),.32,.58));
       vec3 lo=mix(vec3(.045,.027,.013),vec3(.020,.013,.007),vAo.w),hi=mix(vec3(.57,.388,.168),vec3(.128,.086,.04),vAo.w);
@@ -242,12 +251,14 @@ function run(root, tallQuery) {
     if (signal.aborted) return
     const pageCanvas = $('page'); drawPage(pageCanvas)
     const sheetMesh = makeSheet(pageCanvas), slab = makeSlab()
-    const weights = makeWeights(() => metal(1, true), 0)
-    const extras = [[world, slab], [hang[1], sheetMesh], ...weights.flatMap(w => [[hang[1], w.group], [hang[1], w.under]])]   // added once the scale is up
+    const weights = makeWeights(() => metal(1, true), 0, !!fixed)     // a page's weights carry no names
+    const extras = fixed ? [] : [[world, slab], [hang[1], sheetMesh], ...weights.flatMap(w => [[hang[1], w.group], [hang[1], w.under]])]   // added once the scale is up
+    if (fixed) world.add(slab)                                   // a page view starts on the slab, without writing
+    if (fixed?.shot === 'weights') for (const w of weights) hang[1].add(w.group, w.under)
 
     // ---- size: reproduce the same crop as the pictures
     let quality = 0, view, W = 1, H = 1, settled = 0, arm = 180
-    const pads2d = [$('pressL'), $('pressR')]
+    const pads2d = [$('pressL'), $('pressR')].filter(Boolean)
     // where the hanger pivots are at a given beam tilt, and the shots, worked out once per size
     const pivot = (side, tilt) => V(side * .6 * Math.cos(tilt) + .0095 * Math.sin(tilt), .8 + side * .6 * Math.sin(tilt) - .0095 * Math.cos(tilt), 0)
     const from3 = (yaw, pitch) => V(Math.sin(yaw * UP) * Math.cos(pitch * UP), Math.sin(pitch * UP), Math.cos(yaw * UP) * Math.cos(pitch * UP))
@@ -267,13 +278,31 @@ function run(root, tallQuery) {
       for (const end of [-1, 1]) for (const [x, z] of [[.275, 0], [-.275, 0], [0, .275], [0, -.275]]) scalePoints.push(pivot(end, 0).add(V(x, -.56, z)))
       // close on the paper pan and the end of the beam; the camera holds still, so the pan is seen to sink
       const closePoints = [pivot(1, LOW).add(V(.3, -.56, 0)), pivot(1, LOW).add(V(-.3, -.56, 0)), pivot(1, 0).add(V(0, -.6, .3)), pivot(1, LOW).add(V(0, -.03, 0))]
+      const amberPoints = [V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt))
       shots = {
         opening,
         page: fit(SHEET.map(p => V(...p).add(paperAt)), from3(0, 68), .36, side ? box(.43, .98, .12, .9) : box(.03, .97, .34, .84), W, H),
         close: fit(closePoints, from3(0, 27), 2.2, side ? box(.48, .97, .1, .94) : box(.03, .97, .46, .92), W, H),
         weigh: fit(scalePoints, from3(0, 15), 4, side ? box(.38, .99, .1, .93) : box(.015, .985, .54, .9), W, H),
-        value: fit([V(-.17, -.13, 0), V(.17, -.13, 0), V(-.17, .24, 0), V(.17, .24, 0)].map(p => p.add(amberAt)), from3(-6, 14), 1.5, side ? box(.35, .62, .2, .86) : box(.14, .86, .24, .59), W, H),
+        value: fit(amberPoints, from3(-6, 14), 1.5, side ? box(.35, .62, .2, .86) : box(.14, .86, .24, .59), W, H),
       }
+      if (fixed) holdShot(scalePoints, amberPoints)
+    }
+    // a page view's shot. It is framed inside the page's still (16:9 covering the screen beside the words, a square
+    // contained in the room under them), so the live scale lands exactly on the picture it replaces
+    const holdShot = (whole, amber) => {
+      const wide = view === 'wide', [sw, sh] = wide ? [16, 9] : [1, 1], u = (wide ? Math.max : Math.min)(W / sw, H / sh)
+      const box = ([x0, x1, y0, y1]) => [x0, x1].map(x => (W - sw * u) / 2 + sw * u * x).concat([y0, y1].map(y => (H - sh * u) / 2 + sh * u * y))
+      const pan = end => [[.275, 0], [-.275, 0], [0, .275], [0, -.275], [0, 0]].map(([x, z]) => pivot(end, 0).add(V(x, x || z ? -.56 : -.61, z)))
+      const at = (x, y, z) => pivot(1, 0).add(V(x, y, z))
+      const [subject, dir, dist, framed] = {
+        amber: [pan(-1), from3(-6, 14), 1.5, wide ? amber : [...pan(-1), pivot(-1, 0)]],
+        weights: [[...pan(1), ...SEATS.map(([x, y, z]) => at(x, y + WEIGHT.h, z))], from3(0, 20), 1.8],
+        beam: [whole, from3(-32, 17), 4.6],
+        paper: [[...pan(1), at(-.15, -.44, -.1), at(.15, -.44, .1)], from3(16, 36), 1.3],
+      }[fixed.shot]
+      shots.value = fit(framed ?? subject, dir, dist, box(wide ? fixed.side : [.06, .94, .12, .9]), W, H)
+      shots.subject = subject
     }
     const shoot = () => {
       const s = told
@@ -297,7 +326,7 @@ function run(root, tallQuery) {
       const dpr = Math.min(devicePixelRatio, [2, 1.25, 1, 1][quality], Math.max(1, Math.sqrt(2.6e6 / (W * H))))   // big sharp screens start at a size most graphics chips can trace
       gl.setPixelRatio(dpr); gl.setSize(W, H, false); pillars.resize(W, H)
       const f = quality ? .35 : .5; rt.setSize(Math.ceil(W * dpr * f), Math.ceil(H * dpr * f)); for (const t of [now2d, ...sum]) t.setSize(canvas.width, canvas.height)
-      arm = V(.6, .29, 0).project(cam).x * W / 2                 // drag this far to turn one radian
+      arm = fixed ? Math.min(W, 600) / 3 : V(.6, .29, 0).project(cam).x * W / 2   // drag this far to turn one radian
       pads2d.forEach((b, i) => { const p = V(i ? .6 : -.6, .29, 0).project(cam), r = V((i ? .6 : -.6) + .3, .29, 0).project(cam)
         b.style.left = (p.x * .5 + .5) * 100 + '%'; b.style.top = (.5 - p.y * .5) * 100 + '%'; b.style.width = b.style.height = (r.x - p.x) * W + 'px' })
       shoot(); hall()
@@ -306,15 +335,20 @@ function run(root, tallQuery) {
 
     // ---- drawing: only while something moves
     let running = false, looping = false, last = 0, seen = true, hot = 0, slow = 0, count = 0
-    let ready = false, p = 0, goal = 0, kept = null, rolled = 0, told = story(0)
+    // a page view is one shot held still (shoot() ends on shots.value), with the visitor still free to turn it
+    const look = fixed && VIEWS[fixed.shot]
+    const held3d = fixed && { ...story(0), front: 0, away: 1, toPage: 1, toWeigh: 1, toWide: 1, toValue: 1, glow: look.glow, hall: .3 }
+    const rest = held3d ? held3d.glow : 1, axis = fixed && V(...look.axis)
+    let ready = false, p = 0, goal = 0, kept = null, rolled = 0, told = held3d || story(0)
     const pose = () => {
       const s = told, k = s.front, was = kept ?? move                 // the story starts from however the visitor left it
       const turn = kept ? Math.atan2(Math.sin(kept.turn), Math.cos(kept.turn)) : move.turn, tilt = was.tilt + (s.tilt - was.tilt) * k
-      table.rotation.set(was.tip * (1 - k), turn * (1 - k), 0); beam.rotation.z = tilt
+      table.rotation.set(fixed ? 0 : was.tip * (1 - k), turn * (1 - k), 0); beam.rotation.z = tilt
+      if (fixed) table.position.copy(axis).applyQuaternion(table.quaternion).negate().add(axis)     // turns about what the page looks at, so it stays in frame
       hang.forEach((h, i) => h.rotation.set(was.swing[i][0] * (1 - k), 0, -tilt + was.swing[i][1] * (1 - k) + (i ? s.sway : 0)))
       if (kept) { glowAmount.value = s.glow; lit.value = 0 }
       else {
-        glowAmount.value += ((hot === -1 ? 1.3 : 1) - glowAmount.value) * .12
+        glowAmount.value += (rest + (hot === -1 ? .3 : 0) - glowAmount.value) * .12
         lit.value += ((hot === 1 ? .14 : 0) - lit.value) * .12
       }
       glow.intensity = .55 * glowAmount.value; part.Paper.material.emissiveIntensity = lit.value
@@ -324,7 +358,7 @@ function run(root, tallQuery) {
       sheetMesh.material.color.setRGB(.89 + .91 * near, .79 + 1.05 * near, .63 + 1.32 * near)
       slab.material.forEach(m => m.opacity = s.away); slab.visible = s.away > 0
       weights.forEach((w, i) => {
-        const at = weightAt(i, (kept ? p : 0) * length)
+        const at = fixed?.shot === 'weights' ? { x: SEATS[i][0], y: SEATS[i][1], z: SEATS[i][2], show: 1 } : weightAt(i, (kept ? p : 0) * length)
         w.group.visible = w.under.visible = at.show > 0
         w.group.position.set(at.x, at.y, at.z); w.under.position.set(at.x, SEATS[i][1] + .0002, at.z)
         w.fade(at.show); w.under.material.opacity = at.show * Math.max(0, 1 - (at.y - SEATS[i][1]) * 7)
@@ -393,7 +427,7 @@ function run(root, tallQuery) {
       if (!running) return
       if (!kept) move.advance(Math.min(ms / 1000, .05))
       stats.frames++
-      const quiet = kept ? !moved : move.still && Math.abs(glowAmount.value - (hot === -1 ? 1.3 : 1)) < .004 && Math.abs(lit.value - (hot === 1 ? .14 : 0)) < .002
+      const quiet = kept ? !moved : move.still && Math.abs(glowAmount.value - rest - (hot === -1 ? .3 : 0)) < .004 && Math.abs(lit.value - (hot === 1 ? .14 : 0)) < .002
       if (quiet) { if (quality > 2 ? (draw(true), true) : refine()) { running = false; stats.refined = true } return }
       stats.refined = false; draw()
       if (ms > 0 && ms < 400) { stats.ms = stats.ms * .92 + ms * .08; count++; slow = ms > 30 ? slow + ms / 30 : Math.max(0, slow - 1) }
@@ -410,6 +444,7 @@ function run(root, tallQuery) {
     // ---- the story follows the scroll; 0 is the opening, 1 the end of the pinned stretch
     let length = SCREENS
     const scrolled = () => {
+      if (fixed) return loop()
       const run = root.offsetHeight - innerHeight, top = -root.getBoundingClientRect().top
       length = Math.max(1, run - 16) / innerHeight
       // one "sample data" label at a time: the story's steps aside once the next section's is on screen
@@ -419,6 +454,7 @@ function run(root, tallQuery) {
       loop()
     }
     const advance = () => {
+      if (fixed) return                                           // a page view holds its shot, on screen or off
       told = story(p * length)
       for (const [name, v] of [['words', told.words], ['away', told.away], ['dim', told.dim], ['range', told.range], ['sample', told.sample], ['hall', told.hall], ['edge', told.edge], ...told.captions.map((o, i) => [`c${i + 1}`, o])])
         root.style.setProperty(`--${name}`, v.toFixed(3))
@@ -434,7 +470,11 @@ function run(root, tallQuery) {
     }
     // where the two ends of the beam are on screen, amber's first: the checks read the tilt as a visitor sees it
     const ends = () => [-.6, .6].map(x => { const q = beam.localToWorld(V(x, 0, 0)).project(cam); return [(q.x * .5 + .5) * W, (.5 - q.y * .5) * H] })
-    const stats = window.scaleStats = { ends, frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get story() { return told },
+    // the box on screen around what a page view shows, [left, top, right, bottom] in the window
+    const subject = () => { const b = canvas.getBoundingClientRect(), at = shots.subject.map(q => q.clone().applyMatrix4(table.matrixWorld).project(cam))
+      const xs = at.map(q => b.left + (q.x * .5 + .5) * b.width), ys = at.map(q => b.top + (.5 - q.y * .5) * b.height)
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }
+    const stats = window.scaleStats = { ends, subject, frames: 0, ms: 16, refined: false, move, get quality() { return quality }, get running() { return running }, get looping() { return looping }, get p() { return p }, get story() { return told },
       get pose() { return [table.rotation.x, table.rotation.y, beam.rotation.z, ...hang.map(h => h.rotation.z), ...weights.flatMap(w => [+w.group.visible, ...w.group.position.toArray()])] }, get camera() { return [...cam.position.toArray(), ...cam.quaternion.toArray(), ...cam.projectionMatrix.elements] }, get triangles() { return gl.info.render.triangles } }
 
     // ---- pointer: sideways drag turns, a press on a pan tips. Vertical swipes stay with the page.
@@ -476,7 +516,7 @@ function run(root, tallQuery) {
       move.turnBy(dx / arm, dy / arm * .3); $('turn').value = wrap(move.turnTo); canvas.classList.add('turning'); used(); wake()
     })
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(canvas, n, e => e.pointerId === held && drop(e))
-    on(canvas, 'click', () => { if (pick) spots[pick < 0 ? 0 : 1].click(); pick = 0 })
+    on(canvas, 'click', () => { if (pick) spots[pick < 0 ? 0 : 1]?.click(); pick = 0 })
     on(canvas, 'pointerleave', () => hover(0))
     on(canvas, 'contextmenu', e => e.preventDefault())
     spots.forEach((b, i) => on(b, 'click', () => { move.pressPan(i ? 1 : -1); move.release(); used(); wake() }))   // the pan dips as the panel opens

@@ -1,0 +1,32 @@
+/* The tool pages. The words and the scale share the first screen: one above the other, or side by side on wide screens,
+   so the words never lie on the metal. */
+.opening { position: relative; display: flex; flex-direction: column; height: 100svh; min-height: 22rem; overflow: hidden; }
+.view { position: relative; order: 2; flex: 1; min-height: 0; mask-image: linear-gradient(transparent, #000 9%); }
+/* .hero (hero.css) is sticky for the story; here it simply fills the view */
+.view .hero { position: absolute; inset: 0; height: auto; top: 0; container-type: size; }
+.view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+/* under the words the live scale fits a centred square; the still is that square with 250/900 more above and below, at the same size */
+.view .view-still img { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: 100cqmin; height: 155.6cqmin; max-width: none; }
+/* fades in only: when the 3D stops, its dead canvas paints white and has to go at once */
+.view-live { position: absolute; inset: 0; opacity: 0; }
+.view[data-live] .view-live { opacity: 1; transition: opacity 0.9s; }
+.view[data-live] .view-still { visibility: hidden; transition: visibility 0s 0.9s; }
+.view .view-live [data-part='hall'] { display: none; }
+.view-live [data-part='pillars'] { opacity: 0.3; filter: blur(2px); }
+.view-controls input { position: absolute; z-index: 2; left: 50%; bottom: 2.75rem; translate: -50%; width: min(16rem, 70vw); height: 2.75rem; opacity: 0; accent-color: var(--color-amber); }
+.view-controls input:focus-visible { opacity: 1; }
+.view-hint { position: absolute; inset: auto 0 1rem; text-align: center; font-size: 0.875rem; color: var(--color-soft); pointer-events: none; }
+.view-hint.done { opacity: 0; }
+.opening-words { position: relative; z-index: 1; padding: 6rem 1.25rem 0; text-align: center; pointer-events: none; }
+.opening-words h1 { font-size: clamp(2.6rem, 12vw, 6rem); color: var(--color-ivory); }
+@media (min-width: 640px) and (min-aspect-ratio: 3/2) {
+  .view { position: absolute; inset: 0; mask-image: linear-gradient(to right, transparent 40%, #000 49%); }
+  .view .view-still img { inset: 0; translate: none; width: 100%; height: 100%; }
+  .opening-words { position: absolute; inset: 0 auto 0 0; width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 5rem 0 2rem 5%; text-align: left; }
+  .opening-words h1 { font-size: clamp(2.6rem, min(6.2vw, 15vh), 8rem); }
+  .opening-words .lede { margin-inline: 0; text-align: left; }
+}
+.page h2 { color: var(--color-ivory); }
+.page-section { max-width: 72rem; margin: auto; padding: 8rem 1.25rem; }
+.page-title { font-size: clamp(2.6rem, 6vw, 5.5rem); }
+.page-shot { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid #333; }

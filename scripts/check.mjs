@@ -513,7 +513,7 @@ for (const width of [1024, 1440, 1920]) {
   await dialog.waitFor({ state: 'detached' }).catch(() => {})
   assert.equal(await dialog.count(), 0)
   assert.equal(await menu.evaluate((e) => e === document.activeElement), true, 'focus returns to menu button')
-  for (const name of ['why it matters', 'the comps page', 'precedent deals', 'questions', 'try the demo']) {
+  for (const name of ['why it matters', 'the comps page', 'sample deals', 'questions', 'try the demo']) {
     await menu.click()
     await dialog.getByRole('link', { name }).click()
     assert.equal(await dialog.count(), 0, `menu closes after ${name}`)
