@@ -57,7 +57,7 @@ Toast's value per share on EV/Revenue, with share prices typed in for 24 Decembe
 | ---: | ---: | ---: |
 | $24.44 | **$33.25** | $43.66 |
 
-The range runs from the peers' lower quartile to their upper quartile. The share price that day was $34.37. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list, Marqeta and BILL, were left out by hand.
+The range runs from the peers' lower quartile to their upper quartile. The share price that day was $34.37. Five peers were counted: Flywire, Block, Agilysys, Shift4 and PAR. Two more on the list were left out. BILL is being bought, so its price follows the offer. Marqeta mainly provides card issuing technology, while Toast sells point of sale, software and payments to restaurants. It was judged by hand to be the loosest business match before any share prices were entered, although the Peer Finder scored it highest of the seven. With Marqeta included, the value would be $30.88 and the range $24.01 to $40.47.
 
 **This is one test, not proof of accuracy.** Some figures behind it still carry warnings and no person has reviewed them.
 
