@@ -1,6 +1,6 @@
 /** Figures, their NA reasons and the Source Trail panel, shared by Valuation and Precedent Deals. No maths here. */
 import { Fragment } from 'react'
-import { type Citation, type Figure, type Input, type Metric } from './api.ts'
+import { DEMO, type Citation, type Figure, type Input, type Metric } from './api.ts'
 import { byColour, capital, flagLine, reason, REASONS, words } from './flags.ts'
 
 export { capital, reason, words }
@@ -57,7 +57,7 @@ function Source({ citation: c, company }: { citation: Citation; company?: string
   const period = c.period_end ? `${c.period_start ? `${c.period_start} to ` : 'at '}${c.period_end}`
     : c.filing_period_end ? `the filing’s period ends ${c.filing_period_end}` : MISSING
   const rows: [string, string][] = typed
-    ? [['Source', 'entered by you'], ['Date', c.price_date ?? MISSING], ['Note', c.note ?? MISSING]]
+    ? [['Source', DEMO ? 'typed by hand' : 'entered by you'], ['Date', c.price_date ?? MISSING], ['Note', c.note ?? MISSING]]
     : [['Company', company ?? MISSING], ['Period', period], ['Filing', c.form ? `${c.form} filed ${c.filed_date}` : MISSING],
        ['Tag or quote', [c.xbrl_tag, c.label].filter(Boolean).join(' · ') || MISSING], ['Accession number', c.accession_number ?? MISSING]]
   return (

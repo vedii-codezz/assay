@@ -1,6 +1,7 @@
 /** The app's sidebar and which screen is shown: ?view=home|new|peers|deals|valuation, with ?screen= for a saved screen. */
 import { useEffect, useState } from 'react'
 import { Logo } from '../ui.tsx'
+import { DEMO } from './api.ts'
 import { Home } from './Home.tsx'
 import { Link } from './parts.tsx'
 import { PeerFinder } from './PeerFinder.tsx'
@@ -11,7 +12,11 @@ const TITLES = { home: 'Home', peers: 'Peer Finder', deals: 'Precedent Deals', v
 const PAGE_TITLES = { ...TITLES, new: 'New screen' }
 
 export function App() {
-  const [search, setSearch] = useState(location.search)
+  const [search, setSearch] = useState(() => {
+    // the demo opens on the saved valuation, not on Home
+    if (DEMO && !location.search) history.replaceState(null, '', `${location.pathname}?screen=1&view=valuation`)
+    return location.search
+  })
   const [unsaved, setUnsaved] = useState(false)
   useEffect(() => {
     const back = () => setSearch(location.search)
@@ -43,11 +48,13 @@ export function App() {
   )
 
   return (
+    <>
+    {DEMO && <p className="border-b border-amber px-4 py-2 text-center text-sm text-amber">Demo with saved data. Share prices from 24 December 2026. Not investment advice.</p>}
     <div className="min-h-dvh md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
       <header className="border-line px-4 py-3 md:border-r md:py-6">
         <a href="/" className="flex min-h-11 items-center" aria-label="ASSAY home page"><Logo /></a>
         <nav aria-label="Screens" className="mt-2 flex flex-wrap gap-x-5 text-sm md:mt-8 md:flex-col">
-          {item(location.pathname, 'home')}
+          {item(DEMO ? '?view=home' : location.pathname, 'home')}
           {item(current ? `?screen=${current}` : '?view=peers', 'peers')}
           {item(current ? `?screen=${current}&view=deals` : '?view=deals', 'deals')}
           {unsaved ? <span className="flex min-h-11 items-center text-[#8a8a8a]">Valuation (peers not saved yet)</span>
@@ -55,7 +62,8 @@ export function App() {
         </nav>
       </header>
       <main className="min-w-0 px-4 py-6 lg:px-8">
-        {view === 'home' ? <Home onGo={go} />
+        {DEMO && view === 'new' ? <p className="max-w-3xl border border-line p-4 text-sm">New screens need the server, so the demo has only the saved one.</p>
+          : view === 'home' ? <Home onGo={go} />
           : view === 'new' || (view === 'peers' && screen) ? (
             <PeerFinder id={view === 'new' ? null : screen} onOpen={(id) => go(`?screen=${id}`)}
               onValue={() => go(`?screen=${screen}&view=valuation`)} onUnsaved={setUnsaved} />
@@ -69,12 +77,13 @@ export function App() {
                 <p>{TITLES[view]} works from a saved screen. Open one from Home, or start a new one.</p>
                 <span className="mt-3 flex flex-wrap gap-3">
                   <Link to={location.pathname} onGo={go} className="box-btn !min-h-11">go to Home</Link>
-                  <Link to="?view=new" onGo={go} className="box-btn !min-h-11">New screen</Link>
+                  {!DEMO && <Link to="?view=new" onGo={go} className="box-btn !min-h-11">New screen</Link>}
                 </span>
               </div>
             </div>
           )}
       </main>
     </div>
+    </>
   )
 }

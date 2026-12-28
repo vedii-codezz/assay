@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Modal } from '../ui.tsx'
-import { api, type Candidates, type Company, type Filters, type Peer, type Screen, type Selected } from './api.ts'
+import { api, DEMO, type Candidates, type Company, type Filters, type Peer, type Screen, type Selected } from './api.ts'
 import { Successor, warning } from './company.tsx'
 
 const FIELD = 'min-h-11 w-full border border-[#444] bg-black px-3 text-sm'
-const SMALL = 'min-h-8 border px-2 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11'
+const SMALL = 'min-h-8 border px-2 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11 disabled:opacity-50'
 
 const replacedBy = (c: Company) => c.successor && `${c.ticker} · now ${c.successor.name}, per 8-K12B filed ${c.successor.filed_date}`
 
@@ -27,7 +27,7 @@ export function PeerFinder({ id, onOpen, onValue, onUnsaved }: Props) {
       {error && <p role="alert" className="mb-4 border border-amber p-3 text-sm text-amber">{error}</p>}
       {id ? <Finder key={id} id={id} filters={filters} onError={setError} onValue={onValue} onUnsaved={onUnsaved} /> : <Setup filters={filters} onCreated={onOpen} onError={setError} />}
       <p className="mt-10 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-soft">
-        Searches only the {filters?.companies ?? ''} companies downloaded to this computer, not every US company. Not built
+        Searches only {DEMO ? 'the' : ''} {filters?.companies ?? ''} companies {DEMO ? 'downloaded for this screen' : 'downloaded to this computer'}, not every US company. Not built
         yet: size filter.
       </p>
     </>
@@ -77,7 +77,7 @@ function Pick({ label, value, options, onChange }: { label: string; value: strin
   return (
     <label className="sample block min-w-0">
       {label}
-      <select aria-label={label} className={`${FIELD} mt-2 tracking-normal normal-case text-white`} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={label} disabled={DEMO} className={`${FIELD} disabled:opacity-50 mt-2 tracking-normal normal-case text-white`} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Any</option>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
@@ -269,6 +269,7 @@ function Finder({ id, filters, onError, onValue, onUnsaved }: FinderProps) {
       </div>
       <FilterFields filters={filters} sic={screen.sic_codes[0] ?? ''} state={screen.states[0] ?? ''}
         onSic={(v) => filter('sic_codes', v)} onState={(v) => filter('states', v)} />
+      {DEMO && <p className="text-sm text-soft">This is the saved search. Filters, changing the picks and adding peers are off: the demo has no server.</p>}
       <p className="flex flex-wrap justify-between gap-2 text-sm" aria-live="polite">
         <span data-testid="searched">{found ? `Searching ${found.searched} companies` : 'Searching…'}</span>
         <span><span data-testid="selected">{included} included</span> <span className="text-soft">{saved}</span></span>
@@ -291,9 +292,11 @@ function Finder({ id, filters, onError, onValue, onUnsaved }: FinderProps) {
           <PeerTable caption="Your other picks" rows={others} picks={picks} onChoose={choose} onWhy={setWhy} />
         </section>
       )}
-      <div className="max-w-xl">
-        <CompanySearch label="Add a peer by hand" onPick={addByHand} onError={onError} />
-      </div>
+      {!DEMO && (
+        <div className="max-w-xl">
+          <CompanySearch label="Add a peer by hand" onPick={addByHand} onError={onError} />
+        </div>
+      )}
       <Modal className="panel" open={!!why} onClose={() => setWhy(undefined)} label="Why this peer">
         {why && <WhyPanel peer={why} subject={subject} onClose={() => setWhy(undefined)} />}
       </Modal>
@@ -333,7 +336,7 @@ function PeerTable({ caption, rows, ranked, picks, onChoose, onWhy }: {
                     {ranked && <span className="w-6 text-soft">{i + 1}</span>}
                     {([[true, 'in', 'Include'], [false, 'out', 'Exclude']] as const).map(([value, text, label]) => (
                       <button key={text} className={`${SMALL} ${pick === value ? 'border-amber text-amber' : 'border-[#555]'}`}
-                        aria-pressed={pick === value} aria-label={`${label} ${p.name}`} onClick={() => onChoose(p, value)}>
+                        aria-pressed={pick === value} disabled={DEMO} aria-label={`${label} ${p.name}`} onClick={() => onChoose(p, value)}>
                         {text}
                       </button>
                     ))}

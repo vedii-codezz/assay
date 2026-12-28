@@ -46,6 +46,7 @@ export function Demo() {
       <p className="lede">
         {top > cutoff ? 'Change the average and watch one outlier matter more, or less.' : 'No peer stands far apart on this multiple, so the averages sit close.'}
       </p>
+      <a href="/demo" className="box-btn mt-8">Try the demo with real data: Toast</a>
       <p className="sample mt-8">Sample data</p>
       <p className="mt-3 text-sm text-soft">{subjectLine}</p>
 

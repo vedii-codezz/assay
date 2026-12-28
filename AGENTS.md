@@ -14,7 +14,7 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `npm run dev` | Dev server |
 | `npm run build` | Type-check and build |
 | `npm run preview -- --port 4317` | Serve the build |
-| `npm test` | Valuation maths and flag colour tests |
+| `npm test` | Valuation maths, flag colours, the demo's saved figures |
 | `.venv/bin/python -m api.load` | Downloaded 10-Ks into `data/assay.db` (venv from `api/requirements.txt`) |
 | `.venv/bin/uvicorn api.main:app` | Peer Finder API, and the built site at :8000 |
 | `python3 -m unittest discover -s api -t .` | Backend tests (no network); use `.venv/bin/python` to include the API tests |
@@ -22,6 +22,8 @@ Read [docs/SPEC.md](docs/SPEC.md) and [docs/TASKS.md](docs/TASKS.md) before star
 | `node scripts/check.mjs` | Browser checks; screenshots in `shots/` |
 | `node scripts/check-frontend.mjs` | Browser check of the app shell, Home and Valuation's states; needs the preview, not the API |
 | `node scripts/check-app.mjs` | Peer Finder browser check; needs the preview and the API on a copy of the database (`ASSAY_DB`), or its test screens appear on Home |
+| `node scripts/check-demo.mjs` | Browser check of `/demo`; needs the preview and no API |
+| `.venv/bin/python -m scripts.export_demo DB XLSX` | Refresh the demo's saved data in `public/demo/` |
 | `node scripts/check-deals.mjs` | Precedent Deals browser check; needs the built API |
 | `.venv/bin/python -m scripts.check_export` | Excel Export against the app, recalculated in LibreOffice; needs `ASSAY_DB` on a copy |
 | `python3 scripts/research/deals.py` | Rebuild the deals' names, dates and filing links from cached proxies |

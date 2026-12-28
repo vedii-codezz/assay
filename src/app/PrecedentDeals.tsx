@@ -1,11 +1,11 @@
 /** The Precedent Deals screen: the researched deals, read only. It only shows what the API calculated. */
 import { useCallback, useState } from 'react'
 import { Modal } from '../ui.tsx'
-import { api, type Deal, type Deals, type Figure, type Metric } from './api.ts'
+import { api, DEMO, type Deal, type Deals, type Figure, type Metric } from './api.ts'
 import { BTN, Flags, SourceTrail, Value, type Item, type Open } from './figures.tsx'
 import { Failed, Loading, useLoad } from './parts.tsx'
 
-const FIELD = 'min-h-11 border border-[#444] bg-black px-2 text-sm text-white'
+const FIELD = 'min-h-11 border border-[#444] bg-black px-2 text-sm text-white disabled:opacity-50'
 const MULTIPLES = [['ev_revenue', 'EV/Revenue'], ['ev_ebitda', 'EV/EBITDA']] as const
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -43,11 +43,12 @@ export function PrecedentDeals() {
       </div>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="grid gap-1"><span className="sample">Announced from</span>
-          <input type="date" className={FIELD} value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input type="date" className={FIELD} value={from} disabled={DEMO} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <label className="grid gap-1"><span className="sample">to</span>
-          <input type="date" className={FIELD} value={to} onChange={(e) => setTo(e.target.value)} />
+          <input type="date" className={FIELD} value={to} disabled={DEMO} onChange={(e) => setTo(e.target.value)} />
         </label>
+        {DEMO && <p className="text-soft">Date filters are off: the demo can’t recalculate the averages.</p>}
         {(from || to) && <button className={BTN} onClick={() => { setFrom(''); setTo('') }}>show all dates</button>}
       </div>
 

@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/app", "destination": "/demo", "permanent": false },
+    { "source": "/app.html", "destination": "/demo", "permanent": false }
+  ]
+}

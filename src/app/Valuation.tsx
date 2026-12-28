@@ -1,7 +1,7 @@
 /** The Valuation screen. It only shows what the API calculated: no maths here. */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Modal } from '../ui.tsx'
-import { api, type Figure, type Input, type Method, type Metric, type Price, type Row, type Valued } from './api.ts'
+import { api, DEMO, type Figure, type Input, type Method, type Metric, type Price, type Row, type Valued } from './api.ts'
 import { Successor, warning } from './company.tsx'
 import { BTN, capital, Flags, reason, show, SourceTrail, Value, words, type Item, type Open } from './figures.tsx'
 import { Failed, Link, Loading } from './parts.tsx'
@@ -47,6 +47,9 @@ function PriceEntry({ companyId, name, price, labelled, onSaved, onError }: {
     void send('POST', { price_date: data.get('date'), close: Number(data.get('close')), note: data.get('note') })
   }
 
+  if (DEMO) {
+    return <p className="text-left text-sm whitespace-nowrap">{price ? <>{show(price.close, 'USD/shares')} · {price.price_date}{labelled && <span className="text-soft"> · typed by hand</span>}</> : 'no price saved'}</p>
+  }
   if (price && !editing) {
     return (
       <p className="flex items-center gap-2 text-left text-sm whitespace-nowrap">
@@ -239,12 +242,23 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         <div className="min-w-0">
           <h1 className="font-serif text-5xl break-words">{out.screen.name}</h1>
           <p className="mt-2 max-w-3xl text-sm text-soft">
-            Valuation of {subject.name.replace(/\.$/, '')}. Financials are the last twelve months from SEC filings; share prices are the ones you type.
+            Valuation of {subject.name.replace(/\.$/, '')}. Financials are the last twelve months from SEC filings; share prices {DEMO ? 'were typed in by hand' : 'are the ones you type'}.
             Every figure built from them needs review until a person checks it.
           </p>
         </div>
-        <a className="box-btn" href={`/api/v1/screens/${id}/export.xlsx?metric=${out.metric}&average_method=${out.average_method}`} download>Export to Excel</a>
+        {DEMO ? <a className="box-btn" href="/demo/assay-toast-valuation.xlsx" download>Download Excel (saved $33.25 version)</a>
+          : <a className="box-btn" href={`/api/v1/screens/${id}/export.xlsx?metric=${out.metric}&average_method=${out.average_method}`} download>Export to Excel</a>}
       </div>
+      {DEMO && (
+        <div className="border border-line p-3">
+          <p className="text-sm text-soft">Value per share from {metricName}, {method.toLowerCase()}</p>
+          <p data-testid="headline" className="flex flex-wrap items-baseline gap-x-4">
+            <span className="font-serif text-4xl text-amber">{show(out.implied_value_per_share.value, 'USD/shares')}</span>
+            <span>range {show(out.range_low.value, 'USD/shares')} to {show(out.range_high.value, 'USD/shares')}</span>
+          </p>
+          <p className="mt-1 text-xs text-soft">You can change the multiple, the average and which peers count. Editing prices and fetching from SEC are off: the demo has no server.</p>
+        </div>
+      )}
       <div className="flex flex-wrap gap-x-10 gap-y-3">
         <Choice label="Multiple" value={out.metric} options={METRICS} onChange={(v) => void change(`/screens/${id}`, 'PATCH', { metric: v })} />
         <Choice label="Average" value={out.average_method} options={METHODS} onChange={(v) => void change(`/screens/${id}`, 'PATCH', { average_method: v })} />
@@ -256,7 +270,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
         <table role="table" className="sheet val">
           <caption className="sr-only">Peers, their share prices and multiples</caption>
           <thead role="rowgroup">
-            <tr role="row">{['Company', 'Price, entered by you', 'Enterprise value', 'EV/Revenue', 'EV/EBITDA', 'P/E'].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
+            <tr role="row">{['Company', DEMO ? 'Price, typed by hand' : 'Price, entered by you', 'Enterprise value', 'EV/Revenue', 'EV/EBITDA', 'P/E'].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
           </thead>
           <tbody role="rowgroup">
             {out.rows.map((r: Row) => {
@@ -287,7 +301,7 @@ export function Valuation({ id, onGo }: { id: number; onGo: (to: string) => void
                     {r.needs_review.length > 0 && <span className="block text-xs">Needs review: {r.needs_review.map(words).join(', ')} unchecked</span>}
                     {!r.fetched && <Fetch companyId={c.company_id} name={c.name} configured={out.sec_configured} problem={r.data_problem} disabled={fetching} onSaved={load} onError={onError} />}
                   </th>
-                  <td role="cell" data-label="Price, entered by you" className="price"><PriceEntry companyId={c.company_id} name={c.name} price={r.price} onSaved={load} onError={onError} /></td>
+                  <td role="cell" data-label={DEMO ? 'Price' : 'Price, entered by you'} className="price"><PriceEntry companyId={c.company_id} name={c.name} price={r.price} onSaved={load} onError={onError} /></td>
                   {cell('Enterprise value', r.enterprise_value)}
                   {cell('EV/Revenue', r.ev_revenue, 'ev_revenue')}
                   {cell('EV/EBITDA', r.ev_ebitda)}

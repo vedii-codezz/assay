@@ -123,7 +123,13 @@ api/
   tests/
 ```
 
-`.vercelignore` keeps `api/` and the database out of the site deployment. A deployed copy therefore has no API. What the deployment serves at `/app` is unverified (the preview needs a login); without a `vercel.json` rewrite it may be a 404, with the screen at `/app.html` reporting that the API is not answering.
+`.vercelignore` keeps `api/` and the database out of the site deployment, so the public site has no API.
+
+### Online demo
+
+`/demo` (`demo/index.html`) is the app's own screens on saved API answers, read only. `src/app/api.ts` hands every call under `/demo` to `src/app/demo.ts`, which reads `public/demo/`. The server calculated every number there: one saved valuation for each multiple, average and set of included peers (1,152 for seven peers). `vercel.json` sends `/app` and `/app.html` to `/demo` on the public site only.
+
+To refresh it, export the screen to Excel in the app, then run `.venv/bin/python -m scripts.export_demo data/assay.db that-file.xlsx`, and update the figures in `src/app/demo.test.ts`, `scripts/check-demo.mjs` and the download's label. The script reads a copy of the database, needs the SEC data on disk, and stops if it finds a name, email, contact or file path. The price date in the banner is fixed text.
 
 ### Planned additions
 

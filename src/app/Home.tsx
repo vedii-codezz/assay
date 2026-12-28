@@ -1,4 +1,4 @@
-import { api, type SavedScreen } from './api.ts'
+import { api, DEMO, type SavedScreen } from './api.ts'
 import { Link, Failed, Loading, useLoad } from './parts.tsx'
 
 const listScreens = () => api<{ items: SavedScreen[] }>('/screens')
@@ -9,7 +9,7 @@ export function Home({ onGo }: { onGo: (to: string) => void }) {
     <div className="max-w-5xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-serif text-5xl">Home</h1>
-        <Link to="?view=new" onGo={onGo} className="box-btn">New screen</Link>
+        {DEMO ? <p className="text-sm text-soft">New screens are off: the demo has no server.</p> : <Link to="?view=new" onGo={onGo} className="box-btn">New screen</Link>}
       </div>
       <section aria-labelledby="saved">
         <h2 id="saved" className="mb-3 font-serif text-3xl">Saved screens</h2>
