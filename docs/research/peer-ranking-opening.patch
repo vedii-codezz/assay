@@ -1,0 +1,83 @@
+diff --git a/api/load.py b/api/load.py
+index 35bd439..b4d1bcf 100644
+--- a/api/load.py
++++ b/api/load.py
+@@ -200,7 +200,7 @@ def downloaded():
+             "cover": None if info.get("tickers") else cover_ticker(gzip.decompress(R.document(cik, newest).read_bytes()).decode("utf-8", "replace")),
+             "state": state or None,
+             "sic_code": c["sic"] or None, "sic_description": info.get("sicDescription") or None,
+-            "text": raw[acc], "counts": Counter(R.words(raw[acc], names, ordinary)),
++            "text": raw[acc], "counts": R.bag_of(raw[acc], names, ordinary),
+             "filing": {"accession": acc, "form": filing["form"], "filed": filing["filed"], "period": filing["report_date"],
+                        "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/{filing['document']}"},
+         })
+diff --git a/api/tests/test_ranking.py b/api/tests/test_ranking.py
+new file mode 100644
+index 0000000..1849429
+--- /dev/null
++++ b/api/tests/test_ranking.py
+@@ -0,0 +1,11 @@
++"""Which words of a description the Peer Finder ranks by. No network or database."""
++import unittest
++
++from api import load, research  # noqa: F401
++import peer_rank as R
++
++
++class Opening(unittest.TestCase):
++    def test_words_after_the_opening_are_not_counted(self):
++        text = "gauge " * 3000 + "laundering " * 100
++        self.assertEqual(R.bag_of(text, {}), {"gauge": R.FROZEN["opening"] // len("gauge ")})
+diff --git a/scripts/research/peer_rank.py b/scripts/research/peer_rank.py
+index 6ab75cd..448fa8f 100644
+--- a/scripts/research/peer_rank.py
++++ b/scripts/research/peer_rank.py
+@@ -27,7 +27,9 @@ MAX_DF = (0.1, 0.25, 0.5)           # words in more than this share of descripti
+ SIC_WEIGHT = (0.05, 0.1, 0.2, 0.4)  # added to the cosine, times the SIC match (0 to 1)
+ # Chosen on the development half: middle of the flat region (max_df 0.1-0.5, weight 0.05-0.1 all
+ # score 0.75-0.78 there), not the single best cell. The targets in peer-finder.md apply to "primary".
+-FROZEN = {"max_df": 0.25, "sic_weight": 0.1, "primary": "both"}
++# "opening" was added later, chosen on the same development half (peer-finder.md): a 10-K describes the business
++# first, then regulation whose words (aml, bsa, pci) make unlike companies look alike.
++FROZEN = {"max_df": 0.25, "sic_weight": 0.1, "primary": "both", "opening": 15000}
+ RESULT = OUT / "peer-final.json"
+ KEY_SHA256 = "d1d0daebbe3fd61c0c8a203d3e29cc22eb7f1fbe30141598df14e338592e1462"
+ 
+@@ -127,10 +129,15 @@ def corpus(companies):
+     return raw, name_list(companies, ordinary), ordinary
+ 
+ 
++def bag_of(text, names, ordinary=frozenset()):
++    """The words a description is ranked by: those in its opening."""
++    return Counter(words(text[:FROZEN["opening"]], names, ordinary))
++
++
+ def bags(companies):
+     """{accession: Counter of words}. An empty Item 1 stays, as an empty bag."""
+     raw, names, ordinary = corpus(companies)
+-    return {acc: Counter(words(text, names, ordinary)) for acc, text in raw.items()}
++    return {acc: bag_of(text, names, ordinary) for acc, text in raw.items()}
+ 
+ 
+ # ---- ranking
+@@ -375,6 +382,7 @@ def self_test():
+     assert sim["x"] > 0.9 and sim["y"] == 0
+     assert similarity(Counter(), {"x": Counter()}, 0.5) == {"x": 0}
+     s = summarise([(1, 2), (10, 40)])
++    assert bag_of("gauge " * 3000 + "bakery", {}) == {"gauge": 2500}  # 15,000 characters, nothing after
+     assert s["mean"] == 0.375 and abs(s["pooled"] - 11 / 42) < 1e-9 and s["largest_possible"] == 0.75
+     print("ok")
+ 
+diff --git a/scripts/research/peer_short.py b/scripts/research/peer_short.py
+index 41652d1..d960e63 100644
+--- a/scripts/research/peer_short.py
++++ b/scripts/research/peer_short.py
+@@ -41,7 +41,7 @@ def check():
+ def score():
+     pool, key = R.pool(), R.locked_key()
+     raw, names, ordinary = R.corpus(pool)
+-    bag = {acc: Counter(R.words(t, names, ordinary)) for acc, t in raw.items()}
++    bag = {acc: Counter(R.words(t, names, ordinary)) for acc, t in raw.items()}  # the whole text, as when it was run
+     short = {r["accession"]: Counter(R.words(r["description"], names, ordinary)) for r in R.read("peer-short.csv")}
+     max_df, weight = R.FROZEN["max_df"], R.FROZEN["sic_weight"]
+     rows = []
