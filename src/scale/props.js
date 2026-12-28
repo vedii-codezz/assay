@@ -80,8 +80,8 @@ const rim = () => new THREE.ShaderMaterial({
   fragmentShader: 'uniform float k;varying vec3 n,v;varying float up;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),4.)*(1.-up);gl_FragColor=vec4(vec3(1.8,1.2,.55)*f*k,0.);}',
 })
 
-/** brass() gives each weight its own copy of the scale's metal, so it can fade in. facing: which way the names look. */
-export function makeWeights(brass, facing) {
+/** brass() gives each weight its own copy of the scale's metal, so it can fade in. facing: which way the names look; blank leaves them off. */
+export function makeWeights(brass, facing, blank) {
   const { r, h } = WEIGHT
   const profile = [[0, 0], [.94, 0], [1, .03], [1, .09], [.93, .12], [.9, .14], [.9, .7], [.96, .72], [.93, .75], [.62, .8], [.3, .82], [.26, .86], [.42, .9], [.42, .96], [.25, 1], [0, 1]]
   const body = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x * r, y * h)), 48)
@@ -101,12 +101,12 @@ export function makeWeights(brass, facing) {
     // fading by blend state alone: marking it transparent would compile the whole tracing shader again
     Object.assign(metal.material, { blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
       blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneMinusConstantAlphaFactor, blendAlpha: 1 })
-    const name = new THREE.Mesh(band, new THREE.MeshBasicMaterial({ map: engraving(c.name.split(' ')[0]), transparent: true, depthWrite: false }))
-    name.position.y = h * .42; name.renderOrder = 2
+    const name = blank ? null : new THREE.Mesh(band, new THREE.MeshBasicMaterial({ map: engraving(c.name.split(' ')[0]), transparent: true, depthWrite: false }))
+    if (name) { name.position.y = h * .42; name.renderOrder = 2; group.add(name) }
     const edge = new THREE.Mesh(body, rim()); edge.renderOrder = 3
-    group.add(metal, name, edge)
+    group.add(metal, edge)
     const under = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false }))
-    return { group, under, fade: o => { metal.material.blendAlpha = name.material.opacity = edge.material.uniforms.k.value = o } }
+    return { group, under, fade: o => { metal.material.blendAlpha = edge.material.uniforms.k.value = o; if (name) name.material.opacity = o } }
   })
 }
 

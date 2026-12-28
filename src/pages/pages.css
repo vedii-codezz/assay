@@ -1,8 +1,11 @@
-/* The tool pages. The scale fills the first screen; --hero is its height. */
-.opening { position: relative; --hero: max(100svh, 40rem); height: var(--hero); overflow: hidden; }
-/* .hero (hero.css) is sticky for the story; here it simply fills the opening */
-.view, .view .hero { position: absolute; inset: 0; height: auto; top: 0; }
+/* The tool pages. The words and the scale share the first screen: one above the other, or side by side on wide screens,
+   so the words never lie on the metal. */
+.opening { position: relative; display: flex; flex-direction: column; height: 100svh; min-height: 22rem; overflow: hidden; }
+.view { position: relative; order: 2; flex: 1; min-height: 0; mask-image: linear-gradient(transparent, #000 9%); }
+/* .hero (hero.css) is sticky for the story; here it simply fills the view */
+.view .hero { position: absolute; inset: 0; height: auto; top: 0; }
 .view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.view-still img { object-fit: contain !important; }
 .view-live { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
 .view[data-live] .view-live { opacity: 1; }
 .view[data-live] .view-still { visibility: hidden; transition: visibility 0s 0.9s; }
@@ -12,18 +15,16 @@
 .view-controls input:focus-visible { opacity: 1; }
 .view-hint { position: absolute; inset: auto 0 1rem; text-align: center; font-size: 0.875rem; color: var(--color-soft); pointer-events: none; }
 .view-hint.done { opacity: 0; }
-/* the words stand on dark ground: above the pan on narrow screens, beside it where there is room (SIDE in story.ts) */
-.opening-words { position: absolute; z-index: 1; inset: 0 0 auto; padding: 7rem 1.25rem 3rem; text-align: center; pointer-events: none;
-  background: linear-gradient(to bottom, #000 60%, transparent); }
-.opening-words h1 { font-size: clamp(3rem, 13vw, 6rem); color: var(--color-ivory); }
-@media (min-width: 640px) and (min-aspect-ratio: 11/10) {
-  .opening-words { inset: 0 auto 0 0; width: 46%; display: flex; flex-direction: column; justify-content: center; padding: 6rem 0 4rem 6%; text-align: left;
-    background: linear-gradient(to right, #000 70%, transparent); }
-  .opening-words h1 { font-size: clamp(3.4rem, 7vw, 9rem); }
+.opening-words { position: relative; z-index: 1; padding: 6rem 1.25rem 0; text-align: center; pointer-events: none; }
+.opening-words h1 { font-size: clamp(2.6rem, 12vw, 6rem); color: var(--color-ivory); }
+@media (min-width: 640px) and (min-aspect-ratio: 3/2) {
+  .view { position: absolute; inset: 0; mask-image: linear-gradient(to right, transparent 40%, #000 49%); }
+  .view-still img { object-fit: cover !important; }
+  .opening-words { position: absolute; inset: 0 auto 0 0; width: 44%; display: flex; flex-direction: column; justify-content: center; padding: 5rem 0 2rem 5%; text-align: left; }
+  .opening-words h1 { font-size: clamp(2.6rem, min(6.2vw, 15vh), 8rem); }
   .opening-words .lede { margin-inline: 0; text-align: left; }
 }
 .page h2 { color: var(--color-ivory); }
 .page-section { max-width: 72rem; margin: auto; padding: 8rem 1.25rem; }
 .page-title { font-size: clamp(2.6rem, 6vw, 5.5rem); }
-.page-shot { display: block; width: 100%; height: auto; border: 1px solid #333; }
-@media (max-width: 639px) { .page-shot { max-width: 26rem; margin: auto; } }
+.page-shot { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid #333; }

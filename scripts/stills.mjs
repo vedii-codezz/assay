@@ -41,13 +41,18 @@ if (names.includes('story')) {
 }
 // each tool page: its view of the scale as a still (for first paint, reduced motion and no WebGL) and its share image
 if (names.includes('valuation')) {
-  const shots = [['wide', { width: 1600, height: 900 }], ['tall', { width: 540, height: 1170 }], ['share', { width: 1200, height: 630 }]]
+  // wide: the screen with the words beside the scale. tall: the square the scale takes under the words
+  const shots = [['wide', { width: 1600, height: 900 }], ['tall', { width: 900, height: 900 }], ['share', { width: 1200, height: 630 }]]
   for (const [kind, viewport] of shots) {
     const page = await browser.newPage({ viewport })
     await page.goto(new globalThis.URL('valuation/', URL).href)
     await page.locator('.view[data-live]').waitFor({ timeout: 40000 })
     await page.waitForFunction(() => scaleStats.refined && !scaleStats.running, null, { timeout: 30000 })
-    await page.addStyleTag({ content: `header, .view-hint ${kind === 'share' ? '' : ', .opening-words'} { visibility: hidden !important }` })
+    if (kind !== 'share') await page.addStyleTag({ content: `header, .view-hint, .opening-words { display: none !important }${kind === 'tall' ? ' .view-live [data-part="pillars"] { display: none }' : ''}` })
+    else await page.addStyleTag({ content: 'header, .view-hint { visibility: hidden !important }' })
+    // the scale is framed again once the words have gone and it has the whole screen
+    await page.waitForTimeout(1000)
+    await page.waitForFunction(() => scaleStats.refined && !scaleStats.running, null, { timeout: 30000 })
     if (kind === 'share') await page.screenshot({ path: 'public/pages/valuation-share.jpg', type: 'jpeg', quality: 86 })
     else {
       // the browser writes the webp, so no image library is needed

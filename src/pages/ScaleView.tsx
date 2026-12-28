@@ -2,10 +2,10 @@
 import { useEffect, useRef } from 'react'
 import { can3d } from '../scale/can.ts'
 
-// keep in step with the same query in pages.css
-const TALL = '(max-aspect-ratio: 5/8), (max-width: 420px) and (orientation: portrait)'
+// the words stand under this shape of screen's header, above the scale; keep in step with pages.css
+const STACKED = 'not all and (min-width: 640px) and (min-aspect-ratio: 3/2)'
 
-export type View = { side: number[]; tall: number[] }
+export type View = { shot: 'amber' | 'weights' | 'beam' | 'paper'; side: number[] }
 
 export function ScaleView({ view, still, alt }: { view: View; still: string; alt: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -15,7 +15,7 @@ export function ScaleView({ view, still, alt }: { view: View; still: string; alt
     let gone = false
     // the 3D files are fetched only where they can run, and after the words and picture
     const load = () => {
-      if (can3d()) import('../scale/scale.js').then(({ mountScale }) => { if (!gone) stop = mountScale(ref.current!, TALL, view) }, () => {})
+      if (can3d()) import('../scale/scale.js').then(({ mountScale }) => { if (!gone) stop = mountScale(ref.current!, STACKED, view) }, () => {})
     }
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const start = () => { if (!stop) load() }
@@ -34,7 +34,7 @@ export function ScaleView({ view, still, alt }: { view: View; still: string; alt
     <div ref={ref} className="view">
     <div className="hero">
       <picture className="view-still">
-        <source media={TALL} srcSet={`/pages/${still}-tall.webp`} />
+        <source media={STACKED} srcSet={`/pages/${still}-tall.webp`} />
         <img src={`/pages/${still}-wide.webp`} alt={alt} fetchPriority="high" />
       </picture>
       <div className="view-live" aria-hidden="true">

@@ -6,7 +6,7 @@ import { Logo, Modal } from './ui.tsx'
 const SECTIONS = [
   ['#story', 'why it matters'],
   ['#product', 'the comps page'],
-  ['#deals', 'precedent deals'],
+  ['#deals', 'sample deals'],
   ['#faq', 'questions'],
 ]
 const PAGES = [['/valuation', 'valuation']]
@@ -52,7 +52,7 @@ export function Header({ home = '' }) {
             </div>
             <ul className="mt-6">
               {[...SECTIONS.map(([href, label]) => [home + href, label]), ...PAGES, [`${home}#demo`, 'try the demo']].map(([href, label]) => (
-                <li key={label} className="border-t border-line">
+                <li key={href} className="border-t border-line">
                   <a href={href} className="flex min-h-14 items-center font-serif text-3xl hover:text-amber" onClick={() => setOpen(false)}>
                     {label}
                   </a>
@@ -66,7 +66,7 @@ export function Header({ home = '' }) {
   )
 }
 
-export function Footer({ note }: { note: string }) {
+export function Footer({ note }: { note?: string }) {
   return (
     <footer className="flex flex-col items-center justify-between gap-5 border-t border-line px-5 py-10 text-center text-sm text-soft sm:flex-row sm:px-10 sm:text-left">
       <Logo />
@@ -78,7 +78,7 @@ export function Footer({ note }: { note: string }) {
           </a>
         ))}
       </nav>
-      <p>{note}</p>
+      {note && <p>{note}</p>}
     </footer>
   )
 }
