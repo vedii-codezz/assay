@@ -53,9 +53,13 @@ export type Deal = {
 export type DealStats = { n_used: number; n_total: number; median: Figure; harmonic_mean: Figure; q1: Figure; q3: Figure }
 export type Deals = { items: Deal[]; total: number; summary: Record<'ev_revenue' | 'ev_ebitda', DealStats> }
 
+/** True at /demo, which answers from saved files (demo.ts). */
+export const DEMO = typeof location !== 'undefined' && /^\/demo(\/|$)/.test(location.pathname)
+
 const DOWN = 'The local API is not answering. Start it with: uvicorn api.main:app'
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  if (DEMO) return (await import('./demo.ts')).demoApi<T>(path, method, body)
   let response: Response
   let data
   try {

@@ -14,7 +14,7 @@
   <a href="docs/SPEC.md">Spec</a>
 </p>
 
-The app runs on your own computer. Only the landing page is online, and it uses fictional sample data.
+The full app runs on your own computer. Online there are the landing page, on fictional sample data, and a [read-only demo](https://assay-tan.vercel.app/demo) of one saved Toast screen.
 
 <table>
   <tr>
